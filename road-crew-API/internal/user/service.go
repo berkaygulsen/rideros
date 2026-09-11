@@ -3,18 +3,29 @@ package user
 import (
 	"context"
 	"errors"
-	"fmt"
 	"regexp"
 	"strings"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/road-crew/api/internal/db"
 	"github.com/road-crew/api/internal/db/sqlcdb"
 	"github.com/road-crew/api/internal/domain"
 )
 
 var usernameRE = regexp.MustCompile(`^[a-zA-Z0-9_]{3,30}$`)
+
+// Postgres default constraint names from migrations/0001_init.up.sql.
+const (
+	constraintUsersPkey     = "users_pkey"
+	constraintUsersUsername = "users_username_key"
+)
+
+var (
+	errNotFound      = domain.E(domain.ErrNotFound, domain.ReasonUserNotFound, "user")
+	errUsernameTaken = domain.E(domain.ErrConflict, domain.ReasonUsernameTaken, "username taken")
+)
 
 type Service struct {
 	pool *pgxpool.Pool
@@ -25,10 +36,12 @@ func New(pool *pgxpool.Pool) *Service {
 	return &Service{pool: pool, q: sqlcdb.New(pool)}
 }
 
+// UpsertInput fields are nil/unset when absent from the request.
+// AvatarURL is Optional so an explicit null clears it.
 type UpsertInput struct {
 	Username    *string
 	DisplayName *string
-	AvatarURL   *string
+	AvatarURL   domain.Optional[string]
 	Locale      *string
 	UnitSystem  *string
 }
@@ -36,7 +49,7 @@ type UpsertInput struct {
 func (s *Service) Get(ctx context.Context, id uuid.UUID) (sqlcdb.User, error) {
 	u, err := s.q.GetUser(ctx, id)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return sqlcdb.User{}, fmt.Errorf("%w: user", domain.ErrNotFound)
+		return sqlcdb.User{}, errNotFound
 	}
 	return u, err
 }
@@ -81,14 +94,17 @@ func (s *Service) Upsert(ctx context.Context, id uuid.UUID, in UpsertInput) (sql
 		ID:          id,
 		Username:    username,
 		DisplayName: display,
-		AvatarUrl:   in.AvatarURL,
+		AvatarUrl:   in.AvatarURL.Value,
 		Locale:      locale,
 		UnitSystem:  units,
 	})
-	if err != nil {
-		if isUniqueViolation(err) {
-			return sqlcdb.User{}, fmt.Errorf("%w: username taken", domain.ErrConflict)
-		}
+	switch {
+	case db.IsUniqueViolation(err, constraintUsersPkey):
+		// A concurrent first call created the profile; apply ours as an update.
+		return s.Update(ctx, id, in)
+	case db.IsUniqueViolation(err, constraintUsersUsername):
+		return sqlcdb.User{}, errUsernameTaken
+	case err != nil:
 		return sqlcdb.User{}, err
 	}
 	return u, nil
@@ -106,22 +122,14 @@ func (s *Service) Update(ctx context.Context, id uuid.UUID, in UpsertInput) (sql
 		if err := validateUsername(u); err != nil {
 			return sqlcdb.User{}, err
 		}
-		taken, err := s.q.UsernameTaken(ctx, sqlcdb.UsernameTakenParams{Username: u, ID: id})
-		if err != nil {
-			return sqlcdb.User{}, err
-		}
-		if taken {
-			return sqlcdb.User{}, fmt.Errorf("%w: username taken", domain.ErrConflict)
-		}
 		params.Username = &u
 	}
 	if in.DisplayName != nil {
 		d := strings.TrimSpace(*in.DisplayName)
 		params.DisplayName = &d
 	}
-	if in.AvatarURL != nil {
-		params.AvatarUrl = in.AvatarURL
-	}
+	params.SetAvatarUrl = in.AvatarURL.Set
+	params.AvatarUrl = in.AvatarURL.Value
 	if in.Locale != nil {
 		l := strings.TrimSpace(*in.Locale)
 		if err := validateLocale(l); err != nil {
@@ -137,7 +145,12 @@ func (s *Service) Update(ctx context.Context, id uuid.UUID, in UpsertInput) (sql
 		params.UnitSystem = &u
 	}
 
-	return s.q.UpdateUser(ctx, params)
+	// The unique index is the source of truth; checking first would race.
+	u, err := s.q.UpdateUser(ctx, params)
+	if db.IsUniqueViolation(err, constraintUsersUsername) {
+		return sqlcdb.User{}, errUsernameTaken
+	}
+	return u, err
 }
 
 func defaultUsername(id uuid.UUID) string {
@@ -147,25 +160,21 @@ func defaultUsername(id uuid.UUID) string {
 
 func validateUsername(v string) error {
 	if !usernameRE.MatchString(v) {
-		return fmt.Errorf("%w: username must be 3-30 letters, numbers, or underscore", domain.ErrInvalid)
+		return domain.E(domain.ErrInvalid, domain.ReasonInvalidField, "username must be 3-30 letters, numbers, or underscore")
 	}
 	return nil
 }
 
 func validateLocale(v string) error {
 	if len(v) < 2 || len(v) > 16 {
-		return fmt.Errorf("%w: locale", domain.ErrInvalid)
+		return domain.E(domain.ErrInvalid, domain.ReasonInvalidField, "locale")
 	}
 	return nil
 }
 
 func validateUnits(v string) error {
 	if v != "metric" && v != "imperial" {
-		return fmt.Errorf("%w: unit_system must be metric or imperial", domain.ErrInvalid)
+		return domain.E(domain.ErrInvalid, domain.ReasonInvalidField, "unit_system must be metric or imperial")
 	}
 	return nil
-}
-
-func isUniqueViolation(err error) bool {
-	return err != nil && strings.Contains(err.Error(), "23505")
 }

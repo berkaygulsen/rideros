@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/road-crew/api/internal/db/sqlcdb"
+	"github.com/road-crew/api/internal/domain"
 	"github.com/road-crew/api/internal/user"
 )
 
@@ -22,9 +23,10 @@ type userResponse struct {
 type userPayload struct {
 	Username    *string `json:"username"`
 	DisplayName *string `json:"display_name"`
-	AvatarURL   *string `json:"avatar_url"`
-	Locale      *string `json:"locale"`
-	UnitSystem  *string `json:"unit_system"`
+	// Optional: an explicit null clears the avatar.
+	AvatarURL  domain.Optional[string] `json:"avatar_url"`
+	Locale     *string                 `json:"locale"`
+	UnitSystem *string                 `json:"unit_system"`
 }
 
 func userFromRow(u sqlcdb.User) userResponse {
@@ -54,7 +56,7 @@ func (s *Server) handleUpsertMe(w http.ResponseWriter, r *http.Request) {
 	id, _ := currentUser(r)
 	var body userPayload
 	if r.ContentLength != 0 {
-		if err := decodeJSON(r, &body); err != nil {
+		if err := decodeJSON(w, r, &body); err != nil {
 			writeDomainError(w, err)
 			return
 		}
@@ -76,7 +78,7 @@ func (s *Server) handleUpsertMe(w http.ResponseWriter, r *http.Request) {
 func (s *Server) handlePatchMe(w http.ResponseWriter, r *http.Request) {
 	id, _ := currentUser(r)
 	var body userPayload
-	if err := decodeJSON(r, &body); err != nil {
+	if err := decodeJSON(w, r, &body); err != nil {
 		writeDomainError(w, err)
 		return
 	}

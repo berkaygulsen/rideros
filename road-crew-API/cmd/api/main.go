@@ -16,6 +16,7 @@ import (
 	"github.com/road-crew/api/internal/auth"
 	"github.com/road-crew/api/internal/config"
 	"github.com/road-crew/api/internal/db"
+	"github.com/road-crew/api/internal/domain"
 	httpx "github.com/road-crew/api/internal/http"
 	"github.com/road-crew/api/internal/livekitx"
 	"github.com/road-crew/api/internal/ride"
@@ -58,16 +59,25 @@ func main() {
 		os.Exit(1)
 	}
 	rdb := redis.NewClient(opt)
-	defer rdb.Close()
+	defer func() { _ = rdb.Close() }()
 
-	lk := livekitx.New(cfg.LiveKitHTTPURL, cfg.LiveKitWSURL, cfg.LiveKitAPIKey, cfg.LiveKitAPISecret, cfg.LiveKitTokenTTL)
+	lk := livekitx.New(cfg.LiveKitHTTPURL, cfg.LiveKitWSURL, cfg.LiveKitAPIKey, cfg.LiveKitAPISecret, cfg.LiveKitTokenTTL, livekitx.RoomOptions{
+		EmptyTimeout:     10 * time.Minute,
+		DepartureTimeout: 5 * time.Minute,
+		MaxParticipants:  domain.MaxRideMembers,
+	})
 	users := user.New(pool)
-	rides := ride.New(pool, users, lk, cfg.JoinBaseURL)
+	rides := ride.New(pool, users, lk, cfg.JoinBaseURL, log)
 
-	verifier := auth.NewVerifier(cfg.SupabaseJWTSecret, cfg.SupabaseJWTAud)
+	verifier := auth.NewVerifier(cfg.SupabaseJWTAud)
 	if cfg.SupabaseURL != "" {
-		verifier = verifier.WithJWKS(cfg.SupabaseURL + "/auth/v1/.well-known/jwks.json")
-		log.Info("supabase jwks", "url", cfg.SupabaseURL+"/auth/v1/.well-known/jwks.json")
+		jwksURL := cfg.SupabaseURL + "/auth/v1/.well-known/jwks.json"
+		verifier = verifier.WithJWKS(jwksURL, cfg.SupabaseURL+"/auth/v1")
+		log.Info("supabase jwks", "url", jwksURL)
+	}
+	if cfg.AuthAllowHS256 {
+		verifier = verifier.WithHS256(cfg.SupabaseJWTSecret)
+		log.Warn("HS256 auth enabled: anyone with SUPABASE_JWT_SECRET can act as any user; never enable in production")
 	}
 
 	srv := &httpx.Server{

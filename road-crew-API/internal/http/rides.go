@@ -7,6 +7,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 	"github.com/road-crew/api/internal/db/sqlcdb"
+	"github.com/road-crew/api/internal/domain"
 	"github.com/road-crew/api/internal/ride"
 )
 
@@ -18,11 +19,12 @@ type createRideRequest struct {
 }
 
 type updateRideRequest struct {
-	Title      *string    `json:"title"`
-	Visibility *string    `json:"visibility"`
-	StartsAt   *time.Time `json:"starts_at"`
-	EndsAt     *time.Time `json:"ends_at"`
-	LeaderID   *string    `json:"leader_id"`
+	Title      *string `json:"title"`
+	Visibility *string `json:"visibility"`
+	// Optional: absent keeps the value, null clears it.
+	StartsAt domain.Optional[time.Time] `json:"starts_at"`
+	EndsAt   domain.Optional[time.Time] `json:"ends_at"`
+	LeaderID *string                    `json:"leader_id"`
 }
 
 type joinRideRequest struct {
@@ -91,7 +93,7 @@ func rideDetail(d ride.Detail) rideResponse {
 func parseRideID(w http.ResponseWriter, r *http.Request) (uuid.UUID, bool) {
 	id, err := uuid.Parse(chi.URLParam(r, "id"))
 	if err != nil {
-		writeError(w, http.StatusBadRequest, "invalid", "invalid ride id")
+		writeError(w, http.StatusBadRequest, "invalid", domain.ReasonInvalidField, "invalid ride id")
 		return uuid.Nil, false
 	}
 	return id, true
@@ -100,7 +102,7 @@ func parseRideID(w http.ResponseWriter, r *http.Request) (uuid.UUID, bool) {
 func (s *Server) handleCreateRide(w http.ResponseWriter, r *http.Request) {
 	userID, _ := currentUser(r)
 	var body createRideRequest
-	if err := decodeJSON(r, &body); err != nil {
+	if err := decodeJSON(w, r, &body); err != nil {
 		writeDomainError(w, err)
 		return
 	}
@@ -156,7 +158,7 @@ func (s *Server) handleUpdateRide(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var body updateRideRequest
-	if err := decodeJSON(r, &body); err != nil {
+	if err := decodeJSON(w, r, &body); err != nil {
 		writeDomainError(w, err)
 		return
 	}
@@ -169,7 +171,7 @@ func (s *Server) handleUpdateRide(w http.ResponseWriter, r *http.Request) {
 	if body.LeaderID != nil {
 		leader, err := uuid.Parse(*body.LeaderID)
 		if err != nil {
-			writeError(w, http.StatusBadRequest, "invalid", "invalid leader_id")
+			writeError(w, http.StatusBadRequest, "invalid", domain.ReasonInvalidField, "invalid leader_id")
 			return
 		}
 		in.LeaderID = &leader
@@ -190,7 +192,7 @@ func (s *Server) handleJoinRide(w http.ResponseWriter, r *http.Request) {
 	}
 	var body joinRideRequest
 	if r.ContentLength != 0 {
-		if err := decodeJSON(r, &body); err != nil {
+		if err := decodeJSON(w, r, &body); err != nil {
 			writeDomainError(w, err)
 			return
 		}
@@ -240,6 +242,20 @@ func (s *Server) handleEndRide(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	d, err := s.Rides.End(r.Context(), userID, id)
+	if err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, rideDetail(d))
+}
+
+func (s *Server) handleCancelRide(w http.ResponseWriter, r *http.Request) {
+	userID, _ := currentUser(r)
+	id, ok := parseRideID(w, r)
+	if !ok {
+		return
+	}
+	d, err := s.Rides.Cancel(r.Context(), userID, id)
 	if err != nil {
 		writeDomainError(w, err)
 		return

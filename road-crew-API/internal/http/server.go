@@ -26,7 +26,6 @@ type Server struct {
 func (s *Server) Router() http.Handler {
 	r := chi.NewRouter()
 	r.Use(middleware.RequestID)
-	r.Use(middleware.RealIP)
 	r.Use(middleware.Recoverer)
 	r.Use(s.logRequests)
 	r.Use(middleware.Timeout(30 * time.Second))
@@ -49,6 +48,7 @@ func (s *Server) Router() http.Handler {
 		r.Post("/v1/rides/{id}/leave", s.handleLeaveRide)
 		r.Post("/v1/rides/{id}/start", s.handleStartRide)
 		r.Post("/v1/rides/{id}/end", s.handleEndRide)
+		r.Post("/v1/rides/{id}/cancel", s.handleCancelRide)
 		r.Get("/v1/rides/{id}/invite", s.handleRideInvite)
 		r.Post("/v1/rides/{id}/voice/token", s.handleVoiceToken)
 	})

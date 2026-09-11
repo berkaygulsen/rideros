@@ -3,6 +3,7 @@ package config
 import (
 	"fmt"
 	"os"
+	"sort"
 	"strings"
 	"time"
 )
@@ -18,6 +19,7 @@ type Config struct {
 	SupabaseURL       string
 	SupabaseJWTSecret string
 	SupabaseJWTAud    string
+	AuthAllowHS256    bool
 	LiveKitWSURL      string
 	LiveKitHTTPURL    string
 	LiveKitAPIKey     string
@@ -26,7 +28,7 @@ type Config struct {
 }
 
 func Load() (Config, error) {
-	ttl, err := parseDuration(env("LIVEKIT_TOKEN_TTL", "1h"))
+	ttl, err := parseDuration(env("LIVEKIT_TOKEN_TTL", "15m"))
 	if err != nil {
 		return Config{}, fmt.Errorf("LIVEKIT_TOKEN_TTL: %w", err)
 	}
@@ -42,6 +44,7 @@ func Load() (Config, error) {
 		SupabaseURL:       strings.TrimRight(os.Getenv("SUPABASE_URL"), "/"),
 		SupabaseJWTSecret: os.Getenv("SUPABASE_JWT_SECRET"),
 		SupabaseJWTAud:    env("SUPABASE_JWT_AUD", "authenticated"),
+		AuthAllowHS256:    env("AUTH_ALLOW_HS256", "false") == "true",
 		LiveKitWSURL:      env("LIVEKIT_WS_URL", "ws://localhost:7880"),
 		LiveKitHTTPURL:    os.Getenv("LIVEKIT_HTTP_URL"),
 		LiveKitAPIKey:     os.Getenv("LIVEKIT_API_KEY"),
@@ -61,12 +64,17 @@ func Load() (Config, error) {
 
 func (c Config) validate() error {
 	required := map[string]string{
-		"DATABASE_URL":        c.DatabaseURL,
-		"REDIS_URL":           c.RedisURL,
-		"SUPABASE_JWT_SECRET": c.SupabaseJWTSecret,
-		"LIVEKIT_API_KEY":     c.LiveKitAPIKey,
-		"LIVEKIT_API_SECRET":  c.LiveKitAPISecret,
-		"LIVEKIT_WS_URL":      c.LiveKitWSURL,
+		"DATABASE_URL":       c.DatabaseURL,
+		"REDIS_URL":          c.RedisURL,
+		"LIVEKIT_API_KEY":    c.LiveKitAPIKey,
+		"LIVEKIT_API_SECRET": c.LiveKitAPISecret,
+		"LIVEKIT_WS_URL":     c.LiveKitWSURL,
+	}
+	if c.AuthAllowHS256 {
+		required["SUPABASE_JWT_SECRET"] = c.SupabaseJWTSecret
+	} else {
+		// Without HS256 the only way to verify tokens is the project JWKS.
+		required["SUPABASE_URL"] = c.SupabaseURL
 	}
 	var missing []string
 	for name, val := range required {
@@ -75,6 +83,7 @@ func (c Config) validate() error {
 		}
 	}
 	if len(missing) > 0 {
+		sort.Strings(missing)
 		return fmt.Errorf("missing required env: %s", strings.Join(missing, ", "))
 	}
 	return nil

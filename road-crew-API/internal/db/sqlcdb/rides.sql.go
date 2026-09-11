@@ -12,6 +12,33 @@ import (
 	"github.com/google/uuid"
 )
 
+const cancelRide = `-- name: CancelRide :one
+UPDATE rides
+SET status = 'cancelled', ended_at = now()
+WHERE id = $1 AND status = 'draft'
+RETURNING id, code, owner_id, title, visibility, status, starts_at, ends_at, started_at, ended_at, invite_token, created_at
+`
+
+func (q *Queries) CancelRide(ctx context.Context, id uuid.UUID) (Ride, error) {
+	row := q.db.QueryRow(ctx, cancelRide, id)
+	var i Ride
+	err := row.Scan(
+		&i.ID,
+		&i.Code,
+		&i.OwnerID,
+		&i.Title,
+		&i.Visibility,
+		&i.Status,
+		&i.StartsAt,
+		&i.EndsAt,
+		&i.StartedAt,
+		&i.EndedAt,
+		&i.InviteToken,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
 const createRide = `-- name: CreateRide :one
 INSERT INTO rides (
     id, code, owner_id, title, visibility, status, starts_at, ends_at, invite_token
@@ -137,6 +164,33 @@ func (q *Queries) GetRideByID(ctx context.Context, id uuid.UUID) (Ride, error) {
 	return i, err
 }
 
+const getRideForUpdate = `-- name: GetRideForUpdate :one
+SELECT id, code, owner_id, title, visibility, status, starts_at, ends_at, started_at, ended_at, invite_token, created_at FROM rides
+WHERE id = $1
+FOR UPDATE
+`
+
+// Locks the ride row so membership changes (join capacity) serialize per ride.
+func (q *Queries) GetRideForUpdate(ctx context.Context, id uuid.UUID) (Ride, error) {
+	row := q.db.QueryRow(ctx, getRideForUpdate, id)
+	var i Ride
+	err := row.Scan(
+		&i.ID,
+		&i.Code,
+		&i.OwnerID,
+		&i.Title,
+		&i.Visibility,
+		&i.Status,
+		&i.StartsAt,
+		&i.EndsAt,
+		&i.StartedAt,
+		&i.EndedAt,
+		&i.InviteToken,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
 const listRidesForUser = `-- name: ListRidesForUser :many
 SELECT r.id, r.code, r.owner_id, r.title, r.visibility, r.status, r.starts_at, r.ends_at, r.started_at, r.ended_at, r.invite_token, r.created_at FROM rides r
 INNER JOIN ride_members m ON m.ride_id = r.id
@@ -216,25 +270,29 @@ UPDATE rides
 SET
     title = COALESCE($1, title),
     visibility = COALESCE($2, visibility),
-    starts_at = COALESCE($3, starts_at),
-    ends_at = COALESCE($4, ends_at)
-WHERE id = $5
+    starts_at = CASE WHEN $3::bool THEN $4::timestamptz ELSE starts_at END,
+    ends_at = CASE WHEN $5::bool THEN $6::timestamptz ELSE ends_at END
+WHERE id = $7
 RETURNING id, code, owner_id, title, visibility, status, starts_at, ends_at, started_at, ended_at, invite_token, created_at
 `
 
 type UpdateRideParams struct {
-	Title      *string    `json:"title"`
-	Visibility *string    `json:"visibility"`
-	StartsAt   *time.Time `json:"starts_at"`
-	EndsAt     *time.Time `json:"ends_at"`
-	ID         uuid.UUID  `json:"id"`
+	Title       *string    `json:"title"`
+	Visibility  *string    `json:"visibility"`
+	SetStartsAt bool       `json:"set_starts_at"`
+	StartsAt    *time.Time `json:"starts_at"`
+	SetEndsAt   bool       `json:"set_ends_at"`
+	EndsAt      *time.Time `json:"ends_at"`
+	ID          uuid.UUID  `json:"id"`
 }
 
 func (q *Queries) UpdateRide(ctx context.Context, arg UpdateRideParams) (Ride, error) {
 	row := q.db.QueryRow(ctx, updateRide,
 		arg.Title,
 		arg.Visibility,
+		arg.SetStartsAt,
 		arg.StartsAt,
+		arg.SetEndsAt,
 		arg.EndsAt,
 		arg.ID,
 	)

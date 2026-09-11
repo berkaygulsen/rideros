@@ -12,12 +12,12 @@ func (s *Server) requireAuth(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		header := r.Header.Get("Authorization")
 		if header == "" {
-			writeError(w, http.StatusUnauthorized, "unauthorized", "missing authorization")
+			writeError(w, http.StatusUnauthorized, "unauthorized", "missing_token", "missing authorization")
 			return
 		}
 		parts := strings.SplitN(header, " ", 2)
 		if len(parts) != 2 || !strings.EqualFold(parts[0], "Bearer") || parts[1] == "" {
-			writeError(w, http.StatusUnauthorized, "unauthorized", "invalid authorization")
+			writeError(w, http.StatusUnauthorized, "unauthorized", "invalid_token", "invalid authorization")
 			return
 		}
 

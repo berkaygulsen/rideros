@@ -9,6 +9,12 @@ RETURNING *;
 SELECT * FROM rides
 WHERE id = $1;
 
+-- name: GetRideForUpdate :one
+-- Locks the ride row so membership changes (join capacity) serialize per ride.
+SELECT * FROM rides
+WHERE id = $1
+FOR UPDATE;
+
 -- name: GetRideByCode :one
 SELECT * FROM rides
 WHERE code = $1;
@@ -26,8 +32,8 @@ UPDATE rides
 SET
     title = COALESCE(sqlc.narg('title'), title),
     visibility = COALESCE(sqlc.narg('visibility'), visibility),
-    starts_at = COALESCE(sqlc.narg('starts_at'), starts_at),
-    ends_at = COALESCE(sqlc.narg('ends_at'), ends_at)
+    starts_at = CASE WHEN sqlc.arg('set_starts_at')::bool THEN sqlc.narg('starts_at')::timestamptz ELSE starts_at END,
+    ends_at = CASE WHEN sqlc.arg('set_ends_at')::bool THEN sqlc.narg('ends_at')::timestamptz ELSE ends_at END
 WHERE id = sqlc.arg('id')
 RETURNING *;
 
@@ -41,4 +47,10 @@ RETURNING *;
 UPDATE rides
 SET status = 'ended', ended_at = now()
 WHERE id = $1 AND status = 'live'
+RETURNING *;
+
+-- name: CancelRide :one
+UPDATE rides
+SET status = 'cancelled', ended_at = now()
+WHERE id = $1 AND status = 'draft'
 RETURNING *;

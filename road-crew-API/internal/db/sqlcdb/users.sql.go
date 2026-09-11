@@ -75,27 +75,29 @@ UPDATE users
 SET
     username = COALESCE($1, username),
     display_name = COALESCE($2, display_name),
-    avatar_url = COALESCE($3, avatar_url),
-    locale = COALESCE($4, locale),
-    unit_system = COALESCE($5, unit_system),
+    avatar_url = CASE WHEN $3::bool THEN $4::text ELSE avatar_url END,
+    locale = COALESCE($5, locale),
+    unit_system = COALESCE($6, unit_system),
     updated_at = now()
-WHERE id = $6
+WHERE id = $7
 RETURNING id, username, display_name, avatar_url, locale, unit_system, created_at, updated_at
 `
 
 type UpdateUserParams struct {
-	Username    *string   `json:"username"`
-	DisplayName *string   `json:"display_name"`
-	AvatarUrl   *string   `json:"avatar_url"`
-	Locale      *string   `json:"locale"`
-	UnitSystem  *string   `json:"unit_system"`
-	ID          uuid.UUID `json:"id"`
+	Username     *string   `json:"username"`
+	DisplayName  *string   `json:"display_name"`
+	SetAvatarUrl bool      `json:"set_avatar_url"`
+	AvatarUrl    *string   `json:"avatar_url"`
+	Locale       *string   `json:"locale"`
+	UnitSystem   *string   `json:"unit_system"`
+	ID           uuid.UUID `json:"id"`
 }
 
 func (q *Queries) UpdateUser(ctx context.Context, arg UpdateUserParams) (User, error) {
 	row := q.db.QueryRow(ctx, updateUser,
 		arg.Username,
 		arg.DisplayName,
+		arg.SetAvatarUrl,
 		arg.AvatarUrl,
 		arg.Locale,
 		arg.UnitSystem,
@@ -113,23 +115,4 @@ func (q *Queries) UpdateUser(ctx context.Context, arg UpdateUserParams) (User, e
 		&i.UpdatedAt,
 	)
 	return i, err
-}
-
-const usernameTaken = `-- name: UsernameTaken :one
-SELECT EXISTS(
-    SELECT 1 FROM users
-    WHERE username = $1 AND id <> $2
-)
-`
-
-type UsernameTakenParams struct {
-	Username string    `json:"username"`
-	ID       uuid.UUID `json:"id"`
-}
-
-func (q *Queries) UsernameTaken(ctx context.Context, arg UsernameTakenParams) (bool, error) {
-	row := q.db.QueryRow(ctx, usernameTaken, arg.Username, arg.ID)
-	var exists bool
-	err := row.Scan(&exists)
-	return exists, err
 }

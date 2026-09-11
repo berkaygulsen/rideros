@@ -1,0 +1,13 @@
+# Local LiveKit config (mounted by docker-compose.yml).
+# Production must use the same room policy with real keys.
+port: 7880
+rtc:
+  tcp_port: 7881
+  udp_port: 7882
+keys:
+  devkey: secret
+room:
+  # Rooms exist only while the API says a ride is live. The API creates the
+  # room on start and on every voice token request, and deletes it on end,
+  # so an old token cannot recreate a closed ride's room.
+  auto_create: false

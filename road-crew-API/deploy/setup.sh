@@ -41,12 +41,21 @@ install -d -m 750 "$DIR"
   cat "$DIR/livekit.yaml"
   echo "keys:"
   echo "  ${KEY}: ${SECRET}"
-} > "$DIR/livekit.runtime.yaml"
-chmod 600 "$DIR/livekit.runtime.yaml"
+} > "$DIR/livekit.runtime.yaml.new"
+chmod 600 "$DIR/livekit.runtime.yaml.new"
+LK_CONFIG_CHANGED=0
+if ! cmp -s "$DIR/livekit.runtime.yaml.new" "$DIR/livekit.runtime.yaml" 2>/dev/null; then
+  LK_CONFIG_CHANGED=1
+fi
+mv "$DIR/livekit.runtime.yaml.new" "$DIR/livekit.runtime.yaml"
 
 echo "==> containers (livekit, redis)"
 cd "$DIR"
 docker compose up -d
+# A bind-mounted config change does not recreate the container by itself.
+if [ "$LK_CONFIG_CHANGED" = 1 ]; then
+  docker compose restart livekit
+fi
 docker compose ps --format "  {{.Name}} {{.Status}}"
 
 echo "==> api service"
@@ -56,19 +65,26 @@ install -m 755 "$DIR/set-database-url.sh" /usr/local/bin/rider-os-set-db
 systemctl daemon-reload
 systemctl enable rider-api >/dev/null
 
-echo "==> nginx"
+echo "==> nginx + tls"
+CERT_DIR="/etc/letsencrypt/live/$API_HOST"
+if [ ! -d "$CERT_DIR" ]; then
+  # Bootstrap: serve HTTP only, get the certificate, then install the real vhost.
+  install -m 644 "$DIR/nginx-rider-os-http.conf" /etc/nginx/sites-available/rider-os
+  ln -sf /etc/nginx/sites-available/rider-os /etc/nginx/sites-enabled/rider-os
+  nginx -t
+  systemctl reload nginx
+  # certonly leaves the vhost alone (unlike `certbot --nginx`), so re-running
+  # this script can never drop the TLS configuration. No account email: none
+  # of the user's data goes to Let's Encrypt.
+  certbot certonly --nginx -d "$API_HOST" -d "$LK_HOST" \
+    --agree-tos --register-unsafely-without-email --non-interactive \
+    --deploy-hook "systemctl reload nginx"
+fi
+
 install -m 644 "$DIR/nginx-rider-os.conf" /etc/nginx/sites-available/rider-os
 ln -sf /etc/nginx/sites-available/rider-os /etc/nginx/sites-enabled/rider-os
 nginx -t
 systemctl reload nginx
-
-echo "==> tls"
-if [ ! -d "/etc/letsencrypt/live/$API_HOST" ]; then
-  # No account email: nothing of the user's is sent to Let's Encrypt. Add one
-  # with `certbot update_account` once a real domain replaces sslip.io.
-  certbot --nginx -d "$API_HOST" -d "$LK_HOST" \
-    --agree-tos --register-unsafely-without-email --redirect --non-interactive
-fi
 
 if grep -q '^DATABASE_URL=.\+' "$ENV_FILE"; then
   systemctl restart rider-api

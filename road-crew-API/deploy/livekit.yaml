@@ -5,8 +5,11 @@ rtc:
   tcp_port: 7881
   port_range_start: 50000
   port_range_end: 60000
-  # The node advertises its public IP in ICE candidates; it sits behind no NAT.
-  use_external_ip: true
+  # The public IP is on the interface directly (no NAT), and STUN discovery
+  # from inside the container is unreliable with several docker bridges
+  # present, so the candidate address is pinned instead of detected.
+  use_external_ip: false
+  node_ip: 45.141.150.60
 turn:
   # Plain UDP TURN helps riders on restrictive mobile networks. TLS TURN would
   # need port 5349 and a certificate; add it if field tests show failures.

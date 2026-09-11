@@ -1,0 +1,26 @@
+[Unit]
+Description=Rider OS API
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+User=rideros
+Group=rideros
+EnvironmentFile=/etc/rider-os/api.env
+ExecStart=/usr/local/bin/rider-api
+Restart=on-failure
+RestartSec=2s
+
+# The service only needs the network and its env file.
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6
+LockPersonality=true
+
+[Install]
+WantedBy=multi-user.target

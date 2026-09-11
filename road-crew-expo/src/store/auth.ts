@@ -1,0 +1,226 @@
+import type { Session, User } from '@supabase/supabase-js';
+import { create } from 'zustand';
+
+import i18n from '@/i18n';
+import { ApiError, getMe, upsertMe, type UpsertMeBody, type UserProfile } from '@/lib/api';
+import { AuthConfigError } from '@/lib/auth-errors';
+import { supabase } from '@/lib/supabase';
+
+export type ProfileStatus = 'idle' | 'loading' | 'ready' | 'missing' | 'error';
+
+type AuthState = {
+  hydrated: boolean;
+  session: Session | null;
+  user: User | null;
+  profile: UserProfile | null;
+  profileStatus: ProfileStatus;
+  profileError: string | null;
+  bootstrap: () => Promise<void>;
+  signIn: (email: string, password: string) => Promise<void>;
+  signUp: (email: string, password: string) => Promise<{ needsEmailConfirm: boolean }>;
+  signOut: () => Promise<void>;
+  saveProfile: (body: UpsertMeBody) => Promise<void>;
+  retryProfile: () => Promise<void>;
+};
+
+let bootstrapped = false;
+
+function applyLocale(locale: string | undefined) {
+  if (!locale) {
+    return;
+  }
+  const lng = locale.toLowerCase().startsWith('tr') ? 'tr' : 'en';
+  void i18n.changeLanguage(lng);
+}
+
+async function loadProfile(token: string): Promise<{
+  profile: UserProfile | null;
+  profileStatus: Exclude<ProfileStatus, 'idle' | 'loading'>;
+  profileError: string | null;
+}> {
+  try {
+    const profile = await getMe(token);
+    applyLocale(profile.locale);
+    return { profile, profileStatus: 'ready', profileError: null };
+  } catch (error) {
+    if (error instanceof ApiError && error.code === 'not_found') {
+      return { profile: null, profileStatus: 'missing', profileError: null };
+    }
+    const message = error instanceof Error ? error.message : 'profile load failed';
+    return { profile: null, profileStatus: 'error', profileError: message };
+  }
+}
+
+async function applySession(session: Session | null, event?: string) {
+  if (!session) {
+    useAuthStore.setState({
+      hydrated: true,
+      session: null,
+      user: null,
+      profile: null,
+      profileStatus: 'idle',
+      profileError: null,
+    });
+    return;
+  }
+
+  const current = useAuthStore.getState();
+  if (
+    current.session?.access_token === session.access_token &&
+    current.profileStatus !== 'idle' &&
+    current.profileStatus !== 'error'
+  ) {
+    useAuthStore.setState({
+      hydrated: true,
+      session,
+      user: session.user,
+    });
+    return;
+  }
+
+  if (
+    event === 'TOKEN_REFRESHED' &&
+    current.user?.id === session.user.id &&
+    (current.profileStatus === 'ready' || current.profileStatus === 'missing')
+  ) {
+    useAuthStore.setState({
+      hydrated: true,
+      session,
+      user: session.user,
+    });
+    return;
+  }
+
+  useAuthStore.setState({
+    session,
+    user: session.user,
+    profileStatus: 'loading',
+    profileError: null,
+  });
+
+  const token = session.access_token;
+  const loaded = await loadProfile(token);
+  if (useAuthStore.getState().session?.access_token !== token) {
+    return;
+  }
+
+  useAuthStore.setState({
+    hydrated: true,
+    ...loaded,
+  });
+}
+
+export const useAuthStore = create<AuthState>((set, get) => ({
+  hydrated: false,
+  session: null,
+  user: null,
+  profile: null,
+  profileStatus: 'idle',
+  profileError: null,
+
+  bootstrap: async () => {
+    if (bootstrapped) {
+      return;
+    }
+    bootstrapped = true;
+
+    if (!supabase) {
+      set({
+        hydrated: true,
+        session: null,
+        user: null,
+        profile: null,
+        profileStatus: 'idle',
+        profileError: null,
+      });
+      return;
+    }
+
+    const { data } = await supabase.auth.getSession();
+    await applySession(data.session);
+
+    supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'INITIAL_SESSION') {
+        return;
+      }
+      void applySession(session, event);
+    });
+  },
+
+  signIn: async (email, password) => {
+    if (!supabase) {
+      throw new AuthConfigError('not_configured');
+    }
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email: email.trim(),
+      password,
+    });
+    if (error) {
+      throw error;
+    }
+    await applySession(data.session, 'SIGNED_IN');
+  },
+
+  signUp: async (email, password) => {
+    if (!supabase) {
+      throw new AuthConfigError('not_configured');
+    }
+    const { data, error } = await supabase.auth.signUp({
+      email: email.trim(),
+      password,
+    });
+    if (error) {
+      throw error;
+    }
+    if (data.session) {
+      await applySession(data.session, 'SIGNED_IN');
+    }
+    return { needsEmailConfirm: data.session == null };
+  },
+
+  signOut: async () => {
+    if (supabase) {
+      await supabase.auth.signOut();
+    }
+    set({
+      session: null,
+      user: null,
+      profile: null,
+      profileStatus: 'idle',
+      profileError: null,
+    });
+  },
+
+  saveProfile: async (body) => {
+    const token = get().session?.access_token;
+    if (!token) {
+      throw new ApiError(401, 'unauthorized', 'not signed in');
+    }
+    const profile = await upsertMe(token, body);
+    applyLocale(profile.locale);
+    set({ profile, profileStatus: 'ready', profileError: null });
+  },
+
+  retryProfile: async () => {
+    const session = get().session;
+    if (!session) {
+      return;
+    }
+    set({ profileStatus: 'idle', profileError: null });
+    await applySession(session);
+  },
+}));
+
+export function isAuthReady(
+  hydrated: boolean,
+  session: Session | null,
+  profileStatus: ProfileStatus,
+): boolean {
+  if (!hydrated) {
+    return false;
+  }
+  if (!session) {
+    return true;
+  }
+  return profileStatus !== 'idle' && profileStatus !== 'loading';
+}

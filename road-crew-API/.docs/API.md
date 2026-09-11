@@ -6,7 +6,7 @@ Backend ses taşımaz. Mobil, ride üyeliği + `live` durumundan sonra join JWT 
 
 - API repo ayrıdır; React Native ayrı git reposundadır.
 - Base URL (local): `http://localhost:8080`
-- JSON: `Content-Type: application/json`. Bilinmeyen alanlar reddedilir (`400 invalid`).
+- JSON: `Content-Type: application/json`. Bilinmeyen alanlar reddedilir (`400 invalid`, reason `invalid_json`). Body üst sınırı 64 KB.
 - Zamanlar UTC, RFC3339 (`2006-01-02T15:04:05Z`).
 - UUID’ler string.
 
@@ -20,13 +20,18 @@ Korunan uçlar:
 Authorization: Bearer <supabase_jwt>
 ```
 
-JWT: `aud` = `authenticated` (env `SUPABASE_JWT_AUD`), `exp` zorunlu, `sub` = kullanıcı UUID (Supabase Auth uid). Algoritma: **ES256 / RS256** (`SUPABASE_URL` → JWKS) veya **HS256** (`SUPABASE_JWT_SECRET`, `cmd/devtoken`). Geçersiz / eksik header → `401 unauthorized`. Yeni Supabase projelerinde access token ES256’dır; yalnız secret ile doğrulanmaz.
+JWT: `aud` = `authenticated` (env `SUPABASE_JWT_AUD`), `exp` zorunlu, `sub` = kullanıcı UUID (Supabase Auth uid).
+
+- **ES256 / RS256** — asıl yol. `SUPABASE_URL` zorunlu; anahtarlar `{SUPABASE_URL}/auth/v1/.well-known/jwks.json`’dan alınır, `iss` = `{SUPABASE_URL}/auth/v1` olmalı. JWKS en fazla 30 sn’de bir çekilir; Supabase’e erişilemezse son bilinen anahtarlar kullanılmaya devam eder.
+- **HS256** — yalnız `AUTH_ALLOW_HS256=true` iken (`SUPABASE_JWT_SECRET`, `cmd/devtoken`). **Sadece local dev.** Production’da kapalı: secret’ı bilen herkes her kullanıcı adına token üretebilir.
+
+Geçersiz / eksik header → `401 unauthorized` (reason `missing_token` / `invalid_token`).
 
 Auth **gerekmez:** `GET /healthz`, `GET /readyz`, `GET /v1/join/{code}`.
 
 ### Local test (Supabase olmadan)
 
-Aynı `SUPABASE_JWT_SECRET` ile:
+`.env` içinde `AUTH_ALLOW_HS256=true` ve aynı `SUPABASE_JWT_SECRET` ile:
 
 ```bash
 go run ./cmd/devtoken -sub 11111111-1111-1111-1111-111111111111
@@ -34,7 +39,7 @@ go run ./cmd/devtoken -sub 11111111-1111-1111-1111-111111111111
 
 Bu token **Go API** içindir, LiveKit join JWT’si değildir.
 
-Profil yokken ride create/join → `404 not_found` (`not found: user`). Önce `POST /v1/users/me`.
+Profil yokken ride create/join → `404 not_found` (reason `user_not_found`). Önce `POST /v1/users/me`.
 
 ---
 
@@ -46,6 +51,7 @@ Tüm hatalar:
 {
   "error": {
     "code": "forbidden",
+    "reason": "not_member",
     "message": "forbidden: not a ride member"
   }
 }
@@ -61,7 +67,31 @@ Tüm hatalar:
 | 500 | `internal` | Beklenmeyen; `message` her zaman `"internal error"` |
 | 503 | `not_ready` | Yalnız `GET /readyz` (db veya redis down) |
 
-`message` domain hatasının tam metnidir (`forbidden: not a ride member`). Client `code` + HTTP ile dallansın.
+Client **`reason`** ile dallansın; `message` insan içindir ve değişebilir. `reason` 500’lerde yoktur.
+
+| `reason` | HTTP | Anlam |
+|---|---|---|
+| `invalid_json` | 400 | Bozuk JSON / bilinmeyen alan / body çok büyük |
+| `invalid_field` | 400 | Alan validasyonu (title, visibility, username, zaman aralığı, leader_id, …) |
+| `missing_token` / `invalid_token` | 401 | Bearer yok / geçersiz |
+| `not_member` | 403 | Ride’a `joined` üye değil |
+| `owner_only` | 403 | Yalnız owner |
+| `kicked` | 403 | Ride’dan atılmış |
+| `invite_required` | 403 | Private ride, code/token yok ya da yanlış |
+| `user_not_found` | 404 | Profil yok |
+| `ride_not_found` | 404 | Ride yok |
+| `membership_not_found` | 404 | Leave: üyelik yok |
+| `username_taken` | 409 | Username alınmış |
+| `ride_full` | 409 | 20 `joined` üye dolu |
+| `ride_closed` | 409 | Ride `ended` / `cancelled` |
+| `ride_not_live` | 409 | Voice token: ride `live` değil |
+| `ride_not_editable` | 409 | PATCH: ride kapalı |
+| `ride_cannot_start` | 409 | Start: ride `draft` değil |
+| `ride_cannot_end` | 409 | End: ride `live` değil |
+| `ride_cannot_cancel` | 409 | Cancel: ride `draft` değil |
+| `owner_cannot_leave` | 409 | Owner ayrılamaz |
+| `code_exhausted` | 409 | Benzersiz ride kodu üretilemedi (tekrar dene) |
+| `database_unavailable` / `redis_unavailable` | 503 | Yalnız `/readyz` |
 
 ---
 
@@ -69,17 +99,17 @@ Tüm hatalar:
 
 ```
 draft → live → ended
-              ↘ cancelled   (şemada var; cancel endpoint YOK)
+  ↘ cancelled
 ```
 
 | Geçiş | Kim | Koşul |
 |---|---|---|
 | create → `draft` | auth user (profil şart) | `visibility` default `private` |
 | `POST .../start` → `live` | **owner** | yalnız `draft`; LiveKit room `ride:{uuid}` oluşturulur |
-| `POST .../end` → `ended` | **owner** | yalnız `live`; LiveKit room best-effort silinir |
-| `cancelled` | — | API ile set edilmez |
+| `POST .../end` → `ended` | **owner** | yalnız `live`; LiveKit room silinir, herkes düşer |
+| `POST .../cancel` → `cancelled` | **owner** | yalnız `draft` (live ride için `end`) |
 
-Max üye: **20** (`joined`). Owner ayrılamaz.
+Max üye: **20** (`joined`). Sınır eşzamanlı join’lerde ve `left` üyenin geri dönüşünde de uygulanır; LiveKit odası da en fazla 20 katılımcı alır. Owner ayrılamaz.
 
 Üye rolleri: `owner` \| `leader` \| `rider`. Üye status: `joined` \| `left` \| `kicked` (`invited` şemada var, kullanılmıyor).
 
@@ -98,10 +128,10 @@ Max üye: **20** (`joined`). Owner ayrılamaz.
 - `invite_token`: 64 hex, **exact** match. `GET /v1/rides/{id}/invite` üye olana verir.
 - Public preview (`GET /v1/join/{code}`) token **döndürmez**.
 - Zaten `joined` → idempotent, detay döner.
-- `left` → yeniden `joined`.
-- `kicked` → `403 forbidden: kicked from ride`.
-- `ended` / `cancelled` → `409 conflict: ride is closed`.
-- 20 `joined` → `409 conflict: ride is full`.
+- `left` → yeniden `joined` (ride doluysa `409 ride_full`).
+- `kicked` → `403 kicked`.
+- `ended` / `cancelled` → `409 ride_closed`.
+- 20 `joined` → `409 ride_full`.
 
 Invite link: `{JOIN_BASE_URL}/join/{code}` (default `https://app.rideros.com/join/{code}`).
 
@@ -119,10 +149,19 @@ Invite link: `{JOIN_BASE_URL}/join/{code}` (default `https://app.rideros.com/joi
 
 Token **yalnız** `joined` üye + ride `status === "live"`. Aksi:
 
-- üye değil / left / kicked → `403 forbidden: not a ride member`
-- `draft` / `ended` / `cancelled` → `409 conflict: ride is not live`
+- üye değil / left / kicked → `403 not_member`
+- `draft` / `ended` / `cancelled` → `409 ride_not_live`
 
-LiveKit JWT claims (server üretir): `identity` = user id, `name` = `display_name` veya `username`, room = `ride:{uuid}`, `canPublish` / `canSubscribe` = true. TTL default **1 saat** (`LIVEKIT_TOKEN_TTL`). Refresh = aynı endpoint’i tekrar çağır.
+LiveKit JWT claims (server üretir): `identity` = user id, `name` = `display_name` veya `username`, room = `ride:{uuid}`, `canPublish` / `canSubscribe` = true. TTL default **15 dk** (`LIVEKIT_TOKEN_TTL`).
+
+- **Bağlıyken** token yenilemek gerekmez: LiveKit bağlı katılımcının token’ını kendisi yeniler (kısa kopmalarda SDK otomatik reconnect eder).
+- **Tamamen kopunca** (SDK reconnect’i bıraktıysa, uygulama yeniden açıldıysa) aynı endpoint’ten **yeni token** al ve yeniden bağlan. Eski token’ı saklayıp tekrar kullanma.
+
+Oda politikası:
+
+- LiveKit `room.auto_create: false` ile çalışır (`livekit.yaml`). Oda yalnız API tarafından açılır: `start` ve her `voice/token` çağrısı odayı garanti eder, `end` / `cancel` siler. Kapanmış ride’ın odası eski token’la yeniden açılamaz.
+- `leave` üyeyi odadan düşürür ve o odadaki eski token’larını geçersiz kılar.
+- Son katılımcı düştükten sonra oda 5 dk açık kalır (tünel senaryosu); kimse bağlanmazsa 10 dk sonra kapanır, bir sonraki token isteği yeniden açar.
 
 Local LiveKit: `ws://localhost:7880`, API key `devkey`. **Secret yalnız sunucuda.**
 
@@ -201,11 +240,11 @@ Response:
 }
 ```
 
-Hata: `409 conflict: username taken`, `400 invalid` (username/locale/unit).
+Hata: `409 username_taken`, `400 invalid_field` (username/locale/unit).
 
 **`GET /v1/users/me`** — `200` aynı obje. Profil yoksa `404 not_found: user`.
 
-**`PATCH /v1/users/me`** — kısmi update; profil yoksa `404`. Body zorunlu JSON. `200` user.
+**`PATCH /v1/users/me`** — kısmi update; profil yoksa `404`. Body zorunlu JSON. `avatar_url: null` avatarı temizler, alan yoksa değişmez. `200` user.
 
 ---
 
@@ -271,7 +310,7 @@ Detay: aynı + `members`:
 }
 ```
 
-Hepsi opsiyonel. `leader_id` joined üye olmalı (`400` aksi halde). Owner lider yapılırsa role `owner` kalır. Non-owner → `403 owner only`. Editable değil → `409`.
+Hepsi opsiyonel. **Alan yoksa değişmez, `null` ise temizlenir** (`starts_at`, `ends_at`). `ends_at`, `starts_at`’ten önce olamaz (`400 invalid_field`). `leader_id` joined üye olmalı (`400 invalid_field`); hata olursa hiçbir alan yazılmaz. Owner lider yapılırsa role `owner` kalır. Non-owner → `403 owner_only`. Editable değil → `409 ride_not_editable`.
 
 **`POST /v1/rides/{id}/join`** — `200` detay. Body:
 
@@ -281,11 +320,13 @@ Hepsi opsiyonel. `leader_id` joined üye olmalı (`400` aksi halde). Owner lider
 
 İkisi de opsiyonel; private’da en az biri doğru olmalı. Public’da body boş (`Content-Length: 0`) kabul.
 
-**`POST /v1/rides/{id}/leave`** — `200` `{ "status": "left" }`. Owner → `409 owner cannot leave`. Üyelik yok → `404`.
+**`POST /v1/rides/{id}/leave`** — `200` `{ "status": "left" }`. Ride live ise üye LiveKit odasından da düşürülür. Owner → `409 owner_cannot_leave`. Üyelik yok → `404 membership_not_found`.
 
-**`POST /v1/rides/{id}/start`** — owner, `draft` → `live`. `200` detay. Non-owner `403`. Draft değil `409 ride cannot be started`. LiveKit down → `500`.
+**`POST /v1/rides/{id}/start`** — owner, `draft` → `live`. `200` detay. Non-owner `403 owner_only`. Draft değil `409 ride_cannot_start`. LiveKit down → `500`.
 
-**`POST /v1/rides/{id}/end`** — owner, `live` → `ended`. `200` detay. Live değil `409 ride cannot be ended`. Room teardown fail olsa da ride `ended` kalır.
+**`POST /v1/rides/{id}/end`** — owner, `live` → `ended`. `200` detay. Live değil `409 ride_cannot_end`. Room teardown fail olsa da ride `ended` kalır (loglanır).
+
+**`POST /v1/rides/{id}/cancel`** — owner, `draft` → `cancelled`. `200` detay. Draft değil `409 ride_cannot_cancel`.
 
 **`GET /v1/rides/{id}/invite`** — joined üye. `200`:
 
@@ -327,7 +368,6 @@ Aşağıdakiler planlandı, **yok**. Çağırma.
 | Location | `PUT /v1/rides/:id/location`, `GET .../locations`, WS/SSE `/v1/rides/:id/ws` |
 | SOS | `POST /v1/rides/:id/sos` |
 | History | `GET /v1/history`, `GET /v1/history/:rideId` |
-| Cancel | ride `cancelled` |
 | Kick / owner transfer | — |
 | Invite rotate | — |
 | Push | — |
@@ -339,7 +379,7 @@ POC 1–6 için gerekmez. Live map / SOS / history frontend Faz 5+ ve Go Faz 4+ 
 
 ## Happy path curl (iki kullanıcı)
 
-API ve LiveKit ayakta: `docker compose up -d && make run`. `.env` içinde `SUPABASE_JWT_SECRET` dolu.
+API ve LiveKit ayakta: `docker compose up -d && make run`. `.env` içinde `AUTH_ALLOW_HS256=true` ve `SUPABASE_JWT_SECRET` dolu.
 
 ```bash
 BASE=http://localhost:8080

@@ -34,9 +34,11 @@ Requests (except `GET /healthz`, `GET /readyz`, `GET /v1/join/{code}`) need:
 Authorization: Bearer <supabase_jwt>
 ```
 
-The JWT `sub` claim is the user id. New Supabase projects sign with **ES256**; set `SUPABASE_URL` (same project as the app) so the API verifies via JWKS. `SUPABASE_JWT_SECRET` is still used for HS256 (`cmd/devtoken` and legacy tokens).
+The JWT `sub` claim is the user id. Supabase signs access tokens with **ES256**; `SUPABASE_URL` (same project as the app) is required so the API verifies them via JWKS and checks the issuer.
 
-For local tests without Supabase:
+HS256 shared-secret tokens are **off by default**. Set `AUTH_ALLOW_HS256=true` with `SUPABASE_JWT_SECRET` only for local development — anyone with that secret can act as any user. Never enable it in production.
+
+For local tests without Supabase (needs `AUTH_ALLOW_HS256=true`):
 
 ```bash
 go run ./cmd/devtoken -sub 11111111-1111-1111-1111-111111111111
@@ -56,6 +58,8 @@ Use the same `SUPABASE_JWT_SECRET` as the API.
 
 Token is issued only if the caller is a **joined member** and the ride is **live**. LiveKit API secret never leaves this server.
 
+LiveKit runs with `room.auto_create: false` ([livekit.yaml](./livekit.yaml)): only the API opens rooms (on start and on each token request) and closes them (on end/cancel). Leaving a live ride disconnects the rider and revokes their tokens for that room. Tokens last 15 minutes; LiveKit refreshes them for connected riders, and clients fetch a new one only after a full disconnect. Use the same room policy in production.
+
 ## Endpoints
 
 | Method | Path | Auth |
@@ -70,6 +74,7 @@ Token is issued only if the caller is a **joined member** and the ride is **live
 | POST | `/v1/rides/{id}/leave` | yes |
 | POST | `/v1/rides/{id}/start` | yes (owner) |
 | POST | `/v1/rides/{id}/end` | yes (owner) |
+| POST | `/v1/rides/{id}/cancel` | yes (owner) |
 | GET | `/v1/rides/{id}/invite` | yes |
 | POST | `/v1/rides/{id}/voice/token` | yes |
 
@@ -86,10 +91,16 @@ Either field is enough. Public rides can join without them.
 ```bash
 make compose-up
 make run
-make sqlc          # regenerate internal/db/sqlcdb after query changes
-make test
+make sqlc              # regenerate internal/db/sqlcdb after query changes
+make test              # unit tests (integration tests skip)
+make test-integration  # + Postgres (rider_test db) and LiveKit from compose, with -race
+make lint              # golangci-lint
 make devtoken
 ```
+
+Errors carry a stable `error.reason` (e.g. `ride_full`, `not_member`); clients branch on it, not on `message`. See [.docs/API.md](./.docs/API.md).
+
+CI (`.github/workflows/ci.yml`) runs vet, `sqlc diff`, golangci-lint, and the full test suite against Postgres and LiveKit service containers.
 
 ## Out of scope (later phases)
 

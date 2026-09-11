@@ -385,13 +385,13 @@ Checklist:
 
 ## 12. Görev Checklist (uygulama sırası)
 
-- [ ] Repo: `cmd/api`, Makefile, golangci-lint, CI
-- [ ] Compose: Redis, LiveKit
-- [ ] Supabase migration’lar
-- [ ] JWT middleware + `/users/me`
-- [ ] Ride CRUD + join/invite/QR payload
-- [ ] Start/end state machine
-- [ ] LiveKit token + room lifecycle
+- [x] Repo: `cmd/api`, Makefile, golangci-lint, CI
+- [x] Compose: Redis, LiveKit (`auto_create: false`)
+- [x] Supabase migration’lar
+- [x] JWT middleware + `/users/me` (JWKS; HS256 yalnız dev)
+- [x] Ride CRUD + join/invite/QR payload
+- [x] Start/end/cancel state machine
+- [x] LiveKit token + room lifecycle (leave → participant remove)
 - [ ] Redis location + presence
 - [ ] WebSocket fanout
 - [ ] SOS + push

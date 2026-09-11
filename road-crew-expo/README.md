@@ -27,7 +27,7 @@ npm install
 | `EXPO_PUBLIC_SUPABASE_ANON_KEY` | Supabase anon key |
 | `EXPO_PUBLIC_LIVEKIT_URL` | LiveKit WebSocket (`ws://localhost:7880`) |
 
-On a physical device, `localhost` is the phone itself. Point `EXPO_PUBLIC_API_URL` and `EXPO_PUBLIC_LIVEKIT_URL` at your machine’s LAN IP. If Go returns `ws://localhost:7880` for the token URL, the app falls back to `EXPO_PUBLIC_LIVEKIT_URL`.
+On a physical device, `localhost` is the phone itself. Point `EXPO_PUBLIC_API_URL` and `EXPO_PUBLIC_LIVEKIT_URL` at your machine’s LAN IP — or at the deployed server (`https://api.45-141-150-60.sslip.io`, `wss://lk.45-141-150-60.sslip.io`), which is the only way to test over mobile data. If Go returns `ws://localhost:7880` for the token URL, the app falls back to `EXPO_PUBLIC_LIVEKIT_URL`.
 
 ### Auth notes
 

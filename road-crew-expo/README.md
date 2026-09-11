@@ -8,8 +8,8 @@ Voice never goes through the API. The client gets a LiveKit join JWT from Go and
 
 - Expo SDK 54, TypeScript, Expo Router, development build (`expo-dev-client`)
 - i18n: `tr` + `en` from day one
-- Auth: Supabase email/password; Go profile via `POST /v1/users/me`
-- Voice: `@livekit/react-native` (Faz 2 POC)
+- Auth: Supabase email/password; session in Keychain / Keystore (`expo-secure-store`); Go profile via `POST /v1/users/me`
+- Voice: `@livekit/react-native` (Faz 2 POC); Android background mic via a notifee foreground service
 
 LiveKit needs native WebRTC. **Expo Go cannot run voice.** Auth and profile still work in Expo Go; the Voice POC screen tells you to build a dev client.
 
@@ -33,7 +33,7 @@ On a physical device, `localhost` is the phone itself. Point `EXPO_PUBLIC_API_UR
 
 - Use a real Supabase project URL and anon key in `.env` (placeholders will not sign in).
 - In the Supabase dashboard, turn **Confirm email** off for local/dev. If it stays on, sign-up will not return a session — the app shows “check your email” instead.
-- The Go API must use the same `SUPABASE_JWT_SECRET` as the project JWT secret, or `/v1/users/me` returns `401`.
+- The Go API must point `SUPABASE_URL` at the same project (it verifies ES256 tokens via JWKS), or `/v1/users/me` returns `401`.
 
 ### Voice POC (development build)
 
@@ -49,7 +49,26 @@ That compiles a native dev client once. After that, `npx expo start` reloads JS.
 
 VAD (open mic) is the default. Push-to-talk is an optional UI mode. Mute and active speakers are on the same screen.
 
-Not in this slice: lock-screen / Android microphone foreground service polish, Bluetooth device picker, ride create/join product UI, maps.
+What the POC screen does beyond connect/mute/PTT:
+
+- **Background voice.** Before connecting it asks for microphone, Bluetooth, and notification permission, starts the native audio session, and on Android starts a `microphone` foreground service (persistent “Ride voice is on” notification). Without that service Android 14+ cuts the mic when the screen locks. The manifest side is [`plugins/withVoiceForegroundService.js`](./plugins/withVoiceForegroundService.js); `npm run check:android-manifest` guards it.
+- **Reconnect.** Short drops are handled inside LiveKit. If the SDK gives up (long tunnel), the app fetches a fresh token and reconnects with backoff while the audio session and foreground service stay up. Mute state survives. If the ride ended or you are no longer a member, it stops and says why.
+- **Cleanup.** Leaving the screen cancels the owner’s draft ride, ends the owner’s live ride, or leaves as a rider — no orphaned live rides.
+
+Still to verify on real devices: lock screen on Android 14+ and iOS, Cardo/Sena routing (POC 2–4).
+
+Not in this slice: Bluetooth device picker, ride create/join product UI, maps.
+
+## Checks
+
+```bash
+npm run typecheck
+npm run lint
+npm run check:android-manifest   # microphone foreground service still declared
+npm run sync-docs                # copy product docs from ../road-crew-API/.docs
+```
+
+CI (`.github/workflows/ci.yml`) runs all of the above plus iOS/Android JS bundling. API errors are handled by `error.reason` (see [`src/lib/ride-errors.ts`](./src/lib/ride-errors.ts)), never by message text.
 
 ## Current phase
 

@@ -43,7 +43,10 @@ async function loadProfile(token: string): Promise<{
     applyLocale(profile.locale);
     return { profile, profileStatus: 'ready', profileError: null };
   } catch (error) {
-    if (error instanceof ApiError && error.code === 'not_found') {
+    if (
+      error instanceof ApiError &&
+      (error.reason === 'user_not_found' || (!error.reason && error.code === 'not_found'))
+    ) {
       return { profile: null, profileStatus: 'missing', profileError: null };
     }
     const message = error instanceof Error ? error.message : 'profile load failed';

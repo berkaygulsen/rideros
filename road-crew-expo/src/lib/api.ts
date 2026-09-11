@@ -21,11 +21,42 @@ export type UpsertMeBody = {
   unit_system?: UnitSystem;
 };
 
+/**
+ * Stable machine-readable error reasons from the Go API (`error.reason`).
+ * Branch on these, never on `message`. See .docs/API.md.
+ */
+export type ApiErrorReason =
+  | 'invalid_json'
+  | 'invalid_field'
+  | 'missing_token'
+  | 'invalid_token'
+  | 'not_member'
+  | 'owner_only'
+  | 'kicked'
+  | 'invite_required'
+  | 'user_not_found'
+  | 'ride_not_found'
+  | 'membership_not_found'
+  | 'username_taken'
+  | 'ride_full'
+  | 'ride_closed'
+  | 'ride_not_live'
+  | 'ride_not_editable'
+  | 'ride_cannot_start'
+  | 'ride_cannot_end'
+  | 'ride_cannot_cancel'
+  | 'owner_cannot_leave'
+  | 'code_exhausted'
+  | 'database_unavailable'
+  | 'redis_unavailable';
+
 export class ApiError extends Error {
   constructor(
     public status: number,
     public code: string,
     message: string,
+    /** Empty for 500s and for errors raised on the client. */
+    public reason: ApiErrorReason | '' = '',
   ) {
     super(message);
     this.name = 'ApiError';
@@ -50,10 +81,11 @@ async function parseError(response: Response): Promise<ApiError> {
       body.error &&
       typeof body.error === 'object'
     ) {
-      const err = body.error as { code?: unknown; message?: unknown };
+      const err = body.error as { code?: unknown; reason?: unknown; message?: unknown };
       const code = typeof err.code === 'string' ? err.code : 'internal';
       const message = typeof err.message === 'string' ? err.message : 'internal error';
-      return new ApiError(response.status, code, message);
+      const reason = typeof err.reason === 'string' ? (err.reason as ApiErrorReason) : '';
+      return new ApiError(response.status, code, message, reason);
     }
   } catch {
     // fall through
@@ -172,6 +204,18 @@ export function joinRide(
 
 export function startRide(token: string, rideId: string): Promise<RideDetail> {
   return request<RideDetail>(`/v1/rides/${encodeURIComponent(rideId)}/start`, token, {
+    method: 'POST',
+  });
+}
+
+export function cancelRide(token: string, rideId: string): Promise<RideDetail> {
+  return request<RideDetail>(`/v1/rides/${encodeURIComponent(rideId)}/cancel`, token, {
+    method: 'POST',
+  });
+}
+
+export function leaveRide(token: string, rideId: string): Promise<{ status: 'left' }> {
+  return request<{ status: 'left' }>(`/v1/rides/${encodeURIComponent(rideId)}/leave`, token, {
     method: 'POST',
   });
 }

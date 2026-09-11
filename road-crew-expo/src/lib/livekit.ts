@@ -20,6 +20,8 @@ export function registerLiveKitGlobals(): void {
   if (!isLiveKitNativeAvailable()) {
     return;
   }
+  // Lazy: the native module is missing in Expo Go and on web.
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { registerGlobals } = require('@livekit/react-native') as {
     registerGlobals: () => void;
   };

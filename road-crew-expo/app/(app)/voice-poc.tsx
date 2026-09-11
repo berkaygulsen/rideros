@@ -21,6 +21,8 @@ export default function VoicePocScreen() {
     );
   }
 
+  // Lazy: importing LiveKit crashes where the native module is missing.
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { VoicePocNative } = require('../../src/screens/VoicePocNative') as {
     VoicePocNative: ComponentType;
   };

@@ -42,7 +42,10 @@ export default function ProfileSetupScreen() {
       });
       router.replace('/');
     } catch (error) {
-      if (error instanceof ApiError && error.code === 'conflict') {
+      if (
+        error instanceof ApiError &&
+        (error.reason === 'username_taken' || (!error.reason && error.code === 'conflict'))
+      ) {
         setErrorKey('profile.usernameTaken');
       } else if (error instanceof ApiError && error.code === 'invalid') {
         setErrorKey('profile.usernameInvalid');

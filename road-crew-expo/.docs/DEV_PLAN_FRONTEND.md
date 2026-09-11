@@ -2,7 +2,7 @@
 
 Bu plan [PRD.md](./PRD.md) üzerine kuruludur. Mobil uygulama UI, GPS, Bluetooth, LiveKit ses, arka plan audio ve push katmanıdır. Ses trafiği Go’dan geçmez; token Go’dan alınır.
 
-**Repo:** Backend ve frontend **ayrı git repositorileri**. Bu repo API’dir; RN kodu burada yoktur. Sözleşme: [API.md](./API.md) (implemente edilmiş yüzey). Backend Faz 0–3 bitmiş (health, JWT, users, ride, LiveKit token). Faz 4 (Redis location/WS) yok — POC 1–6 için token + membership yeter.
+**Repo:** Backend ve frontend **ayrı git repositorileri**. Bu dokümanların kanonik kopyası API reposundadır (`road-crew-API/.docs`); mobil repoya `npm run sync-docs` ile kopyalanır. Sözleşme: [API.md](./API.md) (implemente edilmiş yüzey). Backend Faz 0–3 bitmiş (health, JWT, users, ride, cancel, LiveKit token). Faz 4 (Redis location/WS) yok — POC 1–6 için token + membership yeter.
 
 **Kritik kural:** POC 1–7 (ses + Bluetooth + arka plan audio) başarılı olmadan zengin ride history, Pro/Club UI ve pazarlama ekranlarına yatırım yapılmaz. Ürünün kanıtı: kilitliyken Bluetooth intercom üzerinden grup sesi.
 
@@ -132,8 +132,9 @@ LiveKit self-hosted. Local compose: `ws://localhost:7880`, API key `devkey` (sec
 
 ### Background
 - Ride’a katıl → voice start → lock screen → Bluetooth → ses devam
-- Token TTL dolmadan refresh (`POST .../voice/token` tekrar)
-- Network drop: reconnect + kullanıcıya “yeniden bağlanıyor”
+- Android: `microphone` tipinde foreground service (notifee + `plugins/withVoiceForegroundService.js`). İzinler (mikrofon, Bluetooth, bildirim) bağlanmadan önce ön planda istenir.
+- Token: bağlıyken LiveKit kendisi yeniler. SDK reconnect’i bırakırsa uygulama yeni token alıp backoff ile yeniden bağlanır; ses runtime’ı (audio session + FGS) bu sırada kapanmaz.
+- Ride bittiyse / üyelik düştüyse (`ride_not_live`, `not_member`, …) reconnect durur ve sebep gösterilir.
 - Force-kill: bağlantı düşer; açılınca ride hâlâ live ise reconnect
 
 POC sırası ürün sırasıdır; UI cilası sonra.
@@ -290,10 +291,12 @@ Bilinen risk: bazı intercom’lar yalnızca HFP; ses kalitesi düşer. POC 2–
 ## 11. Güvenlik ve İzinler
 
 - LiveKit secret asla bundle’da yok
-- JWT secure storage (Keychain / EncryptedSharedPreferences)
+- JWT secure storage: Supabase oturumu `expo-secure-store` (Keychain / Keystore, `AFTER_FIRST_UNLOCK`) — kilitliyken de token yenilenebilsin
+- API hataları `error.reason` ile ayrıştırılır, mesaj metniyle değil
 - Konum sadece ride live + kullanıcı izni
 - SOS yanlış alarm UX
 - Screenshot’ta invite token (QR) kısa ömürlü olsun — backend rotate henüz yok
+- Arka planda çalışan kod (reconnect) cache’lenmiş token yerine `getAccessToken()` kullanır (süresi dolmuşsa önce yeniler)
 
 ---
 
@@ -325,11 +328,11 @@ LiveKit URL: token yanıtındaki `url` veya client env. Secret asla client’ta 
 
 ## 14. Görev Checklist
 
-- [ ] RN TS iskele, i18n, tema (eldiven / gece)
-- [ ] Supabase Auth + profil
-- [ ] LiveKit connect POC ekranı
-- [ ] iOS AVAudioSession + background audio
-- [ ] Android FGS microphone
+- [x] RN TS iskele, i18n, tema (eldiven / gece)
+- [ ] Supabase Auth + profil (email + profil var; Apple/Google, avatar yok)
+- [x] LiveKit connect POC ekranı (reconnect + ride temizliği dahil)
+- [x] iOS AVAudioSession + background audio (config; saha testi bekliyor)
+- [x] Android FGS microphone (config + servis; cihazda doğrulanmadı)
 - [ ] Bluetooth route doğrulama (Cardo/Sena)
 - [ ] Lock screen POC
 - [ ] Ride create / invite / QR / join

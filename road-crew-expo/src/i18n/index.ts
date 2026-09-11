@@ -8,6 +8,7 @@ import { tr } from './tr';
 const deviceLanguage = Localization.getLocales()[0]?.languageCode ?? 'en';
 const lng = deviceLanguage === 'tr' ? 'tr' : 'en';
 
+// eslint-disable-next-line import/no-named-as-default-member
 void i18n.use(initReactI18next).init({
   resources: {
     en: { translation: en },

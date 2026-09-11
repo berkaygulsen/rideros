@@ -1,9 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import {
-  AndroidAudioTypePresets,
-  AudioSession,
   LiveKitRoom,
   useConnectionState,
   useLocalParticipant,
@@ -17,81 +15,113 @@ import { colors, hitTarget, radius, space, type } from '@/theme/tokens';
 const AUDIO_CAPTURE: AudioCaptureOptions = {
   echoCancellation: true,
   noiseSuppression: true,
+  // AGC off: wind and engine noise would otherwise keep VAD open.
   autoGainControl: false,
 };
 
-type MicMode = 'vad' | 'ptt';
+export type MicMode = 'vad' | 'ptt';
+
+export type MicState = {
+  mode: MicMode;
+  muted: boolean;
+};
 
 type VoiceSessionProps = {
   serverUrl: string;
   token: string;
+  /** Kept by the parent so mute survives a reconnect. */
+  mic: MicState;
+  onMicChange: (mic: MicState) => void;
+  /** Rider tapped Disconnect. */
   onDisconnect: () => void;
+  /**
+   * The SDK gave up reconnecting (or the room was closed). The parent decides
+   * whether to fetch a fresh token and remount, or to stop.
+   */
+  onConnectionLost: () => void;
 };
 
-export function VoiceSession({ serverUrl, token, onDisconnect }: VoiceSessionProps) {
-  const { t } = useTranslation();
-  const [connectError, setConnectError] = useState(false);
-
-  useEffect(() => {
-    let cancelled = false;
-    void (async () => {
-      await AudioSession.configureAudio({
-        android: {
-          preferredOutputList: ['bluetooth', 'headset', 'speaker', 'earpiece'],
-          audioTypeOptions: AndroidAudioTypePresets.communication,
-        },
-        ios: { defaultOutput: 'speaker' },
-      });
-      if (!cancelled) {
-        await AudioSession.startAudioSession();
-      }
-    })();
-    return () => {
-      cancelled = true;
-      void AudioSession.stopAudioSession();
-    };
-  }, []);
+/**
+ * One LiveKit connection. Mount it only once useVoiceRuntime is ready, and give
+ * it a new `key` for every fresh token. Short drops are handled inside the SDK
+ * (it resumes with tokens LiveKit refreshes on its own).
+ */
+export function VoiceSession({
+  serverUrl,
+  token,
+  mic,
+  onMicChange,
+  onDisconnect,
+  onConnectionLost,
+}: VoiceSessionProps) {
+  const leaving = useRef(false);
 
   return (
     <LiveKitRoom
       serverUrl={serverUrl}
       token={token}
       connect
-      audio={AUDIO_CAPTURE}
+      audio={false}
       video={false}
       options={{ audioCaptureDefaults: AUDIO_CAPTURE }}
-      onError={() => setConnectError(true)}
+      onDisconnected={() => {
+        if (!leaving.current) {
+          onConnectionLost();
+        }
+      }}
+      onError={(error) => {
+        console.warn('livekit connect failed', error);
+        if (!leaving.current) {
+          onConnectionLost();
+        }
+      }}
     >
-      {connectError ? <Text style={styles.error}>{t('voice.errors.generic')}</Text> : null}
-      <VoiceControls onDisconnect={onDisconnect} />
+      <VoiceControls
+        mic={mic}
+        onMicChange={onMicChange}
+        onDisconnect={() => {
+          leaving.current = true;
+          onDisconnect();
+        }}
+      />
     </LiveKitRoom>
   );
 }
 
-function VoiceControls({ onDisconnect }: { onDisconnect: () => void }) {
+function VoiceControls({
+  mic,
+  onMicChange,
+  onDisconnect,
+}: {
+  mic: MicState;
+  onMicChange: (mic: MicState) => void;
+  onDisconnect: () => void;
+}) {
   const { t } = useTranslation();
   const connectionState = useConnectionState();
   const { localParticipant, isMicrophoneEnabled } = useLocalParticipant();
   const speakers = useSpeakingParticipants();
-  const [mode, setMode] = useState<MicMode>('vad');
-  const [muted, setMuted] = useState(false);
-  const [pttHeld, setPttHeld] = useState(false);
+  const pttHeld = useRef(false);
+
+  const applyMic = (enabled: boolean) => {
+    if (connectionState === ConnectionState.Connected) {
+      void localParticipant.setMicrophoneEnabled(enabled, AUDIO_CAPTURE);
+    }
+  };
 
   useEffect(() => {
     if (connectionState !== ConnectionState.Connected) {
       return;
     }
-    if (mode === 'vad') {
-      void localParticipant.setMicrophoneEnabled(!muted, AUDIO_CAPTURE);
-      return;
-    }
-    void localParticipant.setMicrophoneEnabled(pttHeld, AUDIO_CAPTURE);
-  }, [connectionState, localParticipant, mode, muted, pttHeld]);
+    const enabled = mic.mode === 'vad' ? !mic.muted : pttHeld.current;
+    void localParticipant.setMicrophoneEnabled(enabled, AUDIO_CAPTURE);
+  }, [connectionState, localParticipant, mic.mode, mic.muted]);
 
   const statusLabel =
     connectionState === ConnectionState.Connected
       ? t('voice.connected')
-      : connectionState === ConnectionState.Reconnecting
+      : connectionState === ConnectionState.Reconnecting ||
+          connectionState === ConnectionState.SignalReconnecting
         ? t('voice.reconnecting')
         : connectionState === ConnectionState.Connecting
           ? t('voice.connecting')
@@ -105,10 +135,7 @@ function VoiceControls({ onDisconnect }: { onDisconnect: () => void }) {
     <View style={styles.session}>
       <View style={styles.statusRow}>
         <View
-          style={[
-            styles.dot,
-            connectionState === ConnectionState.Connected && styles.dotLive,
-          ]}
+          style={[styles.dot, connectionState === ConnectionState.Connected && styles.dotLive]}
         />
         <Text style={styles.status}>{statusLabel}</Text>
       </View>
@@ -125,40 +152,47 @@ function VoiceControls({ onDisconnect }: { onDisconnect: () => void }) {
         <View style={styles.choices}>
           <Choice
             label={t('voice.vad')}
-            selected={mode === 'vad'}
+            selected={mic.mode === 'vad'}
             onPress={() => {
-              setMode('vad');
-              setPttHeld(false);
+              pttHeld.current = false;
+              onMicChange({ ...mic, mode: 'vad' });
             }}
           />
           <Choice
             label={t('voice.ptt')}
-            selected={mode === 'ptt'}
+            selected={mic.mode === 'ptt'}
             onPress={() => {
-              setMode('ptt');
-              setMuted(false);
-              setPttHeld(false);
+              pttHeld.current = false;
+              onMicChange({ mode: 'ptt', muted: false });
             }}
           />
         </View>
       </View>
 
-      {mode === 'vad' ? (
+      {mic.mode === 'vad' ? (
         <Button
           label={isMicrophoneEnabled ? t('voice.mute') : t('voice.unmute')}
           variant={isMicrophoneEnabled ? 'secondary' : 'primary'}
-          onPress={() => setMuted((value) => !value)}
+          onPress={() => onMicChange({ ...mic, muted: !mic.muted })}
         />
       ) : (
         <Pressable
           accessibilityRole="button"
-          onPressIn={() => setPttHeld(true)}
-          onPressOut={() => setPttHeld(false)}
-          style={[styles.ptt, pttHeld && styles.pttHeld]}
+          onPressIn={() => {
+            pttHeld.current = true;
+            applyMic(true);
+          }}
+          onPressOut={() => {
+            pttHeld.current = false;
+            applyMic(false);
+          }}
+          style={({ pressed }) => [styles.ptt, pressed && styles.pttHeld]}
         >
-          <Text style={styles.pttLabel}>
-            {pttHeld ? t('voice.pttRelease') : t('voice.pttHold')}
-          </Text>
+          {({ pressed }) => (
+            <Text style={styles.pttLabel}>
+              {pressed ? t('voice.pttRelease') : t('voice.pttHold')}
+            </Text>
+          )}
         </Pressable>
       )}
 
@@ -278,10 +312,5 @@ const styles = StyleSheet.create({
     color: colors.text,
     fontSize: type.title,
     fontWeight: '800',
-  },
-  error: {
-    color: colors.danger,
-    fontSize: type.caption,
-    textAlign: 'center',
   },
 });

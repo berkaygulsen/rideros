@@ -1,4 +1,29 @@
-import { ApiError } from './api';
+import { ApiError, type ApiErrorReason } from './api';
+
+const byReason: Partial<Record<ApiErrorReason, string>> = {
+  missing_token: 'voice.errors.unauthorized',
+  invalid_token: 'voice.errors.unauthorized',
+  not_member: 'voice.errors.notMember',
+  membership_not_found: 'voice.errors.notMember',
+  owner_only: 'voice.errors.ownerOnly',
+  kicked: 'voice.errors.kicked',
+  invite_required: 'voice.errors.inviteRequired',
+  ride_not_found: 'voice.errors.notFound',
+  ride_full: 'voice.errors.full',
+  ride_closed: 'voice.errors.closed',
+  ride_not_live: 'voice.errors.notLive',
+  ride_cannot_start: 'voice.errors.cannotStart',
+  database_unavailable: 'voice.errors.notReady',
+  redis_unavailable: 'voice.errors.notReady',
+};
+
+const byCode: Record<string, string> = {
+  unauthorized: 'voice.errors.unauthorized',
+  forbidden: 'voice.errors.notMember',
+  conflict: 'voice.errors.conflict',
+  not_found: 'voice.errors.notFound',
+  not_ready: 'voice.errors.notReady',
+};
 
 export function rideErrorKey(error: unknown): string {
   if (error instanceof TypeError) {
@@ -7,42 +32,19 @@ export function rideErrorKey(error: unknown): string {
   if (!(error instanceof ApiError)) {
     return 'voice.errors.generic';
   }
+  return (error.reason && byReason[error.reason]) || byCode[error.code] || 'voice.errors.generic';
+}
 
-  const message = error.message.toLowerCase();
-
-  if (error.code === 'unauthorized') {
-    return 'voice.errors.unauthorized';
+/** Errors after which retrying the same voice connection cannot succeed. */
+export function isTerminalVoiceError(error: unknown): boolean {
+  if (!(error instanceof ApiError)) {
+    return false;
   }
-  if (error.code === 'forbidden') {
-    if (message.includes('kicked')) {
-      return 'voice.errors.kicked';
-    }
-    if (message.includes('owner')) {
-      return 'voice.errors.ownerOnly';
-    }
-    return 'voice.errors.notMember';
-  }
-  if (error.code === 'conflict') {
-    if (message.includes('not live')) {
-      return 'voice.errors.notLive';
-    }
-    if (message.includes('full')) {
-      return 'voice.errors.full';
-    }
-    if (message.includes('closed')) {
-      return 'voice.errors.closed';
-    }
-    if (message.includes('cannot be started')) {
-      return 'voice.errors.cannotStart';
-    }
-    return 'voice.errors.conflict';
-  }
-  if (error.code === 'not_found') {
-    return 'voice.errors.notFound';
-  }
-  if (error.code === 'not_ready') {
-    return 'voice.errors.notReady';
-  }
-
-  return 'voice.errors.generic';
+  return (
+    error.status === 401 ||
+    error.status === 403 ||
+    error.status === 404 ||
+    error.reason === 'ride_not_live' ||
+    error.reason === 'ride_closed'
+  );
 }

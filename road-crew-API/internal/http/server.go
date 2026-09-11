@@ -1,0 +1,73 @@
+package httpx
+
+import (
+	"log/slog"
+	"net/http"
+	"time"
+
+	"github.com/go-chi/chi/v5"
+	"github.com/go-chi/chi/v5/middleware"
+	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/redis/go-redis/v9"
+	"github.com/road-crew/api/internal/auth"
+	"github.com/road-crew/api/internal/ride"
+	"github.com/road-crew/api/internal/user"
+)
+
+type Server struct {
+	Log   *slog.Logger
+	Pool  *pgxpool.Pool
+	Redis *redis.Client
+	Auth  *auth.Verifier
+	Users *user.Service
+	Rides *ride.Service
+}
+
+func (s *Server) Router() http.Handler {
+	r := chi.NewRouter()
+	r.Use(middleware.RequestID)
+	r.Use(middleware.RealIP)
+	r.Use(middleware.Recoverer)
+	r.Use(s.logRequests)
+	r.Use(middleware.Timeout(30 * time.Second))
+
+	r.Get("/healthz", s.handleHealthz)
+	r.Get("/readyz", s.handleReadyz)
+	r.Get("/v1/join/{code}", s.handleJoinPreview)
+
+	r.Group(func(r chi.Router) {
+		r.Use(s.requireAuth)
+		r.Post("/v1/users/me", s.handleUpsertMe)
+		r.Get("/v1/users/me", s.handleGetMe)
+		r.Patch("/v1/users/me", s.handlePatchMe)
+
+		r.Post("/v1/rides", s.handleCreateRide)
+		r.Get("/v1/rides", s.handleListRides)
+		r.Get("/v1/rides/{id}", s.handleGetRide)
+		r.Patch("/v1/rides/{id}", s.handleUpdateRide)
+		r.Post("/v1/rides/{id}/join", s.handleJoinRide)
+		r.Post("/v1/rides/{id}/leave", s.handleLeaveRide)
+		r.Post("/v1/rides/{id}/start", s.handleStartRide)
+		r.Post("/v1/rides/{id}/end", s.handleEndRide)
+		r.Get("/v1/rides/{id}/invite", s.handleRideInvite)
+		r.Post("/v1/rides/{id}/voice/token", s.handleVoiceToken)
+	})
+
+	return r
+}
+
+func (s *Server) logRequests(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		start := time.Now()
+		ww := middleware.NewWrapResponseWriter(w, r.ProtoMajor)
+		next.ServeHTTP(ww, r)
+		s.Log.Info("http",
+			"request_id", middleware.GetReqID(r.Context()),
+			"method", r.Method,
+			"path", r.URL.Path,
+			"status", ww.Status(),
+			"bytes", ww.BytesWritten(),
+			"ms", time.Since(start).Milliseconds(),
+		)
+	})
+}

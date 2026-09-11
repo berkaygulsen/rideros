@@ -1,0 +1,6 @@
+DROP TABLE IF EXISTS ride_events;
+DROP TABLE IF EXISTS ride_routes;
+DROP TABLE IF EXISTS ride_sessions;
+DROP TABLE IF EXISTS ride_members;
+DROP TABLE IF EXISTS rides;
+DROP TABLE IF EXISTS users;

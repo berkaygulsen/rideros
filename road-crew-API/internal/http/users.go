@@ -1,0 +1,95 @@
+package httpx
+
+import (
+	"net/http"
+	"time"
+
+	"github.com/road-crew/api/internal/db/sqlcdb"
+	"github.com/road-crew/api/internal/user"
+)
+
+type userResponse struct {
+	ID          string    `json:"id"`
+	Username    string    `json:"username"`
+	DisplayName string    `json:"display_name"`
+	AvatarURL   *string   `json:"avatar_url"`
+	Locale      string    `json:"locale"`
+	UnitSystem  string    `json:"unit_system"`
+	CreatedAt   time.Time `json:"created_at"`
+	UpdatedAt   time.Time `json:"updated_at"`
+}
+
+type userPayload struct {
+	Username    *string `json:"username"`
+	DisplayName *string `json:"display_name"`
+	AvatarURL   *string `json:"avatar_url"`
+	Locale      *string `json:"locale"`
+	UnitSystem  *string `json:"unit_system"`
+}
+
+func userFromRow(u sqlcdb.User) userResponse {
+	return userResponse{
+		ID:          u.ID.String(),
+		Username:    u.Username,
+		DisplayName: u.DisplayName,
+		AvatarURL:   u.AvatarUrl,
+		Locale:      u.Locale,
+		UnitSystem:  u.UnitSystem,
+		CreatedAt:   u.CreatedAt,
+		UpdatedAt:   u.UpdatedAt,
+	}
+}
+
+func (s *Server) handleGetMe(w http.ResponseWriter, r *http.Request) {
+	id, _ := currentUser(r)
+	u, err := s.Users.Get(r.Context(), id)
+	if err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, userFromRow(u))
+}
+
+func (s *Server) handleUpsertMe(w http.ResponseWriter, r *http.Request) {
+	id, _ := currentUser(r)
+	var body userPayload
+	if r.ContentLength != 0 {
+		if err := decodeJSON(r, &body); err != nil {
+			writeDomainError(w, err)
+			return
+		}
+	}
+	u, err := s.Users.Upsert(r.Context(), id, user.UpsertInput{
+		Username:    body.Username,
+		DisplayName: body.DisplayName,
+		AvatarURL:   body.AvatarURL,
+		Locale:      body.Locale,
+		UnitSystem:  body.UnitSystem,
+	})
+	if err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, userFromRow(u))
+}
+
+func (s *Server) handlePatchMe(w http.ResponseWriter, r *http.Request) {
+	id, _ := currentUser(r)
+	var body userPayload
+	if err := decodeJSON(r, &body); err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	u, err := s.Users.Update(r.Context(), id, user.UpsertInput{
+		Username:    body.Username,
+		DisplayName: body.DisplayName,
+		AvatarURL:   body.AvatarURL,
+		Locale:      body.Locale,
+		UnitSystem:  body.UnitSystem,
+	})
+	if err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, userFromRow(u))
+}

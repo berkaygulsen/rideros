@@ -1,0 +1,302 @@
+package httpx
+
+import (
+	"net/http"
+	"time"
+
+	"github.com/go-chi/chi/v5"
+	"github.com/google/uuid"
+	"github.com/road-crew/api/internal/db/sqlcdb"
+	"github.com/road-crew/api/internal/ride"
+)
+
+type createRideRequest struct {
+	Title      string     `json:"title"`
+	Visibility string     `json:"visibility"`
+	StartsAt   *time.Time `json:"starts_at"`
+	EndsAt     *time.Time `json:"ends_at"`
+}
+
+type updateRideRequest struct {
+	Title      *string    `json:"title"`
+	Visibility *string    `json:"visibility"`
+	StartsAt   *time.Time `json:"starts_at"`
+	EndsAt     *time.Time `json:"ends_at"`
+	LeaderID   *string    `json:"leader_id"`
+}
+
+type joinRideRequest struct {
+	Code        string `json:"code"`
+	InviteToken string `json:"invite_token"`
+}
+
+type memberResponse struct {
+	UserID      string     `json:"user_id"`
+	Username    string     `json:"username"`
+	DisplayName string     `json:"display_name"`
+	AvatarURL   *string    `json:"avatar_url"`
+	Role        string     `json:"role"`
+	Status      string     `json:"status"`
+	JoinedAt    *time.Time `json:"joined_at"`
+}
+
+type rideResponse struct {
+	ID         string           `json:"id"`
+	Code       string           `json:"code"`
+	OwnerID    string           `json:"owner_id"`
+	Title      string           `json:"title"`
+	Visibility string           `json:"visibility"`
+	Status     string           `json:"status"`
+	StartsAt   *time.Time       `json:"starts_at"`
+	EndsAt     *time.Time       `json:"ends_at"`
+	StartedAt  *time.Time       `json:"started_at"`
+	EndedAt    *time.Time       `json:"ended_at"`
+	CreatedAt  time.Time        `json:"created_at"`
+	Members    []memberResponse `json:"members,omitempty"`
+}
+
+func rideSummary(r sqlcdb.Ride) rideResponse {
+	return rideResponse{
+		ID:         r.ID.String(),
+		Code:       r.Code,
+		OwnerID:    r.OwnerID.String(),
+		Title:      r.Title,
+		Visibility: r.Visibility,
+		Status:     r.Status,
+		StartsAt:   r.StartsAt,
+		EndsAt:     r.EndsAt,
+		StartedAt:  r.StartedAt,
+		EndedAt:    r.EndedAt,
+		CreatedAt:  r.CreatedAt,
+	}
+}
+
+func rideDetail(d ride.Detail) rideResponse {
+	resp := rideSummary(d.Ride)
+	resp.Members = make([]memberResponse, 0, len(d.Members))
+	for _, m := range d.Members {
+		resp.Members = append(resp.Members, memberResponse{
+			UserID:      m.UserID.String(),
+			Username:    m.Username,
+			DisplayName: m.DisplayName,
+			AvatarURL:   m.AvatarUrl,
+			Role:        m.Role,
+			Status:      m.Status,
+			JoinedAt:    m.JoinedAt,
+		})
+	}
+	return resp
+}
+
+func parseRideID(w http.ResponseWriter, r *http.Request) (uuid.UUID, bool) {
+	id, err := uuid.Parse(chi.URLParam(r, "id"))
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "invalid", "invalid ride id")
+		return uuid.Nil, false
+	}
+	return id, true
+}
+
+func (s *Server) handleCreateRide(w http.ResponseWriter, r *http.Request) {
+	userID, _ := currentUser(r)
+	var body createRideRequest
+	if err := decodeJSON(r, &body); err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	d, err := s.Rides.Create(r.Context(), userID, ride.CreateInput{
+		Title:      body.Title,
+		Visibility: body.Visibility,
+		StartsAt:   body.StartsAt,
+		EndsAt:     body.EndsAt,
+	})
+	if err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusCreated, rideDetail(d))
+}
+
+func (s *Server) handleListRides(w http.ResponseWriter, r *http.Request) {
+	userID, _ := currentUser(r)
+	var status *string
+	if v := r.URL.Query().Get("status"); v != "" {
+		status = &v
+	}
+	rides, err := s.Rides.List(r.Context(), userID, status)
+	if err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	out := make([]rideResponse, 0, len(rides))
+	for _, item := range rides {
+		out = append(out, rideSummary(item))
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"rides": out})
+}
+
+func (s *Server) handleGetRide(w http.ResponseWriter, r *http.Request) {
+	userID, _ := currentUser(r)
+	id, ok := parseRideID(w, r)
+	if !ok {
+		return
+	}
+	d, err := s.Rides.Get(r.Context(), userID, id)
+	if err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, rideDetail(d))
+}
+
+func (s *Server) handleUpdateRide(w http.ResponseWriter, r *http.Request) {
+	userID, _ := currentUser(r)
+	id, ok := parseRideID(w, r)
+	if !ok {
+		return
+	}
+	var body updateRideRequest
+	if err := decodeJSON(r, &body); err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	in := ride.UpdateInput{
+		Title:      body.Title,
+		Visibility: body.Visibility,
+		StartsAt:   body.StartsAt,
+		EndsAt:     body.EndsAt,
+	}
+	if body.LeaderID != nil {
+		leader, err := uuid.Parse(*body.LeaderID)
+		if err != nil {
+			writeError(w, http.StatusBadRequest, "invalid", "invalid leader_id")
+			return
+		}
+		in.LeaderID = &leader
+	}
+	d, err := s.Rides.Update(r.Context(), userID, id, in)
+	if err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, rideDetail(d))
+}
+
+func (s *Server) handleJoinRide(w http.ResponseWriter, r *http.Request) {
+	userID, _ := currentUser(r)
+	id, ok := parseRideID(w, r)
+	if !ok {
+		return
+	}
+	var body joinRideRequest
+	if r.ContentLength != 0 {
+		if err := decodeJSON(r, &body); err != nil {
+			writeDomainError(w, err)
+			return
+		}
+	}
+	d, err := s.Rides.Join(r.Context(), userID, id, ride.JoinInput{
+		Code:        body.Code,
+		InviteToken: body.InviteToken,
+	})
+	if err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, rideDetail(d))
+}
+
+func (s *Server) handleLeaveRide(w http.ResponseWriter, r *http.Request) {
+	userID, _ := currentUser(r)
+	id, ok := parseRideID(w, r)
+	if !ok {
+		return
+	}
+	if err := s.Rides.Leave(r.Context(), userID, id); err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]string{"status": "left"})
+}
+
+func (s *Server) handleStartRide(w http.ResponseWriter, r *http.Request) {
+	userID, _ := currentUser(r)
+	id, ok := parseRideID(w, r)
+	if !ok {
+		return
+	}
+	d, err := s.Rides.Start(r.Context(), userID, id)
+	if err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, rideDetail(d))
+}
+
+func (s *Server) handleEndRide(w http.ResponseWriter, r *http.Request) {
+	userID, _ := currentUser(r)
+	id, ok := parseRideID(w, r)
+	if !ok {
+		return
+	}
+	d, err := s.Rides.End(r.Context(), userID, id)
+	if err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, rideDetail(d))
+}
+
+func (s *Server) handleRideInvite(w http.ResponseWriter, r *http.Request) {
+	userID, _ := currentUser(r)
+	id, ok := parseRideID(w, r)
+	if !ok {
+		return
+	}
+	inv, err := s.Rides.Invite(r.Context(), userID, id)
+	if err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]string{
+		"code":         inv.Code,
+		"invite_token": inv.InviteToken,
+		"link":         inv.Link,
+	})
+}
+
+func (s *Server) handleJoinPreview(w http.ResponseWriter, r *http.Request) {
+	code := chi.URLParam(r, "code")
+	p, err := s.Rides.PreviewByCode(r.Context(), code)
+	if err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"id":           p.ID.String(),
+		"code":         p.Code,
+		"title":        p.Title,
+		"visibility":   p.Visibility,
+		"status":       p.Status,
+		"member_count": p.MemberCount,
+	})
+}
+
+func (s *Server) handleVoiceToken(w http.ResponseWriter, r *http.Request) {
+	userID, _ := currentUser(r)
+	id, ok := parseRideID(w, r)
+	if !ok {
+		return
+	}
+	tok, err := s.Rides.VoiceToken(r.Context(), userID, id)
+	if err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"token":      tok.JWT,
+		"url":        tok.URL,
+		"room":       tok.Room,
+		"expires_at": tok.ExpiresAt.UTC().Format(time.RFC3339),
+	})
+}

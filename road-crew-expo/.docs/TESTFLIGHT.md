@@ -9,25 +9,30 @@ Apple Developer hesabı ✔ · Xcode 26.3 ✔ · Sunucu (sslip.io + TLS) ✔
 
 ## 0. Marka (şu an burada)
 
-- [ ] Logo tasarımı — Qwen Image ile birkaç yön üretilecek, biri seçilecek
-- [ ] Seçilen logodan iOS app icon (1024×1024, şeffaflık yok, köşe yuvarlama yok)
-- [ ] Android adaptive icon (foreground / background / monochrome)
-- [ ] Splash görseli ve `app.json` renkleriyle uyum (`#0B0D10`, accent `#FF6A00`)
-- [ ] Favicon (web export)
+- [x] Logo: "yoldan R" — kaynak SVG'ler `assets/brand/`
+- [x] iOS app icon 1024×1024, alfa kanalı yok
+- [x] Android adaptive icon (foreground / background / monochrome)
+- [x] Splash görseli, tema renkleriyle uyumlu (`#0B0D10`, accent `#FF6A00`)
+- [x] Favicon
+- [ ] Mağaza görselleri (ekran görüntüleri, tanıtım metni) — build çıkınca
+
+PNG'ler üretilmiş dosyalardır, elle düzenlenmez: logo değişince `npm run brand`.
 
 ## 1. Derleme altyapısı
 
-- [ ] `eas.json` (development / preview / production profilleri, `autoIncrement`)
-- [ ] App Store Connect'te uygulama kaydı, bundle ID `com.rideros.app`
+- [x] `eas.json` (development / preview / production profilleri, `autoIncrement`, `appVersionSource: remote`)
+- [ ] **(sen)** `npm i -g eas-cli` ve `eas login`
+- [ ] **(sen)** App Store Connect'te uygulama kaydı, bundle ID `com.rideros.app`
 - [ ] `eas build --platform ios --profile production` → TestFlight yüklemesi
 
 ## 2. iOS config düzeltmeleri (tespit edildi, bekliyor)
 
-- [ ] `NSCameraUsageDescription` — kamera kullanılmıyor, kaldır (QR gelince gerçek metinle geri gelir)
-- [ ] `NSFaceIDUsageDescription` — `expo-secure-store` ekliyor, biyometri kullanmıyoruz
-- [ ] `ITSAppUsesNonExemptEncryption: false` — her yüklemedeki export compliance sorusunu kaldırır
-- [ ] `PrivacyInfo.xcprivacy` / `ios.privacyManifests` — AsyncStorage `UserDefaults` gerekçesi (CA92.1)
-- [ ] `buildNumber` yönetimi (EAS autoIncrement)
+- [x] `NSCameraUsageDescription` ve `NSFaceIDUsageDescription` kaldırıldı (`plugins/withIosPlistCleanup.js`) — QR gelince kamera metni gerçek açıklamayla geri eklenecek
+- [x] `ITSAppUsesNonExemptEncryption: false`
+- [x] `ios.privacyManifests` — UserDefaults, FileTimestamp, SystemBootTime, DiskSpace gerekçeleri
+- [x] `buildNumber` EAS tarafından yönetiliyor (`autoIncrement`)
+- [x] Android'de kullanılmayan izinler engellendi (kamera, overlay, harici depolama)
+- [x] `npm run check:native` — bu kazanımların hepsini CI'da kontrol ediyor
 
 ## 3. Sunucu
 

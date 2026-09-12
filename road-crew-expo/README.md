@@ -59,12 +59,23 @@ Still to verify on real devices: lock screen on Android 14+ and iOS, Cardo/Sena 
 
 Not in this slice: Bluetooth device picker, ride create/join product UI, maps.
 
+## Brand assets
+
+`assets/brand/*.svg` is the source of truth; every PNG under `assets/` is generated.
+
+```bash
+npm run brand     # re-render icons, splash and favicon from the SVGs
+```
+
+The iOS icon is flattened (App Store Connect rejects icons with an alpha
+channel); the Android layers keep transparency and stay inside the 66% safe zone.
+
 ## Checks
 
 ```bash
 npm run typecheck
 npm run lint
-npm run check:android-manifest   # microphone foreground service still declared
+npm run check:native             # Android mic FGS + iOS permissions/privacy manifest
 npm run sync-docs                # copy product docs from ../road-crew-API/.docs
 ```
 

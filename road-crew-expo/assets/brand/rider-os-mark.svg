@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!-- Rider OS mark: the letter R drawn as a road, with a dashed centre line.
+       Solid stroke first so the letter survives at 60px; the dashes are a
+       detail that only shows at larger sizes. -->
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <!-- road surface -->
+    <g stroke="#FF6A00" stroke-width="84">
+      <path d="M372 774 L372 270 L520 270 C610 270 660 320 660 390 C660 460 610 510 520 510 L372 510" />
+      <path d="M498 510 L668 774" />
+    </g>
+    <!-- centre line -->
+    <g stroke="#0B0D10" stroke-width="12" stroke-dasharray="34 44" stroke-linecap="butt">
+      <path d="M372 774 L372 270 L520 270 C610 270 660 320 660 390 C660 460 610 510 520 510 L372 510" />
+      <path d="M498 510 L668 774" />
+    </g>
+  </g>
+</svg>

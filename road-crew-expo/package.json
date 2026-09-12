@@ -10,8 +10,9 @@
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
     "lint": "expo lint",
-    "check:android-manifest": "node scripts/check-android-manifest.js",
-    "sync-docs": "./scripts/sync-docs.sh"
+    "sync-docs": "./scripts/sync-docs.sh",
+    "brand": "node scripts/render-brand.mjs",
+    "check:native": "node scripts/check-native-config.js"
   },
   "dependencies": {
     "@config-plugins/react-native-webrtc": "13.0.0",
@@ -52,6 +53,7 @@
     "babel-preset-expo": "~54.0.10",
     "eslint": "^9.39.5",
     "eslint-config-expo": "^57.0.2",
+    "sharp": "^0.35.4",
     "typescript": "~5.9.2"
   }
 }

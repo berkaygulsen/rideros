@@ -23,7 +23,7 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run lint
-      - name: Android manifest keeps the microphone foreground service
-        run: npm run check:android-manifest
+      - name: Native config guards (Android FGS, iOS permissions, privacy manifest)
+        run: npm run check:native
       - name: JS bundles for iOS and Android
         run: npx expo export --platform ios --platform android --output-dir dist

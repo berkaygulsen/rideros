@@ -1,0 +1,86 @@
+#!/usr/bin/env node
+// Guards the native configuration that is easy to break silently and only
+// shows up as a failed ride (or an App Review rejection).
+//
+// Uses `expo config --type introspect`, so it needs no native build.
+const { execFileSync } = require('node:child_process');
+
+const out = execFileSync('npx', ['expo', 'config', '--type', 'introspect', '--json'], {
+  encoding: 'utf8',
+  env: { ...process.env, EXPO_NO_DOTENV: '1' },
+  maxBuffer: 64 * 1024 * 1024,
+});
+const config = JSON.parse(out.slice(out.indexOf('{')));
+const android = config._internal.modResults.android.manifest.manifest;
+const plist = config._internal.modResults.ios.infoPlist;
+const problems = [];
+
+// --- Android: background voice needs a microphone foreground service ---
+const kept = new Set(
+  (android['uses-permission'] || [])
+    .filter((p) => p.$['tools:node'] !== 'remove')
+    .map((p) => p.$['android:name']),
+);
+const required = [
+  'android.permission.RECORD_AUDIO',
+  'android.permission.FOREGROUND_SERVICE',
+  'android.permission.FOREGROUND_SERVICE_MICROPHONE',
+  'android.permission.POST_NOTIFICATIONS',
+  'android.permission.BLUETOOTH_CONNECT',
+];
+const missing = required.filter((p) => !kept.has(p));
+if (missing.length) {
+  problems.push(`missing Android permissions: ${missing.join(', ')}`);
+}
+
+// Permissions dependencies pull in but the app never uses.
+const unwanted = ['android.permission.CAMERA', 'android.permission.SYSTEM_ALERT_WINDOW'];
+const leaked = unwanted.filter((p) => kept.has(p));
+if (leaked.length) {
+  problems.push(`unused Android permissions are being shipped: ${leaked.join(', ')}`);
+}
+
+const service = (android.application[0].service || []).find(
+  (s) => s.$['android:name'] === 'app.notifee.core.ForegroundService',
+);
+if (!service) {
+  problems.push('notifee ForegroundService is not declared');
+} else {
+  if (service.$['android:foregroundServiceType'] !== 'microphone') {
+    problems.push(
+      `foregroundServiceType is ${service.$['android:foregroundServiceType']}, want microphone`,
+    );
+  }
+  if (service.$['tools:replace'] !== 'android:foregroundServiceType') {
+    problems.push('service must use tools:replace="android:foregroundServiceType"');
+  }
+}
+if (android.$['xmlns:tools'] !== 'http://schemas.android.com/tools') {
+  problems.push('Android manifest is missing the tools namespace');
+}
+
+// --- iOS: App Store hygiene ---
+if (!plist.NSMicrophoneUsageDescription) {
+  problems.push('NSMicrophoneUsageDescription is missing');
+}
+if (!(plist.UIBackgroundModes || []).includes('audio')) {
+  problems.push('UIBackgroundModes must include audio, or voice stops when the screen locks');
+}
+for (const key of ['NSCameraUsageDescription', 'NSFaceIDUsageDescription']) {
+  if (plist[key]) {
+    problems.push(`${key} is back in Info.plist; the app does not use it (see plugins/withIosPlistCleanup.js)`);
+  }
+}
+if (plist.ITSAppUsesNonExemptEncryption !== false) {
+  problems.push('ITSAppUsesNonExemptEncryption should be false (export compliance)');
+}
+const privacy = config.ios?.privacyManifests?.NSPrivacyAccessedAPITypes;
+if (!privacy || privacy.length === 0) {
+  problems.push('ios.privacyManifests is missing (required-reason APIs)');
+}
+
+if (problems.length) {
+  console.error(`Native config check failed:\n- ${problems.join('\n- ')}`);
+  process.exit(1);
+}
+console.log('Native config OK: Android mic foreground service, iOS permissions and privacy manifest.');

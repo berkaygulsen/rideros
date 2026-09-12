@@ -28,6 +28,13 @@ const targets = [
   // system, so they ship with a transparent background.
   { svg: 'rider-os-mark.svg', out: 'assets/icon-dark.png', size: 1024 },
   { svg: 'rider-os-mark-tinted.svg', out: 'assets/icon-tinted.png', size: 1024 },
+  // Android status-bar glyph, one file per density. Android keeps only the
+  // alpha channel, so these stay white on transparent.
+  { svg: 'rider-os-notification.svg', out: 'assets/notification/mdpi.png', size: 24 },
+  { svg: 'rider-os-notification.svg', out: 'assets/notification/hdpi.png', size: 36 },
+  { svg: 'rider-os-notification.svg', out: 'assets/notification/xhdpi.png', size: 48 },
+  { svg: 'rider-os-notification.svg', out: 'assets/notification/xxhdpi.png', size: 72 },
+  { svg: 'rider-os-notification.svg', out: 'assets/notification/xxxhdpi.png', size: 96 },
 ];
 
 for (const { svg, out, size, opaque } of targets) {

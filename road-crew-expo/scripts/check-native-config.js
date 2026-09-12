@@ -59,6 +59,16 @@ if (android.$['xmlns:tools'] !== 'http://schemas.android.com/tools') {
   problems.push('Android manifest is missing the tools namespace');
 }
 
+// --- Android: the status-bar glyph the foreground service needs ---
+const fs = require('node:fs');
+const path = require('node:path');
+for (const density of ['mdpi', 'hdpi', 'xhdpi', 'xxhdpi', 'xxxhdpi']) {
+  const file = path.join(__dirname, '..', 'assets', 'notification', `${density}.png`);
+  if (!fs.existsSync(file)) {
+    problems.push(`assets/notification/${density}.png is missing (run npm run brand)`);
+  }
+}
+
 // --- iOS: App Store hygiene ---
 if (!plist.NSMicrophoneUsageDescription) {
   problems.push('NSMicrophoneUsageDescription is missing');

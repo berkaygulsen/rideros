@@ -104,7 +104,8 @@
       ],
       "@config-plugins/react-native-webrtc",
       "expo-secure-store",
-      "./plugins/withVoiceForegroundService"
+      "./plugins/withVoiceForegroundService",
+      "./plugins/withAndroidNotificationIcon"
     ],
     "experiments": {
       "typedRoutes": true

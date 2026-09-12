@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!-- Android status-bar glyph. Android keeps only the alpha channel and draws
+       it white at 24dp, so this is a deliberately simplified cousin of the
+       logo: helmet plus a bold visor slot plus two thick arcs. The full mark's
+       visor rim, module and third arc turn to mush at that size. -->
+  <g fill="#FFFFFF" fill-rule="evenodd">
+    <path d="M 392 176
+      C 548 176 656 292 656 452
+      C 656 560 626 664 552 728
+      C 494 778 372 782 306 728
+      C 244 678 208 592 204 492
+      C 198 360 264 176 392 176 Z
+      M 256 396
+      C 254 360 274 338 310 332
+      L 520 302
+      C 556 296 578 318 578 352
+      L 578 434
+      C 578 462 558 482 526 488
+      L 320 520
+      C 284 526 256 504 256 470 Z"/>
+  </g>
+  <g fill="none" stroke="#FFFFFF" stroke-width="78" stroke-linecap="round">
+    <path d="M 742 366 A 150 150 0 0 1 742 620"/>
+    <path d="M 824 286 A 248 248 0 0 1 824 700"/>
+  </g>
+</svg>

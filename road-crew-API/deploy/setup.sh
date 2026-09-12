@@ -18,6 +18,10 @@ apt-get install -y -qq python3-certbot-nginx >/dev/null
 
 echo "==> service user"
 id -u rideros >/dev/null 2>&1 || useradd --system --no-create-home --shell /usr/sbin/nologin rideros
+# Postgres tooling looks up the passwd home directory (not $HOME) when setting
+# up TLS; point it at the systemd state directory so the lookup can succeed.
+install -d -m 750 -o rideros -g rideros /var/lib/rider-os
+usermod -d /var/lib/rider-os rideros
 
 echo "==> config"
 install -d -m 750 -o root -g rideros /etc/rider-os

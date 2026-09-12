@@ -24,6 +24,10 @@ const targets = [
   { svg: 'rider-os-background.svg', out: 'assets/images/android-icon-background.png', size: 1024, opaque: true },
   { svg: 'rider-os-mark-mono.svg', out: 'assets/images/android-icon-monochrome.png', size: 1024 },
   { svg: 'rider-os-mark.svg', out: 'assets/splash-icon.png', size: 512 },
+  // iOS 18 home-screen appearances: dark and tinted are composited by the
+  // system, so they ship with a transparent background.
+  { svg: 'rider-os-mark.svg', out: 'assets/icon-dark.png', size: 1024 },
+  { svg: 'rider-os-mark-tinted.svg', out: 'assets/icon-tinted.png', size: 1024 },
 ];
 
 for (const { svg, out, size, opaque } of targets) {

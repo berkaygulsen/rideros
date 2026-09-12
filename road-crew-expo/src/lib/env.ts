@@ -1,10 +1,17 @@
-function read(key: string): string {
-  return process.env[key] ?? '';
-}
-
+/**
+ * Build-time configuration.
+ *
+ * Expo inlines `process.env.EXPO_PUBLIC_*` only when it is written as a static
+ * member expression. Reading it dynamically (process.env[key]) works in
+ * development, because the dev server injects the values at runtime, but ships
+ * an empty string in a release build - so every URL below must stay literal.
+ *
+ * Values come from .env locally and from the matching profile in eas.json on
+ * EAS Build (.env is gitignored and never uploaded).
+ */
 export const env = {
-  apiUrl: read('EXPO_PUBLIC_API_URL'),
-  supabaseUrl: read('EXPO_PUBLIC_SUPABASE_URL'),
-  supabaseAnonKey: read('EXPO_PUBLIC_SUPABASE_ANON_KEY'),
-  livekitUrl: read('EXPO_PUBLIC_LIVEKIT_URL'),
+  apiUrl: process.env.EXPO_PUBLIC_API_URL ?? '',
+  supabaseUrl: process.env.EXPO_PUBLIC_SUPABASE_URL ?? '',
+  supabaseAnonKey: process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? '',
+  livekitUrl: process.env.EXPO_PUBLIC_LIVEKIT_URL ?? '',
 };

@@ -6,16 +6,34 @@
   "build": {
     "development": {
       "developmentClient": true,
-      "distribution": "internal"
+      "distribution": "internal",
+      "env": {
+        "EXPO_PUBLIC_API_URL": "http://192.168.20.212:8080",
+        "EXPO_PUBLIC_LIVEKIT_URL": "ws://192.168.20.212:7880",
+        "EXPO_PUBLIC_SUPABASE_URL": "https://mifuqeyzgljinzckfcvu.supabase.co",
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "sb_publishable_xqD-bPViXrSh4NCIvxm6eg_PX9Iaid-"
+      }
     },
     "preview": {
       "distribution": "internal",
       "ios": {
         "simulator": false
+      },
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://api.45-141-150-60.sslip.io",
+        "EXPO_PUBLIC_LIVEKIT_URL": "wss://lk.45-141-150-60.sslip.io",
+        "EXPO_PUBLIC_SUPABASE_URL": "https://mifuqeyzgljinzckfcvu.supabase.co",
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "sb_publishable_xqD-bPViXrSh4NCIvxm6eg_PX9Iaid-"
       }
     },
     "production": {
-      "autoIncrement": true
+      "autoIncrement": true,
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://api.45-141-150-60.sslip.io",
+        "EXPO_PUBLIC_LIVEKIT_URL": "wss://lk.45-141-150-60.sslip.io",
+        "EXPO_PUBLIC_SUPABASE_URL": "https://mifuqeyzgljinzckfcvu.supabase.co",
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "sb_publishable_xqD-bPViXrSh4NCIvxm6eg_PX9Iaid-"
+      }
     }
   },
   "submit": {

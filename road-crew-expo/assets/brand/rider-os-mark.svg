@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
-  <!-- Rider OS mark: full-face helmet whose intercom boom mic is cut out
-       of the shell (negative space), sweeping from the visor corner
-       across the jaw to the capsule. The cut-outs live in a mask rather
-       than in the path because the boom is a stroked curve; the holes
-       stay transparent on the Android layers and show the dark ground
-       on the icon. -->
-  <defs><mask id="cut" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"><rect width="1024" height="1024" fill="#fff"/><path fill="#000" d="M 298 502 L 326 412 C 333 392 351 380 373 380 L 651 380 C 673 380 691 392 698 412 L 726 502 C 731 520 719 538 700 542 L 638 556 C 594 568 430 568 386 556 L 324 542 C 305 538 293 520 298 502 Z"/><path fill="none" stroke="#000" stroke-width="56" stroke-linecap="round" d="M 332 528 C 288 612 330 690 424 706"/><circle cx="486" cy="708" r="54" fill="#000"/></mask></defs>
-  <g transform="translate(512 512) scale(1.0) translate(-512 -495)"><path fill="#FF6A00" d="M 512 196 C 680 196 798 304 798 502 C 798 596 780 668 742 716 C 704 764 620 794 512 794 C 404 794 320 764 282 716 C 244 668 226 596 226 502 C 226 304 344 196 512 196 Z" mask="url(#cut)"/></g>
+  <!-- Rider OS mark: full-face helmet, front view.
+       Proportions come from the golden ratio (phi = 1.618) on a 1024 canvas:
+         mark box   = 1024 / phi            = 633 square, centred
+         visor      = box - 2*(box/phi^4)   = 448 wide, and phi^2 wider than tall = 171
+         crown:jaw  = 1 : phi               = 176 : 285
+       One path with fill-rule="evenodd", so the visor is a real hole: it stays
+       transparent on the Android layers and shows the dark ground on the icon. -->
+  <g transform="translate(512 512) scale(1.0) translate(-512 -512)"><path fill="#FF6A00" fill-rule="evenodd" d="M 512.0 195.6 C 697.9 195.6 828.4 309.9 828.4 519.4 C 828.4 618.9 808.5 695.1 766.5 745.9 C 724.4 796.7 631.5 828.4 512.0 828.4 C 392.5 828.4 299.6 796.7 257.5 745.9 C 215.5 695.1 195.6 618.9 195.6 519.4 C 195.6 309.9 326.1 195.6 512.0 195.6 Z M 293.0 483.0 L 321.7 401.0 C 328.8 382.8 347.3 371.9 369.8 371.9 L 654.2 371.9 C 676.7 371.9 695.2 382.8 702.3 401.0 L 731.0 483.0 C 736.1 499.4 723.8 515.8 704.4 519.4 L 640.9 532.2 C 595.9 543.1 428.1 543.1 383.1 532.2 L 319.6 519.4 C 300.2 515.8 287.9 499.4 293.0 483.0 Z"/></g>
 </svg>

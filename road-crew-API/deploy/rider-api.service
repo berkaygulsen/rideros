@@ -8,6 +8,13 @@ User=rideros
 Group=rideros
 EnvironmentFile=/etc/rider-os/api.env
 ExecStart=/usr/local/bin/rider-api
+
+# The service user has no home directory, but the Postgres driver stats
+# ~/.postgresql/* while setting up TLS to Supabase. With ProtectHome that
+# lookup fails as "permission denied" and the connection never opens, so
+# point HOME at a real state directory systemd creates for us.
+StateDirectory=rider-os
+Environment=HOME=/var/lib/rider-os
 Restart=on-failure
 RestartSec=2s
 

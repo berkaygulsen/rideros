@@ -2,9 +2,16 @@ import type { Session, User } from '@supabase/supabase-js';
 import { create } from 'zustand';
 
 import i18n from '@/i18n';
-import { ApiError, getMe, upsertMe, type UpsertMeBody, type UserProfile } from '@/lib/api';
+import {
+  ApiError,
+  deleteAccount,
+  getMe,
+  upsertMe,
+  type UpsertMeBody,
+  type UserProfile,
+} from '@/lib/api';
 import { AuthConfigError } from '@/lib/auth-errors';
-import { supabase } from '@/lib/supabase';
+import { getAccessToken, supabase } from '@/lib/supabase';
 
 export type ProfileStatus = 'idle' | 'loading' | 'ready' | 'missing' | 'error';
 
@@ -19,6 +26,7 @@ type AuthState = {
   signIn: (email: string, password: string) => Promise<void>;
   signUp: (email: string, password: string) => Promise<{ needsEmailConfirm: boolean }>;
   signOut: () => Promise<void>;
+  deleteAccount: () => Promise<void>;
   saveProfile: (body: UpsertMeBody) => Promise<void>;
   retryProfile: () => Promise<void>;
 };
@@ -184,6 +192,28 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   signOut: async () => {
     if (supabase) {
       await supabase.auth.signOut();
+    }
+    set({
+      session: null,
+      user: null,
+      profile: null,
+      profileStatus: 'idle',
+      profileError: null,
+    });
+  },
+
+  deleteAccount: async () => {
+    const token = await getAccessToken();
+    if (!token) {
+      throw new ApiError(401, 'unauthorized', 'not signed in');
+    }
+    await deleteAccount(token);
+    // The Supabase user is gone, so signOut may fail server-side; the local
+    // session has to be cleared either way.
+    try {
+      await supabase?.auth.signOut();
+    } catch {
+      // ignored: the account no longer exists
     }
     set({
       session: null,

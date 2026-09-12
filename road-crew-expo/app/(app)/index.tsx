@@ -5,12 +5,10 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/Button';
 import { Screen } from '@/components/ui/Screen';
 import { isLiveKitNativeAvailable } from '@/lib/livekit';
-import { useAuthStore } from '@/store/auth';
 import { colors, radius, space, type } from '@/theme/tokens';
 
 export default function HomeScreen() {
   const { t } = useTranslation();
-  const signOut = useAuthStore((state) => state.signOut);
 
   return (
     <Screen>
@@ -26,7 +24,11 @@ export default function HomeScreen() {
         ) : null}
         <Button label={t('home.createRide')} disabled onPress={() => undefined} />
         <Text style={styles.soon}>{t('home.comingSoon')}</Text>
-        <Button label={t('home.signOut')} variant="ghost" onPress={() => void signOut()} />
+        <Button
+          label={t('home.account')}
+          variant="ghost"
+          onPress={() => router.push('/(app)/account')}
+        />
       </View>
     </Screen>
   );

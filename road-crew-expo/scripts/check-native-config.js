@@ -76,10 +76,15 @@ if (!plist.NSMicrophoneUsageDescription) {
 if (!(plist.UIBackgroundModes || []).includes('audio')) {
   problems.push('UIBackgroundModes must include audio, or voice stops when the screen locks');
 }
-for (const key of ['NSCameraUsageDescription', 'NSFaceIDUsageDescription']) {
-  if (plist[key]) {
-    problems.push(`${key} is back in Info.plist; the app does not use it (see plugins/withIosPlistCleanup.js)`);
-  }
+// Apple rejects uploads without a purpose string for APIs the binary links
+// (error 90683), and rejects the dependency's generic placeholder text.
+if (!plist.NSCameraUsageDescription) {
+  problems.push('NSCameraUsageDescription is missing; Apple rejects the upload (error 90683)');
+} else if (plist.NSCameraUsageDescription.includes('$(PRODUCT_NAME)')) {
+  problems.push('NSCameraUsageDescription is still the placeholder text from the webrtc plugin');
+}
+if (plist.NSFaceIDUsageDescription) {
+  problems.push('NSFaceIDUsageDescription is back in Info.plist; nothing in the app uses biometrics');
 }
 if (plist.ITSAppUsesNonExemptEncryption !== false) {
   problems.push('ITSAppUsesNonExemptEncryption should be false (export compliance)');

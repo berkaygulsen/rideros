@@ -127,6 +127,11 @@ export function upsertMe(token: string, body: UpsertMeBody): Promise<UserProfile
   return request<UserProfile>('/v1/users/me', token, { method: 'POST', body });
 }
 
+/** Deletes the account: profile, owned rides and the Supabase auth user. */
+export function deleteAccount(token: string): Promise<{ status: 'deleted' }> {
+  return request<{ status: 'deleted' }>('/v1/users/me', token, { method: 'DELETE' });
+}
+
 export type RideStatus = 'draft' | 'live' | 'ended' | 'cancelled';
 export type RideVisibility = 'public' | 'private';
 export type MemberRole = 'owner' | 'leader' | 'rider';

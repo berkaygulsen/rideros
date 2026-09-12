@@ -54,7 +54,7 @@ PNG'ler üretilmiş dosyalardır, elle düzenlenmez: logo değişince `npm run b
 ## 5. External TestFlight (Beta App Review) öncesi zorunlular
 
 - [ ] Ride ekranları: oluştur, katıl, davet/QR, lobby, aktif ride (ana ekrandaki "Yakında" butonları kalkmalı)
-- [ ] Hesap silme akışı + `DELETE /v1/users/me` (Supabase auth kullanıcısı dahil) — App Store kuralı 5.1.1(v)
+- [x] Hesap silme akışı + `DELETE /v1/users/me` (Supabase auth kullanıcısı dahil) — App Store kuralı 5.1.1(v)
 - [ ] Gizlilik politikası sayfası (URL zorunlu)
 - [ ] App Privacy beyanı: e-posta, kullanıcı adı, ses (gerçek zamanlı, kayıt yok)
 - [ ] Apple'a demo hesabı + test ride kodu, arka plan sesi açıklaması

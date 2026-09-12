@@ -63,6 +63,10 @@ Not in this slice: Bluetooth device picker, ride create/join product UI, maps.
 
 `assets/brand/*.svg` is the source of truth; every PNG under `assets/` is generated.
 
+The mark was vectorised with potrace from the approved concept art kept at
+`assets/brand/source-concept.png`, then recoloured and centred. The path needs
+`fill-rule="evenodd"`: without it the visor stops being a hole and fills in.
+
 ```bash
 npm run brand     # re-render icons, splash and favicon from the SVGs
 ```

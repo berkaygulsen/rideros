@@ -9,7 +9,7 @@ Apple Developer hesabı ✔ · Xcode 26.3 ✔ · Sunucu (sslip.io + TLS) ✔
 
 ## 0. Marka (şu an burada)
 
-- [x] Logo: "yoldan R" — kaynak SVG'ler `assets/brand/`
+- [x] Logo: kask (full-face, önden) — kaynak SVG'ler `assets/brand/`
 - [x] iOS app icon 1024×1024, alfa kanalı yok
 - [x] Android adaptive icon (foreground / background / monochrome)
 - [x] Splash görseli, tema renkleriyle uyumlu (`#0B0D10`, accent `#FF6A00`)

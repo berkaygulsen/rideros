@@ -1,11 +1,34 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
-  <!-- Rider OS mark: full-face helmet, front view.
-       Proportions come from the golden ratio (phi = 1.618) on a 1024 canvas:
-         mark box   = 1024 / phi            = 633 square, centred
-         visor      = box - 2*(box/phi^4)   = 448 wide, and phi^2 wider than tall = 171
-         crown:jaw  = 1 : phi               = 176 : 285
-       One path with fill-rule="evenodd", so the visor is a real hole: it stays
-       transparent on the Android layers and shows the dark ground on the icon. -->
+  <!-- Rider OS mark: full-face helmet in three-quarter view, an intercom
+       module on its side, and three signal arcs - the helmet is how riders
+       talk to each other. Shell and visor are one path with
+       fill-rule="evenodd", so the visor is a real hole: transparent on the
+       Android layers, dark ground on the icon. The module is a separate
+       shape with a small gap, so the two read as different parts. -->
   <rect width="1024" height="1024" fill="#0B0D10"/>
-  <g transform="translate(512 512) scale(1.0) translate(-512 -512)"><path fill="#FF6A00" fill-rule="evenodd" d="M 512.0 195.6 C 697.9 195.6 828.4 309.9 828.4 519.4 C 828.4 618.9 808.5 695.1 766.5 745.9 C 724.4 796.7 631.5 828.4 512.0 828.4 C 392.5 828.4 299.6 796.7 257.5 745.9 C 215.5 695.1 195.6 618.9 195.6 519.4 C 195.6 309.9 326.1 195.6 512.0 195.6 Z M 293.0 483.0 L 321.7 401.0 C 328.8 382.8 347.3 371.9 369.8 371.9 L 654.2 371.9 C 676.7 371.9 695.2 382.8 702.3 401.0 L 731.0 483.0 C 736.1 499.4 723.8 515.8 704.4 519.4 L 640.9 532.2 C 595.9 543.1 428.1 543.1 383.1 532.2 L 319.6 519.4 C 300.2 515.8 287.9 499.4 293.0 483.0 Z"/></g>
+  <g transform="translate(512 512) scale(1.0) translate(-512 -512)"><g transform="translate(-70 0)">
+    <path fill="#FF6A00" fill-rule="evenodd" d="M 436 240
+      C 570 240 676 334 680 468
+      C 684 584 644 682 556 736
+      C 492 776 378 780 316 734
+      C 262 694 224 630 218 548
+      C 210 446 232 356 286 300
+      C 326 260 380 240 436 240 Z M 258 424
+      C 256 390 276 366 310 358
+      L 512 326
+      C 548 320 572 340 572 374
+      L 572 432
+      C 572 460 552 480 522 486
+      L 430 502
+      C 406 506 388 500 377 484
+      C 366 468 346 466 333 478
+      L 302 504
+      C 274 520 256 500 256 468 Z"/>
+    <rect x="694" y="424" width="104" height="104" rx="32" fill="#FF6A00"/>
+    <g fill="none" stroke="#FF6A00" stroke-width="32" stroke-linecap="round">
+      <path d="M 843 419 A 66 66 0 0 1 843 533"/>
+      <path d="M 868 378 A 112 112 0 0 1 868 574"/>
+      <path d="M 893 337 A 158 158 0 0 1 893 615"/>
+    </g>
+  </g></g>
 </svg>

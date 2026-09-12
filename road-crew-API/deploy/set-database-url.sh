@@ -1,22 +1,32 @@
 #!/usr/bin/env bash
-# Sets DATABASE_URL in /etc/rider-os/api.env without it appearing in the shell
-# history or on screen, then starts the API.
+# Sets DATABASE_URL in /etc/rider-os/api.env without it appearing on screen or
+# in the shell history, then restarts the API and reports whether it came up.
 # Get the value from Supabase: Connect -> Session pooler (port 5432).
 set -euo pipefail
 ENV_FILE=/etc/rider-os/api.env
+BACKUP=$(mktemp)
+cp "$ENV_FILE" "$BACKUP"
 
 read -r -s -p "Supabase session pooler URL: " url
 echo
-if [ -z "$url" ]; then
-  echo "empty, nothing changed" >&2
-  exit 1
-fi
+# Strip whitespace the terminal may have picked up from the paste.
+url="$(printf '%s' "$url" | tr -d '[:space:]')"
+
+fail() { echo "HATA: $1" >&2; rm -f "$BACKUP"; exit 1; }
+
+[ -n "$url" ] || fail "bos deger, hicbir sey degismedi"
 case "$url" in
   postgres://*|postgresql://*) ;;
-  *) echo "does not look like a postgres URL" >&2; exit 1 ;;
+  *) fail "postgres URL'sine benzemiyor" ;;
+esac
+# A double paste leaves two URLs glued together, which is the most common slip.
+occurrences=$(printf '%s' "$url" | grep -o 'postgres\(ql\)\?://' | wc -l | tr -d ' ')
+[ "$occurrences" = "1" ] || fail "URL birden fazla kez yapistirilmis ($occurrences adet). Tek bir URL yapistir."
+case "$url" in
+  *'['*|*']'*) fail "koseli parantez var: [YOUR-PASSWORD] kismini gercek sifreyle degistir" ;;
 esac
 case "$url" in
-  *:6543/*) echo "that is the transaction pooler; use the session pooler (port 5432)" >&2; exit 1 ;;
+  *:6543/*) fail "bu transaction pooler; session pooler (5432) kullan" ;;
 esac
 
 python3 - "$ENV_FILE" "$url" <<'PY'
@@ -28,5 +38,21 @@ open(path, "w").write("\n".join(out) + "\n")
 PY
 
 systemctl restart rider-api
-sleep 2
-systemctl --no-pager --lines=10 status rider-api | tail -12
+for _ in $(seq 1 15); do
+  sleep 1
+  if curl -fsS --max-time 2 http://127.0.0.1:8080/healthz >/dev/null 2>&1; then
+    echo
+    echo "API ayakta."
+    curl -sS --max-time 3 http://127.0.0.1:8080/readyz && echo
+    rm -f "$BACKUP"
+    exit 0
+  fi
+done
+
+echo
+echo "API basladi ama saglikli degil; onceki ayar geri yuklendi." >&2
+echo "Son hata:" >&2
+journalctl -u rider-api -n 20 --no-pager -o cat 2>/dev/null | grep -o '"err":"[^"]*"' | tail -3 >&2
+cp "$BACKUP" "$ENV_FILE"; rm -f "$BACKUP"
+systemctl restart rider-api || true
+exit 1

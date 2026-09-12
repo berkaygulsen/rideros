@@ -75,6 +75,17 @@ func (s *Server) handleUpsertMe(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, userFromRow(u))
 }
 
+// handleDeleteMe removes the account. Apple requires in-app deletion for any
+// app that lets people create an account (guideline 5.1.1(v)).
+func (s *Server) handleDeleteMe(w http.ResponseWriter, r *http.Request) {
+	id, _ := currentUser(r)
+	if err := s.Accounts.Delete(r.Context(), id); err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]string{"status": "deleted"})
+}
+
 func (s *Server) handlePatchMe(w http.ResponseWriter, r *http.Request) {
 	id, _ := currentUser(r)
 	var body userPayload

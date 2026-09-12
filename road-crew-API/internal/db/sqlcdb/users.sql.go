@@ -49,6 +49,53 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 	return i, err
 }
 
+const deleteMembershipsOfUser = `-- name: DeleteMembershipsOfUser :exec
+DELETE FROM ride_members WHERE user_id = $1
+`
+
+func (q *Queries) DeleteMembershipsOfUser(ctx context.Context, userID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deleteMembershipsOfUser, userID)
+	return err
+}
+
+const deleteRidesOwnedBy = `-- name: DeleteRidesOwnedBy :exec
+DELETE FROM rides WHERE owner_id = $1
+`
+
+// Cascades to that ride's members, routes, sessions and events.
+func (q *Queries) DeleteRidesOwnedBy(ctx context.Context, ownerID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deleteRidesOwnedBy, ownerID)
+	return err
+}
+
+const deleteSessionsOfUser = `-- name: DeleteSessionsOfUser :exec
+DELETE FROM ride_sessions WHERE user_id = $1
+`
+
+func (q *Queries) DeleteSessionsOfUser(ctx context.Context, userID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deleteSessionsOfUser, userID)
+	return err
+}
+
+const deleteUser = `-- name: DeleteUser :exec
+DELETE FROM users WHERE id = $1
+`
+
+func (q *Queries) DeleteUser(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deleteUser, id)
+	return err
+}
+
+const detachEventsOfUser = `-- name: DetachEventsOfUser :exec
+UPDATE ride_events SET user_id = NULL WHERE user_id = $1
+`
+
+// Keeps the ride's history (SOS, join/leave) without pointing at a deleted user.
+func (q *Queries) DetachEventsOfUser(ctx context.Context, userID *uuid.UUID) error {
+	_, err := q.db.Exec(ctx, detachEventsOfUser, userID)
+	return err
+}
+
 const getUser = `-- name: GetUser :one
 SELECT id, username, display_name, avatar_url, locale, unit_system, created_at, updated_at FROM users
 WHERE id = $1
@@ -68,6 +115,31 @@ func (q *Queries) GetUser(ctx context.Context, id uuid.UUID) (User, error) {
 		&i.UpdatedAt,
 	)
 	return i, err
+}
+
+const listLiveRidesOwnedBy = `-- name: ListLiveRidesOwnedBy :many
+SELECT id FROM rides
+WHERE owner_id = $1 AND status = 'live'
+`
+
+func (q *Queries) ListLiveRidesOwnedBy(ctx context.Context, ownerID uuid.UUID) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, listLiveRidesOwnedBy, ownerID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const updateUser = `-- name: UpdateUser :one

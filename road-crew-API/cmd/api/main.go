@@ -14,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/joho/godotenv"
 	"github.com/redis/go-redis/v9"
+	"github.com/road-crew/api/internal/account"
 	"github.com/road-crew/api/internal/auth"
 	"github.com/road-crew/api/internal/config"
 	"github.com/road-crew/api/internal/db"
@@ -79,6 +80,7 @@ func main() {
 	})
 	users := user.New(pool)
 	rides := ride.New(pool, users, lk, cfg.JoinBaseURL, log)
+	accounts := account.New(pool, lk, log)
 
 	verifier := auth.NewVerifier(cfg.SupabaseJWTAud)
 	if cfg.SupabaseURL != "" {
@@ -92,12 +94,13 @@ func main() {
 	}
 
 	srv := &httpx.Server{
-		Log:   log,
-		Pool:  pool,
-		Redis: rdb,
-		Auth:  verifier,
-		Users: users,
-		Rides: rides,
+		Log:      log,
+		Pool:     pool,
+		Redis:    rdb,
+		Auth:     verifier,
+		Users:    users,
+		Rides:    rides,
+		Accounts: accounts,
 	}
 
 	httpServer := &http.Server{

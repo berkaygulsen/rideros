@@ -9,18 +9,20 @@ import (
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/redis/go-redis/v9"
+	"github.com/road-crew/api/internal/account"
 	"github.com/road-crew/api/internal/auth"
 	"github.com/road-crew/api/internal/ride"
 	"github.com/road-crew/api/internal/user"
 )
 
 type Server struct {
-	Log   *slog.Logger
-	Pool  *pgxpool.Pool
-	Redis *redis.Client
-	Auth  *auth.Verifier
-	Users *user.Service
-	Rides *ride.Service
+	Log      *slog.Logger
+	Pool     *pgxpool.Pool
+	Redis    *redis.Client
+	Auth     *auth.Verifier
+	Users    *user.Service
+	Rides    *ride.Service
+	Accounts *account.Service
 }
 
 func (s *Server) Router() http.Handler {
@@ -39,6 +41,7 @@ func (s *Server) Router() http.Handler {
 		r.Post("/v1/users/me", s.handleUpsertMe)
 		r.Get("/v1/users/me", s.handleGetMe)
 		r.Patch("/v1/users/me", s.handlePatchMe)
+		r.Delete("/v1/users/me", s.handleDeleteMe)
 
 		r.Post("/v1/rides", s.handleCreateRide)
 		r.Get("/v1/rides", s.handleListRides)

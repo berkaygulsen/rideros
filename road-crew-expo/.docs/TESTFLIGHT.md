@@ -21,9 +21,10 @@ PNG'ler üretilmiş dosyalardır, elle düzenlenmez: logo değişince `npm run b
 ## 1. Derleme altyapısı
 
 - [x] `eas.json` (development / preview / production profilleri, `autoIncrement`, `appVersionSource: remote`)
-- [ ] **(sen)** `npm i -g eas-cli` ve `eas login`
-- [ ] **(sen)** App Store Connect'te uygulama kaydı, bundle ID `com.rideros.app`
-- [ ] `eas build --platform ios --profile production` → TestFlight yüklemesi
+- [x] `eas-cli` kurulumu ve giriş
+- [x] App Store Connect uygulaması (ASC id `6811444430`) ve App ID `com.rideros.app`
+- [x] App Store Connect API anahtarı (Apple ID girişi fastlane tarafında kırık)
+- [x] `eas build` + `eas submit` → build Apple'da işleniyor
 
 ## 2. iOS config düzeltmeleri (tespit edildi, bekliyor)
 
@@ -37,8 +38,9 @@ PNG'ler üretilmiş dosyalardır, elle düzenlenmez: logo değişince `npm run b
 ## 3. Sunucu
 
 - [x] VPS kurulumu: nginx + TLS, LiveKit (+TURN), Redis, systemd
-- [ ] `DATABASE_URL` girilmesi (`ssh root@45.141.150.60 -t rider-os-set-db`)
-- [ ] `/healthz` ve `/readyz` doğrulaması, ilk migration
+- [x] `DATABASE_URL` girildi, migration'lar uygulandı
+- [x] `/healthz` ve `/readyz` doğrulandı
+- [x] Supabase tablolarında RLS açıldı (anon key ile REST erişimi kapalı)
 - [ ] Basit izleme / yeniden başlatma alarmı
 - [ ] Gerçek domain (sslip.io beta için yeterli, App Store öncesi değişmeli)
 

@@ -79,6 +79,21 @@ npm run brand     # re-render icons, splash and favicon from the SVGs
 The iOS icon is flattened (App Store Connect rejects icons with an alpha
 channel); the Android layers keep transparency and stay inside the 66% safe zone.
 
+## Shipping a build
+
+```bash
+eas build --platform ios --profile production
+eas submit --platform ios --latest
+```
+
+Apple ID login through fastlane is broken (its session endpoint 404s), so
+authenticate with an App Store Connect API key instead. Point EAS at the key
+with `EXPO_ASC_API_KEY_PATH`, `EXPO_ASC_KEY_ID` and `EXPO_ASC_ISSUER_ID` for
+builds; for submits either run interactively once (EAS stores the key) or add
+`ascApiKeyPath`/`ascApiKeyId`/`ascApiKeyIssuerId` to the submit profile. Keep
+the `.p8` outside the repo. The app's App Store Connect id and team live in
+`eas.json`, so submits can run non-interactively.
+
 ## Checks
 
 ```bash

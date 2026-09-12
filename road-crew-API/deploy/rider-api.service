@@ -2,6 +2,9 @@
 Description=Rider OS API
 After=network-online.target docker.service
 Wants=network-online.target
+# Give up after five failures in five minutes instead of retrying forever.
+StartLimitIntervalSec=300
+StartLimitBurst=5
 
 [Service]
 User=rideros
@@ -16,7 +19,10 @@ ExecStart=/usr/local/bin/rider-api
 StateDirectory=rider-os
 Environment=HOME=/var/lib/rider-os
 Restart=on-failure
-RestartSec=2s
+# Slow, bounded retries: a wrong database password used to mean a login attempt
+# every two seconds, which tripped Supabase's "too many authentication
+# failures" circuit breaker and locked out the correct password too.
+RestartSec=15s
 
 # The service only needs the network and its env file.
 NoNewPrivileges=true

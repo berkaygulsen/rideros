@@ -1,25 +1,25 @@
 #!/usr/bin/env bash
 # Sets DATABASE_URL in /etc/rider-os/api.env without it appearing on screen or
-# in the shell history, then restarts the API and reports whether it came up.
+# in the shell history. The URL is tested with a single connection attempt
+# before anything is written, so a wrong password never reaches the service
+# (repeated restarts used to trip Supabase's authentication circuit breaker).
 # Get the value from Supabase: Connect -> Session pooler (port 5432).
 set -euo pipefail
 ENV_FILE=/etc/rider-os/api.env
-BACKUP=$(mktemp)
-cp "$ENV_FILE" "$BACKUP"
+TMP_ENV=$(mktemp); chmod 600 "$TMP_ENV"
+trap 'rm -f "$TMP_ENV"' EXIT
 
 read -r -s -p "Supabase session pooler URL: " url
 echo
-# Strip whitespace the terminal may have picked up from the paste.
 url="$(printf '%s' "$url" | tr -d '[:space:]')"
 
-fail() { echo "HATA: $1" >&2; rm -f "$BACKUP"; exit 1; }
+fail() { echo "HATA: $1" >&2; exit 1; }
 
 [ -n "$url" ] || fail "bos deger, hicbir sey degismedi"
 case "$url" in
   postgres://*|postgresql://*) ;;
   *) fail "postgres URL'sine benzemiyor" ;;
 esac
-# A double paste leaves two URLs glued together, which is the most common slip.
 occurrences=$(printf '%s' "$url" | grep -o 'postgres\(ql\)\?://' | wc -l | tr -d ' ')
 [ "$occurrences" = "1" ] || fail "URL birden fazla kez yapistirilmis ($occurrences adet). Tek bir URL yapistir."
 case "$url" in
@@ -29,30 +29,34 @@ case "$url" in
   *:6543/*) fail "bu transaction pooler; session pooler (5432) kullan" ;;
 esac
 
-python3 - "$ENV_FILE" "$url" <<'PY'
+# One connection attempt with the candidate URL, service untouched.
+python3 - "$ENV_FILE" "$url" > "$TMP_ENV" <<'PY'
 import sys
 path, url = sys.argv[1], sys.argv[2]
-lines = open(path).read().splitlines()
-out = [f"DATABASE_URL={url}" if l.startswith("DATABASE_URL=") else l for l in lines]
-open(path, "w").write("\n".join(out) + "\n")
+for line in open(path).read().splitlines():
+    print(f"DATABASE_URL={url}" if line.startswith("DATABASE_URL=") else line)
 PY
 
+echo "Baglanti deneniyor..."
+if ! ( set -a; . "$TMP_ENV"; set +a; /usr/local/bin/rider-api --check-db ); then
+  echo >&2
+  echo "Baglanti kurulamadi; /etc/rider-os/api.env degismedi." >&2
+  echo "Sifre yanlissa Supabase panelinden sifirla. 'too many authentication failures'" >&2
+  echo "yaziyorsa havuz gecici olarak blokluyor: 15-30 dakika bekleyip tekrar dene." >&2
+  exit 1
+fi
+
+install -m 640 -o root -g rideros "$TMP_ENV" "$ENV_FILE"
 systemctl restart rider-api
-for _ in $(seq 1 15); do
+for _ in $(seq 1 20); do
   sleep 1
   if curl -fsS --max-time 2 http://127.0.0.1:8080/healthz >/dev/null 2>&1; then
-    echo
     echo "API ayakta."
     curl -sS --max-time 3 http://127.0.0.1:8080/readyz && echo
-    rm -f "$BACKUP"
     exit 0
   fi
 done
 
-echo
-echo "API basladi ama saglikli degil; onceki ayar geri yuklendi." >&2
-echo "Son hata:" >&2
+echo "Baglanti calisiyor ama servis saglikli degil:" >&2
 journalctl -u rider-api -n 20 --no-pager -o cat 2>/dev/null | grep -o '"err":"[^"]*"' | tail -3 >&2
-cp "$BACKUP" "$ENV_FILE"; rm -f "$BACKUP"
-systemctl restart rider-api || true
 exit 1

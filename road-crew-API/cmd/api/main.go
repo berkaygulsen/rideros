@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"errors"
+	"flag"
 	"log/slog"
 	"net/http"
 	"os"
@@ -24,6 +25,12 @@ import (
 )
 
 func main() {
+	// --check-db verifies connectivity once and exits, so a deploy can test a
+	// new DATABASE_URL without restarting the service into a crash loop (which
+	// repeated failed logins until Supabase's pooler blocked us).
+	checkDB := flag.Bool("check-db", false, "check database and redis connectivity, then exit")
+	flag.Parse()
+
 	_ = godotenv.Load()
 
 	cfg, err := config.Load()
@@ -37,6 +44,10 @@ func main() {
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
+
+	if *checkDB {
+		os.Exit(checkConnectivity(ctx, log, cfg.DatabaseURL, cfg.RedisURL))
+	}
 
 	if cfg.AutoMigrate {
 		if err := db.MigrateUp(cfg.DatabaseURL); err != nil {
@@ -131,4 +142,36 @@ func newLogger(format, level string) *slog.Logger {
 		return slog.New(slog.NewJSONHandler(os.Stdout, opts))
 	}
 	return slog.New(slog.NewTextHandler(os.Stdout, opts))
+}
+
+// checkConnectivity pings Postgres and Redis once and reports the outcome.
+func checkConnectivity(ctx context.Context, log *slog.Logger, databaseURL, redisURL string) int {
+	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
+	defer cancel()
+
+	pool, err := pgxpool.New(ctx, databaseURL)
+	if err != nil {
+		log.Error("database", "err", err)
+		return 1
+	}
+	defer pool.Close()
+	if err := pool.Ping(ctx); err != nil {
+		log.Error("database", "err", err)
+		return 1
+	}
+
+	opt, err := redis.ParseURL(redisURL)
+	if err != nil {
+		log.Error("redis url", "err", err)
+		return 1
+	}
+	rdb := redis.NewClient(opt)
+	defer func() { _ = rdb.Close() }()
+	if err := rdb.Ping(ctx).Err(); err != nil {
+		log.Error("redis", "err", err)
+		return 1
+	}
+
+	log.Info("database and redis reachable")
+	return 0
 }

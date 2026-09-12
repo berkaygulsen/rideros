@@ -1,6 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
-  <!-- Rider OS mark: full-face helmet, front view. One path with
-       fill-rule="evenodd" so the visor is a real hole - it stays
-       transparent on the Android layers and dark on the icon. -->
-  <path fill="#FF6A00" fill-rule="evenodd" d="M 512 196 C 680 196 798 304 798 502 C 798 596 780 668 742 716 C 704 764 620 794 512 794 C 404 794 320 764 282 716 C 244 668 226 596 226 502 C 226 304 344 196 512 196 Z M 298 502 L 326 412 C 333 392 351 380 373 380 L 651 380 C 673 380 691 392 698 412 L 726 502 C 731 520 719 538 700 542 L 638 556 C 594 568 430 568 386 556 L 324 542 C 305 538 293 520 298 502 Z"/>
+  <!-- Rider OS mark: full-face helmet whose intercom boom mic is cut out
+       of the shell (negative space), sweeping from the visor corner
+       across the jaw to the capsule. The cut-outs live in a mask rather
+       than in the path because the boom is a stroked curve; the holes
+       stay transparent on the Android layers and show the dark ground
+       on the icon. -->
+  <defs><mask id="cut" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"><rect width="1024" height="1024" fill="#fff"/><path fill="#000" d="M 298 502 L 326 412 C 333 392 351 380 373 380 L 651 380 C 673 380 691 392 698 412 L 726 502 C 731 520 719 538 700 542 L 638 556 C 594 568 430 568 386 556 L 324 542 C 305 538 293 520 298 502 Z"/><path fill="none" stroke="#000" stroke-width="56" stroke-linecap="round" d="M 332 528 C 288 612 330 690 424 706"/><circle cx="486" cy="708" r="54" fill="#000"/></mask></defs>
+  <g transform="translate(512 512) scale(1.0) translate(-512 -495)"><path fill="#FF6A00" d="M 512 196 C 680 196 798 304 798 502 C 798 596 780 668 742 716 C 704 764 620 794 512 794 C 404 794 320 764 282 716 C 244 668 226 596 226 502 C 226 304 344 196 512 196 Z" mask="url(#cut)"/></g>
 </svg>

@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
   <!-- Rider OS mark: full-face helmet, front view. One path with
-       fill-rule="evenodd" so the visor and chin vent are real holes -
-       they stay transparent on the Android layers and dark on the icon. -->
+       fill-rule="evenodd" so the visor is a real hole - it stays
+       transparent on the Android layers and dark on the icon. -->
   <g transform="translate(512 512) scale(0.9) translate(-512 -512)">
-    <path fill="#FFFFFF" fill-rule="evenodd" d="M 512 196 C 680 196 798 304 798 502 C 798 596 780 668 742 716 C 704 764 620 794 512 794 C 404 794 320 764 282 716 C 244 668 226 596 226 502 C 226 304 344 196 512 196 Z M 300 460 C 300 420 334 392 382 392 L 642 392 C 690 392 724 420 724 460 L 724 506 C 724 554 686 586 634 592 C 556 602 468 602 390 592 C 338 586 300 554 300 506 Z M 438 672 L 586 672 C 602 672 614 684 614 700 C 614 716 602 728 586 728 L 438 728 C 422 728 410 716 410 700 C 410 684 422 672 438 672 Z"/>
+    <path fill="#FFFFFF" fill-rule="evenodd" d="M 512 196 C 680 196 798 304 798 502 C 798 596 780 668 742 716 C 704 764 620 794 512 794 C 404 794 320 764 282 716 C 244 668 226 596 226 502 C 226 304 344 196 512 196 Z M 298 502 L 326 412 C 333 392 351 380 373 380 L 651 380 C 673 380 691 392 698 412 L 726 502 C 731 520 719 538 700 542 L 638 556 C 594 568 430 568 386 556 L 324 542 C 305 538 293 520 298 502 Z"/>
   </g>
 </svg>

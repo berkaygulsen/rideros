@@ -24,6 +24,10 @@ export default function SignUpScreen() {
     setLoading(true);
     try {
       const result = await signUp(email, password);
+      if (result.alreadyRegistered) {
+        setErrorKey('auth.errors.emailTaken');
+        return;
+      }
       if (result.needsEmailConfirm) {
         setNeedsEmailConfirm(true);
         return;

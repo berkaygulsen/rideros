@@ -24,7 +24,10 @@ type AuthState = {
   profileError: string | null;
   bootstrap: () => Promise<void>;
   signIn: (email: string, password: string) => Promise<void>;
-  signUp: (email: string, password: string) => Promise<{ needsEmailConfirm: boolean }>;
+  signUp: (
+    email: string,
+    password: string,
+  ) => Promise<{ needsEmailConfirm: boolean; alreadyRegistered: boolean }>;
   signOut: () => Promise<void>;
   deleteAccount: () => Promise<void>;
   saveProfile: (body: UpsertMeBody) => Promise<void>;
@@ -183,10 +186,15 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     if (error) {
       throw error;
     }
+    // Supabase hides "this email is already registered" to stop people probing
+    // for addresses: it answers 200 with a user that has no identities, sends
+    // no email, and creates nothing. Without this check the app would tell the
+    // rider to go and look for a mail that is never coming.
+    const alreadyRegistered = data.user != null && (data.user.identities?.length ?? 0) === 0;
     if (data.session) {
       await applySession(data.session, 'SIGNED_IN');
     }
-    return { needsEmailConfirm: data.session == null };
+    return { needsEmailConfirm: !alreadyRegistered && data.session == null, alreadyRegistered };
   },
 
   signOut: async () => {

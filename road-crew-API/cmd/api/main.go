@@ -101,6 +101,8 @@ func main() {
 		Users:    users,
 		Rides:    rides,
 		Accounts: accounts,
+
+		WebOrigins: cfg.WebOrigins,
 	}
 
 	httpServer := &http.Server{

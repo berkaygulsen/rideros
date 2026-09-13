@@ -14,6 +14,7 @@ type Config struct {
 	LogLevel          string
 	AutoMigrate       bool
 	JoinBaseURL       string
+	WebOrigins        []string
 	DatabaseURL       string
 	RedisURL          string
 	SupabaseURL       string
@@ -34,11 +35,13 @@ func Load() (Config, error) {
 	}
 
 	cfg := Config{
-		HTTPAddr:          env("HTTP_ADDR", ":8080"),
-		LogFormat:         env("LOG_FORMAT", "text"),
-		LogLevel:          env("LOG_LEVEL", "info"),
-		AutoMigrate:       env("AUTO_MIGRATE", "true") == "true",
-		JoinBaseURL:       strings.TrimRight(env("JOIN_BASE_URL", "https://app.rideros.com"), "/"),
+		HTTPAddr:    env("HTTP_ADDR", ":8080"),
+		LogFormat:   env("LOG_FORMAT", "text"),
+		LogLevel:    env("LOG_LEVEL", "info"),
+		AutoMigrate: env("AUTO_MIGRATE", "true") == "true",
+		JoinBaseURL: strings.TrimRight(env("JOIN_BASE_URL", "https://rideros.com.tr"), "/"),
+		// Browser origins allowed to read the public ride preview.
+		WebOrigins:        splitList(env("WEB_ORIGINS", "https://rideros.com.tr,https://www.rideros.com.tr")),
 		DatabaseURL:       os.Getenv("DATABASE_URL"),
 		RedisURL:          env("REDIS_URL", "redis://localhost:6379/0"),
 		SupabaseURL:       strings.TrimRight(os.Getenv("SUPABASE_URL"), "/"),
@@ -116,4 +119,15 @@ func wsToHTTP(u string) string {
 	default:
 		return u
 	}
+}
+
+func splitList(v string) []string {
+	parts := strings.Split(v, ",")
+	out := make([]string, 0, len(parts))
+	for _, p := range parts {
+		if p = strings.TrimSpace(p); p != "" {
+			out = append(out, strings.TrimSuffix(p, "/"))
+		}
+	}
+	return out
 }

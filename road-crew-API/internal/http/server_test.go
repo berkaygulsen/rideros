@@ -20,7 +20,10 @@ import (
 	"github.com/road-crew/api/internal/user"
 )
 
-const testSecret = "http-test-secret"
+const (
+	testSecret    = "http-test-secret"
+	testWebOrigin = "https://rideros.com.tr"
+)
 
 type noRooms struct{}
 
@@ -42,11 +45,12 @@ func newClient(t *testing.T) client {
 	users := user.New(pool)
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 	s := &Server{
-		Log:   log,
-		Pool:  pool,
-		Auth:  auth.NewVerifier("authenticated").WithHS256(testSecret),
-		Users: users,
-		Rides: ride.New(pool, users, noRooms{}, "https://app.test", log),
+		Log:        log,
+		Pool:       pool,
+		Auth:       auth.NewVerifier("authenticated").WithHS256(testSecret),
+		Users:      users,
+		Rides:      ride.New(pool, users, noRooms{}, "https://app.test", log),
+		WebOrigins: []string{testWebOrigin},
 	}
 	srv := httptest.NewServer(s.Router())
 	t.Cleanup(srv.Close)
@@ -94,6 +98,26 @@ func errReason(body map[string]any) string {
 	e, _ := body["error"].(map[string]any)
 	s, _ := e["reason"].(string)
 	return s
+}
+
+func TestJoinPreviewIsReadableFromTheWebsite(t *testing.T) {
+	c := newClient(t)
+	req, err := http.NewRequest(http.MethodGet, c.srv.URL+"/v1/join/ZZZZZZ", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Header.Set("Origin", testWebOrigin)
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = res.Body.Close() }()
+
+	// The ride does not exist, but the browser still has to be allowed to read
+	// the answer - otherwise the invite page shows nothing at all.
+	if got := res.Header.Get("Access-Control-Allow-Origin"); got != testWebOrigin {
+		t.Fatalf("allow-origin = %q, want %q", got, testWebOrigin)
+	}
 }
 
 func TestErrorBodyCarriesReason(t *testing.T) {

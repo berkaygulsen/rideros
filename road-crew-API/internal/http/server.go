@@ -23,9 +23,15 @@ type Server struct {
 	Users    *user.Service
 	Rides    *ride.Service
 	Accounts *account.Service
+	// Browser origins allowed to read the public ride preview.
+	WebOrigins []string
 }
 
 func (s *Server) Router() http.Handler {
+	if len(s.WebOrigins) == 0 {
+		// Not fatal, but the website's ride preview silently stops working.
+		s.Log.Warn("no WEB_ORIGINS configured: the public ride preview cannot be read from a browser")
+	}
 	r := chi.NewRouter()
 	r.Use(middleware.RequestID)
 	r.Use(middleware.Recoverer)
@@ -34,7 +40,10 @@ func (s *Server) Router() http.Handler {
 
 	r.Get("/healthz", s.handleHealthz)
 	r.Get("/readyz", s.handleReadyz)
-	r.Get("/v1/join/{code}", s.handleJoinPreview)
+	r.With(withCORS(s.WebOrigins)).
+		Get("/v1/join/{code}", s.handleJoinPreview)
+	r.With(withCORS(s.WebOrigins)).
+		Options("/v1/join/{code}", s.handleJoinPreview)
 
 	r.Group(func(r chi.Router) {
 		r.Use(s.requireAuth)

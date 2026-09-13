@@ -5,7 +5,7 @@ services:
   # which Docker cannot publish efficiently. nginx terminates TLS in front of
   # the signal port (7880) as wss://lk.<host>.
   livekit:
-    image: livekit/livekit-server:v1.8.4
+    image: livekit/livekit-server:v1.13.6
     command: --config /etc/livekit.yaml
     network_mode: host
     restart: unless-stopped

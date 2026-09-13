@@ -102,6 +102,21 @@ Errors carry a stable `error.reason` (e.g. `ride_full`, `not_member`); clients b
 
 CI (`.github/workflows/ci.yml`) runs vet, `sqlc diff`, golangci-lint, and the full test suite against Postgres and LiveKit service containers.
 
+## Website
+
+`deploy/web/` holds the landing page, privacy policy, terms, support page, the
+`/join/{code}` invite page and the page Supabase sends people to after they
+confirm their email. Publish it with:
+
+```bash
+./deploy/web-deploy.sh                 # defaults to web.45-141-150-60.sslip.io
+./deploy/web-deploy.sh rideros.com https://api.rideros.com
+```
+
+The pages carry `__DOMAIN__` and `__API_BASE__` placeholders, so moving to a
+real domain is one argument. Remember to update `JOIN_BASE_URL` in the server
+env and the Supabase Site URL at the same time.
+
 ## Out of scope (later phases)
 
 Location WebSocket, SOS, push, ride history persist, Pro/Club.

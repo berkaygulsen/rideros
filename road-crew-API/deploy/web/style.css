@@ -1,0 +1,103 @@
+/* Rider OS web. Same palette as the app: dark ground, one orange accent. */
+:root {
+  --bg: #0b0d10;
+  --surface: #14181f;
+  --surface-raised: #1c222c;
+  --border: #2a3140;
+  --text: #f4f6f8;
+  --muted: #9aa3b2;
+  --accent: #ff6a00;
+  --max: 60rem;
+}
+
+* { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 400 17px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+a { color: var(--accent); }
+
+.wrap { max-width: var(--max); margin: 0 auto; padding: 0 1.5rem; }
+
+header {
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  background: rgba(11, 13, 16, 0.92);
+  backdrop-filter: blur(8px);
+  z-index: 10;
+}
+
+.bar { display: flex; align-items: center; gap: 0.75rem; padding: 1rem 0; }
+.bar img { width: 36px; height: 36px; }
+.bar strong { font-size: 1.1rem; letter-spacing: -0.01em; }
+.bar nav { margin-left: auto; display: flex; gap: 1.25rem; align-items: center; }
+.bar nav a { color: var(--muted); text-decoration: none; font-size: 0.95rem; }
+.bar nav a:hover { color: var(--text); }
+
+.lang {
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  border-radius: 999px;
+  padding: 0.35rem 0.8rem;
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+.lang:hover { color: var(--text); }
+
+.hero { padding: 5rem 0 3rem; }
+.hero img { width: 88px; height: 88px; margin-bottom: 1.5rem; }
+h1 { font-size: clamp(2.2rem, 6vw, 3.4rem); line-height: 1.1; margin: 0 0 1rem; letter-spacing: -0.02em; }
+.lede { font-size: 1.2rem; color: var(--muted); max-width: 34rem; margin: 0 0 2rem; }
+
+.cta {
+  display: inline-block;
+  background: var(--accent);
+  color: #fff;
+  text-decoration: none;
+  font-weight: 700;
+  padding: 0.9rem 1.6rem;
+  border-radius: 12px;
+}
+.cta.secondary { background: var(--surface-raised); color: var(--text); border: 1px solid var(--border); }
+.cta + .cta { margin-left: 0.75rem; }
+.note { color: var(--muted); font-size: 0.9rem; margin-top: 1rem; }
+
+.grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); padding: 2rem 0 4rem; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 1.5rem; }
+.card h3 { margin: 0 0 0.5rem; font-size: 1.05rem; }
+.card p { margin: 0; color: var(--muted); font-size: 0.97rem; }
+
+section.doc { padding: 3rem 0 4rem; max-width: 44rem; }
+section.doc h1 { font-size: clamp(1.8rem, 5vw, 2.6rem); }
+section.doc h2 { font-size: 1.25rem; margin: 2.5rem 0 0.75rem; }
+section.doc p, section.doc li { color: var(--muted); }
+section.doc strong { color: var(--text); }
+section.doc ul { padding-left: 1.2rem; }
+section.doc li { margin-bottom: 0.4rem; }
+.updated { color: var(--muted); font-size: 0.9rem; }
+
+table { width: 100%; border-collapse: collapse; margin: 1rem 0; font-size: 0.95rem; }
+th, td { text-align: left; padding: 0.6rem 0.5rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+th { color: var(--text); font-weight: 600; }
+td { color: var(--muted); }
+
+footer { border-top: 1px solid var(--border); padding: 2rem 0 3rem; color: var(--muted); font-size: 0.9rem; }
+footer a { color: var(--muted); margin-right: 1.25rem; }
+
+.panel { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 2rem; margin: 3rem 0; text-align: center; }
+.panel .code { font-size: 2.4rem; font-weight: 800; letter-spacing: 0.3em; margin: 0.5rem 0 1rem; }
+.panel .meta { color: var(--muted); font-size: 0.95rem; margin-bottom: 1.5rem; }
+
+[data-lang] { display: none; }
+[data-lang].on { display: block; }
+span[data-lang].on, a[data-lang].on { display: inline; }

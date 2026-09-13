@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Rider OS — Sürüşe katıl</title>
+<link rel="icon" href="/mark.svg" />
+<link rel="stylesheet" href="/style.css" />
+<script src="/lang.js"></script>
+</head>
+<body>
+<!--HEADER-->
+
+<main class="wrap">
+  <section class="doc">
+    <h1 data-lang="tr">Sürüşe katıl</h1>
+    <h1 data-lang="en">Join the ride</h1>
+
+    <div class="panel">
+      <p class="meta" data-lang="tr">Sürüş kodu</p>
+      <p class="meta" data-lang="en">Ride code</p>
+      <p class="code" id="code">······</p>
+      <p class="meta" id="detail" data-lang="tr">Sürüş bilgisi alınıyor…</p>
+      <p class="meta" id="detail-en" data-lang="en">Loading ride…</p>
+      <a class="cta" id="open" href="#" data-lang="tr">Uygulamada aç</a>
+      <a class="cta" id="open-en" href="#" data-lang="en">Open in the app</a>
+    </div>
+
+    <p data-lang="tr">Uygulama yüklü değilse önce Rider OS'u kur, sonra bu kodu
+    uygulamadaki "kod ile katıl" alanına gir. Beta davetini almadıysan
+    <a href="/support.html">destek sayfasından</a> yazabilirsin.</p>
+    <p data-lang="en">If the app is not installed yet, install Rider OS first and type
+    this code into "join with code". No beta invite yet? Ask on the
+    <a href="/support.html">support page</a>.</p>
+  </section>
+</main>
+
+<!--FOOTER-->
+<script>
+  // /join/AB12CD -> AB12CD
+  var code = (location.pathname.split('/').filter(Boolean).pop() || '').toUpperCase();
+  if (/^[A-Z0-9]{6}$/.test(code)) {
+    document.getElementById('code').textContent = code;
+    var deepLink = 'rideros://join/' + code;
+    document.getElementById('open').href = deepLink;
+    document.getElementById('open-en').href = deepLink;
+    fetch('__API_BASE__/v1/join/' + encodeURIComponent(code))
+      .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
+      .then(function (ride) {
+        var members = ride.member_count === 1 ? '1 kişi' : ride.member_count + ' kişi';
+        document.getElementById('detail').textContent = ride.title + ' · ' + members;
+        document.getElementById('detail-en').textContent =
+          ride.title + ' · ' + ride.member_count + (ride.member_count === 1 ? ' rider' : ' riders');
+      })
+      .catch(function () {
+        document.getElementById('detail').textContent = 'Bu kodla bir sürüş bulunamadı.';
+        document.getElementById('detail-en').textContent = 'No ride found for this code.';
+      });
+  } else {
+    document.getElementById('detail').textContent = 'Geçersiz sürüş kodu.';
+    document.getElementById('detail-en').textContent = 'Invalid ride code.';
+  }
+</script>
+</body>
+</html>

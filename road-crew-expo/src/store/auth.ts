@@ -11,6 +11,7 @@ import {
   type UserProfile,
 } from '@/lib/api';
 import { AuthConfigError } from '@/lib/auth-errors';
+import { unregisterPush } from '@/lib/push';
 import { getAccessToken, supabase } from '@/lib/supabase';
 
 export type ProfileStatus = 'idle' | 'loading' | 'ready' | 'missing' | 'error';
@@ -198,6 +199,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   signOut: async () => {
+    // While the session is still valid: the API authenticates the delete.
+    await unregisterPush();
     if (supabase) {
       await supabase.auth.signOut();
     }
@@ -215,6 +218,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     if (!token) {
       throw new ApiError(401, 'unauthorized', 'not signed in');
     }
+    await unregisterPush();
     await deleteAccount(token);
     // The Supabase user is gone, so signOut may fail server-side; the local
     // session has to be cleared either way.

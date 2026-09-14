@@ -25,8 +25,11 @@ const required = [
   'android.permission.RECORD_AUDIO',
   'android.permission.FOREGROUND_SERVICE',
   'android.permission.FOREGROUND_SERVICE_MICROPHONE',
+  'android.permission.FOREGROUND_SERVICE_LOCATION',
+  'android.permission.ACCESS_FINE_LOCATION',
   'android.permission.POST_NOTIFICATIONS',
   'android.permission.BLUETOOTH_CONNECT',
+  'android.permission.CAMERA',
 ];
 const missing = required.filter((p) => !kept.has(p));
 if (missing.length) {
@@ -34,7 +37,7 @@ if (missing.length) {
 }
 
 // Permissions dependencies pull in but the app never uses.
-const unwanted = ['android.permission.CAMERA', 'android.permission.SYSTEM_ALERT_WINDOW'];
+const unwanted = ['android.permission.SYSTEM_ALERT_WINDOW'];
 const leaked = unwanted.filter((p) => kept.has(p));
 if (leaked.length) {
   problems.push(`unused Android permissions are being shipped: ${leaked.join(', ')}`);
@@ -46,9 +49,9 @@ const service = (android.application[0].service || []).find(
 if (!service) {
   problems.push('notifee ForegroundService is not declared');
 } else {
-  if (service.$['android:foregroundServiceType'] !== 'microphone') {
+  if (service.$['android:foregroundServiceType'] !== 'microphone|location') {
     problems.push(
-      `foregroundServiceType is ${service.$['android:foregroundServiceType']}, want microphone`,
+      `foregroundServiceType is ${service.$['android:foregroundServiceType']}, want microphone|location`,
     );
   }
   if (service.$['tools:replace'] !== 'android:foregroundServiceType') {
@@ -75,6 +78,15 @@ if (!plist.NSMicrophoneUsageDescription) {
 }
 if (!(plist.UIBackgroundModes || []).includes('audio')) {
   problems.push('UIBackgroundModes must include audio, or voice stops when the screen locks');
+}
+if (!(plist.UIBackgroundModes || []).includes('location')) {
+  problems.push('UIBackgroundModes must include location, or the live map freezes when the screen locks');
+}
+if (!plist.NSLocationWhenInUseUsageDescription) {
+  problems.push('NSLocationWhenInUseUsageDescription is missing');
+}
+if (!plist.NSLocationAlwaysAndWhenInUseUsageDescription) {
+  problems.push('NSLocationAlwaysAndWhenInUseUsageDescription is missing');
 }
 // Apple rejects uploads without a purpose string for APIs the binary links
 // (error 90683), and rejects the dependency's generic placeholder text.

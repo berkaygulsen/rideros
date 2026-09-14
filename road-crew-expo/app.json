@@ -13,8 +13,11 @@
       "infoPlist": {
         "NSMicrophoneUsageDescription": "Rider OS uses the microphone for group ride voice.",
         "UIBackgroundModes": [
-          "audio"
-        ]
+          "audio",
+          "location"
+        ],
+        "NSLocationWhenInUseUsageDescription": "Rider OS shows your position on the group ride map.",
+        "NSLocationAlwaysAndWhenInUseUsageDescription": "Rider OS keeps your position on the group ride map while the screen is locked."
       },
       "config": {
         "usesNonExemptEncryption": false
@@ -52,7 +55,11 @@
         "dark": "./assets/icon-dark.png",
         "tinted": "./assets/icon-tinted.png"
       },
-      "bitcode": false
+      "bitcode": false,
+      "associatedDomains": [
+        "applinks:rideros.com.tr",
+        "applinks:www.rideros.com.tr"
+      ]
     },
     "android": {
       "package": "com.rideros.app",
@@ -75,7 +82,14 @@
         "android.permission.FOREGROUND_SERVICE",
         "android.permission.FOREGROUND_SERVICE_MICROPHONE",
         "android.permission.POST_NOTIFICATIONS",
-        "android.permission.BLUETOOTH_CONNECT"
+        "android.permission.BLUETOOTH_CONNECT",
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION",
+        "FOREGROUND_SERVICE_LOCATION",
+        "CAMERA",
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.FOREGROUND_SERVICE_LOCATION"
       ],
       "adaptiveIcon": {
         "backgroundColor": "#0B0D10",
@@ -85,10 +99,31 @@
       },
       "predictiveBackGestureEnabled": false,
       "blockedPermissions": [
-        "android.permission.CAMERA",
         "android.permission.SYSTEM_ALERT_WINDOW",
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.WRITE_EXTERNAL_STORAGE"
+      ],
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            {
+              "scheme": "https",
+              "host": "rideros.com.tr",
+              "pathPrefix": "/join"
+            },
+            {
+              "scheme": "https",
+              "host": "www.rideros.com.tr",
+              "pathPrefix": "/join"
+            }
+          ],
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ]
+        }
       ]
     },
     "web": {
@@ -118,7 +153,30 @@
       "@config-plugins/react-native-webrtc",
       "expo-secure-store",
       "./plugins/withVoiceForegroundService",
-      "./plugins/withAndroidNotificationIcon"
+      "./plugins/withAndroidNotificationIcon",
+      [
+        "expo-location",
+        {
+          "locationAlwaysAndWhenInUsePermission": "Rider OS keeps your position on the group ride map while the screen is locked.",
+          "locationWhenInUsePermission": "Rider OS shows your position on the group ride map.",
+          "isAndroidBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": true
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Rider OS uses the camera to scan a ride QR code.",
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/notification/xxxhdpi.png",
+          "color": "#FF6A00"
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

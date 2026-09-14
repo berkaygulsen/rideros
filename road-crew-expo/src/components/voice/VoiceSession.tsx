@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import {
@@ -7,7 +7,7 @@ import {
   useLocalParticipant,
   useSpeakingParticipants,
 } from '@livekit/react-native';
-import { ConnectionState, type AudioCaptureOptions } from 'livekit-client';
+import { ConnectionState, type AudioCaptureOptions, type RoomOptions } from 'livekit-client';
 
 import { Button } from '@/components/ui/Button';
 import { colors, hitTarget, radius, space, type } from '@/theme/tokens';
@@ -18,6 +18,9 @@ const AUDIO_CAPTURE: AudioCaptureOptions = {
   // AGC off: wind and engine noise would otherwise keep VAD open.
   autoGainControl: false,
 };
+
+// Module scope: useLiveKitRoom rebuilds the Room whenever these options change.
+const ROOM_OPTIONS: RoomOptions = { audioCaptureDefaults: AUDIO_CAPTURE };
 
 export type MicMode = 'vad' | 'ptt';
 
@@ -55,6 +58,29 @@ export function VoiceSession({
   onConnectionLost,
 }: VoiceSessionProps) {
   const leaving = useRef(false);
+  // Read through a ref so the handlers below never change identity.
+  const lost = useRef(onConnectionLost);
+  useEffect(() => {
+    lost.current = onConnectionLost;
+  }, [onConnectionLost]);
+
+  // useLiveKitRoom re-runs room.connect() whenever `onError` changes identity, and a
+  // second connect on a live room joins again with the same identity: the new session
+  // kicks the old one (DUPLICATE_IDENTITY) and the aborted one dies on its 15s
+  // peer-connection timeout, which the parent then treats as a lost link. Inline
+  // callbacks here turn every re-render into that loop, so keep them stable.
+  const handleDisconnected = useCallback(() => {
+    if (!leaving.current) {
+      lost.current();
+    }
+  }, []);
+
+  const handleError = useCallback((error: Error) => {
+    console.warn('livekit connect failed', error);
+    if (!leaving.current) {
+      lost.current();
+    }
+  }, []);
 
   return (
     <LiveKitRoom
@@ -63,18 +89,9 @@ export function VoiceSession({
       connect
       audio={false}
       video={false}
-      options={{ audioCaptureDefaults: AUDIO_CAPTURE }}
-      onDisconnected={() => {
-        if (!leaving.current) {
-          onConnectionLost();
-        }
-      }}
-      onError={(error) => {
-        console.warn('livekit connect failed', error);
-        if (!leaving.current) {
-          onConnectionLost();
-        }
-      }}
+      options={ROOM_OPTIONS}
+      onDisconnected={handleDisconnected}
+      onError={handleError}
     >
       <VoiceControls
         mic={mic}

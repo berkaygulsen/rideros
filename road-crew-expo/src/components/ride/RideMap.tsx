@@ -1,0 +1,222 @@
+import { useEffect, useRef } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+import MapView, { Marker, PROVIDER_DEFAULT, type Region } from 'react-native-maps';
+
+import type { RideMember, RiderState } from '@/lib/api';
+import type { SosBroadcast } from '@/hooks/useRideSocket';
+import { colors, radius, space, type } from '@/theme/tokens';
+
+/** Roughly a city block at Istanbul's latitude: close enough to read names. */
+const DEFAULT_DELTA = 0.02;
+
+export type FollowMode = 'free' | 'me' | 'leader';
+
+type RideMapProps = {
+  riders: RiderState[];
+  members: RideMember[];
+  selfId: string;
+  leaderId: string | null;
+  alerts: SosBroadcast[];
+  follow: FollowMode;
+  /** The rider moved the map themselves, so following should stop. */
+  onPanned: () => void;
+};
+
+export function RideMap({
+  riders,
+  members,
+  selfId,
+  leaderId,
+  alerts,
+  follow,
+  onPanned,
+}: RideMapProps) {
+  const map = useRef<MapView | null>(null);
+  const names = new Map(members.map((m) => [m.user_id, m.display_name || m.username]));
+
+  const target =
+    follow === 'me'
+      ? riders.find((r) => r.user_id === selfId)
+      : follow === 'leader'
+        ? riders.find((r) => r.user_id === leaderId)
+        : undefined;
+
+  const lat = target?.lat;
+  const lng = target?.lng;
+  useEffect(() => {
+    if (lat == null || lng == null) {
+      return;
+    }
+    map.current?.animateCamera({ center: { latitude: lat, longitude: lng } }, { duration: 500 });
+  }, [lat, lng]);
+
+  const initial: Region | undefined =
+    riders.length > 0
+      ? {
+          latitude: riders[0].lat,
+          longitude: riders[0].lng,
+          latitudeDelta: DEFAULT_DELTA,
+          longitudeDelta: DEFAULT_DELTA,
+        }
+      : undefined;
+
+  return (
+    <MapView
+      ref={map}
+      provider={PROVIDER_DEFAULT}
+      style={StyleSheet.absoluteFill}
+      initialRegion={initial}
+      userInterfaceStyle="dark"
+      showsUserLocation={false}
+      showsMyLocationButton={false}
+      showsCompass
+      toolbarEnabled={false}
+      onPanDrag={onPanned}
+    >
+      {riders.map((rider) => (
+        <Marker
+          key={rider.user_id}
+          coordinate={{ latitude: rider.lat, longitude: rider.lng }}
+          anchor={{ x: 0.5, y: 0.5 }}
+          tracksViewChanges={false}
+          title={names.get(rider.user_id) ?? ''}
+          description={speedLabel(rider.speed)}
+        >
+          <RiderMarker
+            name={names.get(rider.user_id) ?? '?'}
+            isSelf={rider.user_id === selfId}
+            isLeader={rider.user_id === leaderId}
+            online={rider.online}
+            heading={rider.heading}
+          />
+        </Marker>
+      ))}
+
+      {alerts
+        .filter((alert) => alert.lat != null && alert.lng != null)
+        .map((alert) => (
+          <Marker
+            key={alert.id}
+            coordinate={{ latitude: alert.lat as number, longitude: alert.lng as number }}
+            anchor={{ x: 0.5, y: 0.5 }}
+            tracksViewChanges={false}
+            title={alert.name}
+            description={alert.note}
+          >
+            <View style={styles.sos}>
+              <Text style={styles.sosLabel}>SOS</Text>
+            </View>
+          </Marker>
+        ))}
+    </MapView>
+  );
+}
+
+function RiderMarker({
+  name,
+  isSelf,
+  isLeader,
+  online,
+  heading,
+}: {
+  name: string;
+  isSelf: boolean;
+  isLeader: boolean;
+  online: boolean;
+  heading?: number;
+}) {
+  return (
+    <View style={styles.markerWrap}>
+      {heading != null ? (
+        <View style={[styles.arrow, { transform: [{ rotate: `${heading}deg` }] }]}>
+          <View style={[styles.arrowHead, isSelf && styles.arrowHeadSelf]} />
+        </View>
+      ) : null}
+      <View
+        style={[
+          styles.marker,
+          isSelf && styles.markerSelf,
+          isLeader && styles.markerLeader,
+          !online && styles.markerOffline,
+        ]}
+      >
+        <Text style={styles.markerLabel}>{name.slice(0, 2).toUpperCase()}</Text>
+      </View>
+    </View>
+  );
+}
+
+function speedLabel(speed?: number): string {
+  if (speed == null) {
+    return '';
+  }
+  return `${Math.round(speed * 3.6)} km/h`;
+}
+
+const MARKER = 38;
+const ARROW = 58;
+
+const styles = StyleSheet.create({
+  markerWrap: {
+    width: ARROW,
+    height: ARROW,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  arrow: {
+    ...StyleSheet.absoluteFillObject,
+    alignItems: 'center',
+  },
+  arrowHead: {
+    width: 0,
+    height: 0,
+    borderLeftWidth: 7,
+    borderRightWidth: 7,
+    borderBottomWidth: 11,
+    borderLeftColor: 'transparent',
+    borderRightColor: 'transparent',
+    borderBottomColor: colors.text,
+  },
+  arrowHeadSelf: {
+    borderBottomColor: colors.accent,
+  },
+  marker: {
+    width: MARKER,
+    height: MARKER,
+    borderRadius: MARKER / 2,
+    backgroundColor: colors.surfaceRaised,
+    borderWidth: 2,
+    borderColor: colors.text,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  markerSelf: {
+    backgroundColor: colors.accent,
+    borderColor: colors.text,
+  },
+  markerLeader: {
+    borderColor: colors.success,
+    borderWidth: 3,
+  },
+  markerOffline: {
+    opacity: 0.45,
+  },
+  markerLabel: {
+    color: colors.text,
+    fontSize: type.caption,
+    fontWeight: '800',
+  },
+  sos: {
+    paddingHorizontal: space.sm,
+    paddingVertical: space.xs,
+    borderRadius: radius.sm,
+    backgroundColor: colors.danger,
+    borderWidth: 2,
+    borderColor: colors.text,
+  },
+  sosLabel: {
+    color: colors.text,
+    fontSize: type.caption,
+    fontWeight: '800',
+  },
+});

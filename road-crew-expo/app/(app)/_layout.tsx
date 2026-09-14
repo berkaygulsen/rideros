@@ -34,7 +34,14 @@ export default function AppLayout() {
     >
       <Stack.Screen name="index" />
       <Stack.Screen name="profile-setup" />
-      <Stack.Screen name="voice-poc" />
+      <Stack.Screen name="account" />
+      <Stack.Screen name="ride/create" />
+      <Stack.Screen name="ride/join" />
+      {/* Voice and the live map own the screen; a swipe back mid-ride is a
+          gesture a rider makes by accident in a tank bag. */}
+      <Stack.Screen name="ride/[id]" options={{ gestureEnabled: false }} />
+      <Stack.Screen name="history/index" />
+      <Stack.Screen name="history/[id]" />
     </Stack>
   );
 }

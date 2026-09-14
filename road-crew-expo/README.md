@@ -9,9 +9,13 @@ Voice never goes through the API. The client gets a LiveKit join JWT from Go and
 - Expo SDK 54, TypeScript, Expo Router, development build (`expo-dev-client`)
 - i18n: `tr` + `en` from day one
 - Auth: Supabase email/password; session in Keychain / Keystore (`expo-secure-store`); Go profile via `POST /v1/users/me`
-- Voice: `@livekit/react-native` (Faz 2 POC); Android background mic via a notifee foreground service
+- Voice: `@livekit/react-native`; Android background mic via a notifee foreground service
+- Live map: `react-native-maps`, positions posted by an `expo-location` background task
+- Invites: QR with `expo-camera` (scan) and `react-native-qrcode-svg` (show), deep link `rideros://join/{code}`
+- Push: `expo-notifications` through Expo's push service
 
-LiveKit needs native WebRTC. **Expo Go cannot run voice.** Auth and profile still work in Expo Go; the Voice POC screen tells you to build a dev client.
+LiveKit needs native WebRTC. **Expo Go cannot run voice.** The rest of a ride — map,
+members, SOS — still renders there; only the voice dock is replaced with a note.
 
 ## Local setup
 
@@ -26,6 +30,7 @@ npm install
 | `EXPO_PUBLIC_SUPABASE_URL` | Supabase project URL |
 | `EXPO_PUBLIC_SUPABASE_ANON_KEY` | Supabase anon key |
 | `EXPO_PUBLIC_LIVEKIT_URL` | LiveKit WebSocket (`ws://localhost:7880`) |
+| `GOOGLE_MAPS_API_KEY` | Android only: `react-native-maps` renders Google Maps and shows a blank tile grid without it. iOS uses Apple Maps and needs nothing. Read by [`app.config.js`](./app.config.js) at build time, never by the app. |
 
 `.env` is gitignored, so EAS Build never sees it: the values for cloud builds
 live in `eas.json` under each profile's `env`. Read them only as static
@@ -40,7 +45,7 @@ On a physical device, `localhost` is the phone itself. Point `EXPO_PUBLIC_API_UR
 - In the Supabase dashboard, turn **Confirm email** off for local/dev. If it stays on, sign-up will not return a session — the app shows “check your email” instead.
 - The Go API must point `SUPABASE_URL` at the same project (it verifies ES256 tokens via JWKS), or `/v1/users/me` returns `401`.
 
-### Voice POC (development build)
+### Running a ride (development build)
 
 API, LiveKit, and your profile must be up (`docker compose` / `make run` in the Go repo). Then:
 
@@ -50,19 +55,35 @@ npx expo run:ios
 npx expo run:android
 ```
 
-That compiles a native dev client once. After that, `npx expo start` reloads JS. Use two devices (or simulator + phone): one creates a POC room, the other types the 6-character code, both tap Connect.
+That compiles a native dev client once. After that, `npx expo start` reloads JS. Use two
+devices (or simulator + phone): one creates a ride and starts it, the other joins with the
+six-character code or by scanning the QR.
 
-VAD (open mic) is the default. Push-to-talk is an optional UI mode. Mute and active speakers are on the same screen.
+A live ride is one screen: the map with everyone on it, the voice dock, and SOS.
 
-What the POC screen does beyond connect/mute/PTT:
+- **Voice** connects on its own once the ride is live. VAD (open mic) is the default;
+  push-to-talk is an optional mode. Mute and active speakers are on the same dock.
+- **Background voice.** Before connecting the app asks for microphone, Bluetooth and
+  notification permission, starts the native audio session, and on Android starts a
+  `microphone|location` foreground service. Without it Android 14+ cuts the mic and the GPS
+  when the screen locks. The manifest side is
+  [`plugins/withVoiceForegroundService.js`](./plugins/withVoiceForegroundService.js);
+  `npm run check:native` guards it.
+- **Position** is posted by an `expo-location` background task, not by the screen, so it
+  keeps flowing with the phone locked in a tank bag. The ride socket is receive-only.
+  "Battery saver" is the default cadence; "High accuracy" is for a rider on a charger.
+- **SOS** takes a one-second hold — a rider in gloves cannot hit a confirm dialog, and a
+  bump in a bag must not alert twenty people. With no fix of its own the server falls back
+  to the rider's last known position.
+- **Reconnect.** Short drops are handled inside LiveKit. If the SDK gives up (long tunnel),
+  the app fetches a fresh token and reconnects with backoff while the audio session and
+  foreground service stay up. The ride socket reconnects the same way, and stops for good
+  once the server says the ride ended.
 
-- **Background voice.** Before connecting it asks for microphone, Bluetooth, and notification permission, starts the native audio session, and on Android starts a `microphone` foreground service (persistent “Ride voice is on” notification). Without that service Android 14+ cuts the mic when the screen locks. The manifest side is [`plugins/withVoiceForegroundService.js`](./plugins/withVoiceForegroundService.js); `npm run check:android-manifest` guards it.
-- **Reconnect.** Short drops are handled inside LiveKit. If the SDK gives up (long tunnel), the app fetches a fresh token and reconnects with backoff while the audio session and foreground service stay up. Mute state survives. If the ride ended or you are no longer a member, it stops and says why.
-- **Cleanup.** Leaving the screen cancels the owner’s draft ride, ends the owner’s live ride, or leaves as a rider — no orphaned live rides.
+Still to verify on real devices: lock screen on Android 14+ and iOS, Cardo/Sena routing
+(POC 2–4), and a full two-hour ride (POC 7).
 
-Still to verify on real devices: lock screen on Android 14+ and iOS, Cardo/Sena routing (POC 2–4).
-
-Not in this slice: Bluetooth device picker, ride create/join product UI, maps.
+Not in this slice: Bluetooth device picker, offline maps, route planner.
 
 ## Brand assets
 
@@ -98,15 +119,25 @@ the `.p8` outside the repo. The app's App Store Connect id and team live in
 
 ```bash
 npm run typecheck
+npm test                         # pure helpers, node --test, no framework
 npm run lint
-npm run check:native             # Android mic FGS + iOS permissions/privacy manifest
+npm run check:native             # Android mic/location FGS + iOS permissions/privacy manifest
 npm run sync-docs                # copy product docs from ../road-crew-API/.docs
 ```
 
 CI (`.github/workflows/ci.yml`) runs all of the above plus iOS/Android JS bundling. API errors are handled by `error.reason` (see [`src/lib/ride-errors.ts`](./src/lib/ride-errors.ts)), never by message text.
 
+## Deep links
+
+`rideros://join/{code}` works today. The https form,
+`https://rideros.com.tr/join/{code}`, is declared in `app.json`
+(`ios.associatedDomains`, `android.intentFilters`) but only opens the app once the site
+serves the matching `.well-known/apple-app-site-association` and `assetlinks.json`. Until
+then it opens the web invite page, which still shows the ride and the code.
+
 ## Current phase
 
-Faz 2 (POC 1 path): LiveKit connect through Go `POST /v1/rides/{id}/voice/token`. Thin ride bootstrap on the Voice POC screen (create/start or join by code). Full ride CRUD stays Faz 3.
+Faz 3–7 done: ride create/join/lobby, live map, SOS, ride history, invites by QR and deep
+link, push. What is left is Faz 8 — field polish — and the POC 2–7 device tests.
 
 Product contract: [`.docs/DEV_PLAN_FRONTEND.md`](./.docs/DEV_PLAN_FRONTEND.md), [`.docs/API.md`](./.docs/API.md).

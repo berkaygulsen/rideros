@@ -47,6 +47,7 @@ export type ApiErrorReason =
   | 'ride_cannot_cancel'
   | 'owner_cannot_leave'
   | 'code_exhausted'
+  | 'sos_throttled'
   | 'database_unavailable'
   | 'redis_unavailable';
 
@@ -233,6 +234,181 @@ export function endRide(token: string, rideId: string): Promise<RideDetail> {
 
 export function getJoinPreview(code: string): Promise<JoinPreview> {
   return request<JoinPreview>(`/v1/join/${encodeURIComponent(code)}`, null);
+}
+
+export type RideInvite = {
+  code: string;
+  invite_token: string;
+  link: string;
+};
+
+export function getRideInvite(token: string, rideId: string): Promise<RideInvite> {
+  return request<RideInvite>(`/v1/rides/${encodeURIComponent(rideId)}/invite`, token);
+}
+
+export function rotateRideInvite(token: string, rideId: string): Promise<RideInvite> {
+  return request<RideInvite>(`/v1/rides/${encodeURIComponent(rideId)}/invite/rotate`, token, {
+    method: 'POST',
+  });
+}
+
+export function listRides(token: string, status?: RideStatus): Promise<{ rides: RideSummary[] }> {
+  const query = status ? `?status=${status}` : '';
+  return request<{ rides: RideSummary[] }>(`/v1/rides${query}`, token);
+}
+
+export function kickMember(token: string, rideId: string, userId: string): Promise<RideDetail> {
+  return request<RideDetail>(
+    `/v1/rides/${encodeURIComponent(rideId)}/members/${encodeURIComponent(userId)}`,
+    token,
+    { method: 'DELETE' },
+  );
+}
+
+export function transferOwner(token: string, rideId: string, userId: string): Promise<RideDetail> {
+  return request<RideDetail>(`/v1/rides/${encodeURIComponent(rideId)}/owner`, token, {
+    method: 'POST',
+    body: { user_id: userId },
+  });
+}
+
+export function setRideLeader(token: string, rideId: string, userId: string): Promise<RideDetail> {
+  return request<RideDetail>(`/v1/rides/${encodeURIComponent(rideId)}`, token, {
+    method: 'PATCH',
+    body: { leader_id: userId },
+  });
+}
+
+/** One rider's last known position, as the live map sees it. */
+export type RiderState = {
+  user_id: string;
+  lat: number;
+  lng: number;
+  heading?: number;
+  speed?: number;
+  ts: string;
+  online: boolean;
+  distance_m: number;
+};
+
+export type LocationFix = {
+  lat: number;
+  lng: number;
+  heading?: number;
+  speed?: number;
+  accuracy?: number;
+  /** Epoch milliseconds. */
+  ts?: number;
+};
+
+/** HTTP fallback for clients that cannot hold the ride socket open. */
+export function putLocation(
+  token: string,
+  rideId: string,
+  fix: LocationFix,
+): Promise<{ accepted: boolean }> {
+  return request<{ accepted: boolean }>(`/v1/rides/${encodeURIComponent(rideId)}/location`, token, {
+    method: 'PUT',
+    body: fix,
+  });
+}
+
+export function getLocations(token: string, rideId: string): Promise<{ riders: RiderState[] }> {
+  return request<{ riders: RiderState[] }>(
+    `/v1/rides/${encodeURIComponent(rideId)}/locations`,
+    token,
+  );
+}
+
+export type SosAlert = {
+  id: string;
+  user_id: string;
+  lat: number | null;
+  lng: number | null;
+  note: string;
+  created_at: string;
+};
+
+/** Coordinates are optional: the server falls back to the last known fix. */
+export function sendSos(
+  token: string,
+  rideId: string,
+  body: { lat?: number; lng?: number; note?: string } = {},
+): Promise<SosAlert> {
+  return request<SosAlert>(`/v1/rides/${encodeURIComponent(rideId)}/sos`, token, {
+    method: 'POST',
+    body,
+  });
+}
+
+export type HistoryItem = RideSummary & {
+  distance_m: number;
+  duration_s: number;
+};
+
+export type HistorySession = {
+  user_id: string;
+  username: string;
+  display_name: string;
+  avatar_url: string | null;
+  started_at: string;
+  ended_at: string | null;
+  distance_m: number;
+  duration_s: number;
+};
+
+export type HistoryEvent = {
+  id: string;
+  user_id: string | null;
+  display_name: string | null;
+  type: string;
+  lat: number | null;
+  lng: number | null;
+  payload: { note?: string };
+  created_at: string;
+};
+
+export type TrackPoint = { lat: number; lng: number; ts: string };
+
+export type HistoryDetail = {
+  ride: RideSummary;
+  distance_m: number;
+  sessions: HistorySession[];
+  events: HistoryEvent[];
+  route: TrackPoint[];
+};
+
+export function listHistory(token: string, limit = 30, offset = 0): Promise<{ rides: HistoryItem[] }> {
+  return request<{ rides: HistoryItem[] }>(`/v1/history?limit=${limit}&offset=${offset}`, token);
+}
+
+export function getHistory(token: string, rideId: string): Promise<HistoryDetail> {
+  return request<HistoryDetail>(`/v1/history/${encodeURIComponent(rideId)}`, token);
+}
+
+export function registerPushToken(
+  token: string,
+  pushToken: string,
+  platform: 'ios' | 'android',
+): Promise<{ status: string }> {
+  return request<{ status: string }>('/v1/push/tokens', token, {
+    method: 'POST',
+    body: { token: pushToken, platform },
+  });
+}
+
+export function deletePushToken(token: string, pushToken: string): Promise<{ status: string }> {
+  return request<{ status: string }>('/v1/push/tokens', token, {
+    method: 'DELETE',
+    body: { token: pushToken },
+  });
+}
+
+/** The ride socket URL, with the bearer token in the query: React Native's
+ *  WebSocket cannot reliably attach headers to the handshake. */
+export function rideSocketURL(rideId: string, accessToken: string): string {
+  const base = apiBase().replace(/^http/i, 'ws');
+  return `${base}/v1/rides/${encodeURIComponent(rideId)}/ws?access_token=${encodeURIComponent(accessToken)}`;
 }
 
 export function getVoiceToken(token: string, rideId: string): Promise<VoiceToken> {

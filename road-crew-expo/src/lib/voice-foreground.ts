@@ -5,9 +5,10 @@ import notifee, {
 import { Platform } from 'react-native';
 
 /**
- * Android microphone foreground service for ride voice.
+ * Android foreground service for a running ride: microphone and location.
  *
- * Without it Android 14+ cuts the microphone as soon as the screen locks.
+ * Without it Android 14+ cuts the microphone and stops delivering GPS as soon
+ * as the screen locks, which is exactly when a rider needs both.
  * The manifest side lives in plugins/withVoiceForegroundService.js.
  * Start it from the foreground, after RECORD_AUDIO is granted.
  */
@@ -50,7 +51,10 @@ export async function startVoiceForegroundService(text: {
       smallIcon: 'ic_stat_rider',
       color: '#FF6A00',
       asForegroundService: true,
-      foregroundServiceTypes: [AndroidForegroundServiceType.FOREGROUND_SERVICE_TYPE_MICROPHONE],
+      foregroundServiceTypes: [
+        AndroidForegroundServiceType.FOREGROUND_SERVICE_TYPE_MICROPHONE,
+        AndroidForegroundServiceType.FOREGROUND_SERVICE_TYPE_LOCATION,
+      ],
       ongoing: true,
       onlyAlertOnce: true,
       pressAction: { id: 'default' },

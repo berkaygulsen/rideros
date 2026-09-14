@@ -4,7 +4,7 @@
 set -euo pipefail
 src="${1:-../road-crew-API/.docs}"
 dest="$(cd "$(dirname "$0")/.." && pwd)/.docs"
-for f in PRD.md API.md DEV_PLAN_FRONTEND.md; do
+for f in PRD.md API.md DEV_PLAN_FRONTEND.md FEATURES.md; do
   cp "$src/$f" "$dest/$f"
 done
 echo "Synced $src -> $dest"

@@ -1,11 +1,14 @@
 import { DarkTheme, ThemeProvider } from '@react-navigation/native';
-import { Stack } from 'expo-router';
+import * as Notifications from 'expo-notifications';
+import { router, Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
 import '@/i18n';
 import { registerLiveKitGlobals } from '@/lib/livekit';
+import { payloadOf, registerForPush } from '@/lib/push';
+import { stopOrphanedTracking } from '@/lib/ride-tracking';
 import { isAuthReady, useAuthStore } from '@/store/auth';
 import { colors } from '@/theme/tokens';
 
@@ -32,9 +35,32 @@ export default function RootLayout() {
   const session = useAuthStore((state) => state.session);
   const profileStatus = useAuthStore((state) => state.profileStatus);
 
+  const profile = useAuthStore((state) => state.profile);
+  const lastNotification = Notifications.useLastNotificationResponse();
+
   useEffect(() => {
     void bootstrap();
+    // A force-kill leaves the location task running; nothing else stops it.
+    void stopOrphanedTracking();
   }, [bootstrap]);
+
+  // Register once there is a profile: the API keys push tokens by user.
+  useEffect(() => {
+    if (profile) {
+      void registerForPush();
+    }
+  }, [profile]);
+
+  // Tapping an SOS or a ride-started notification should open that ride.
+  useEffect(() => {
+    if (!lastNotification || !profile) {
+      return;
+    }
+    const rideId = payloadOf(lastNotification).ride_id;
+    if (rideId) {
+      router.push(`/(app)/ride/${rideId}`);
+    }
+  }, [lastNotification, profile]);
 
   const ready = isAuthReady(hydrated, session, profileStatus);
 
@@ -51,6 +77,7 @@ export default function RootLayout() {
         <Stack.Screen name="index" />
         <Stack.Screen name="(auth)" />
         <Stack.Screen name="(app)" />
+        <Stack.Screen name="join/[code]" />
       </Stack>
     </ThemeProvider>
   );

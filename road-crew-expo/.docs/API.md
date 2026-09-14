@@ -338,7 +338,13 @@ Hepsi opsiyonel. **Alan yoksa değişmez, `null` ise temizlenir** (`starts_at`, 
 }
 ```
 
-Üye değil → `403`. Token rotate endpoint’i yok.
+Üye değil → `403`.
+
+**`POST /v1/rides/{id}/invite/rotate`** — owner. Kodu ve token’ı değiştirir; ekran görüntüsü alınmış QR ve iletilmiş link anında geçersiz olur. Yanıt `GET .../invite` ile aynı. Bitmiş/iptal ride → `409` (`ride_closed`).
+
+**`DELETE /v1/rides/{id}/members/{userId}`** — owner. Üyeyi `kicked` yapar; kicked üye **tekrar katılamaz** (`403 kicked`). Ride live ise LiveKit’ten de düşürülür. Owner kendini atamaz → `409 owner_cannot_leave`. Yanıt: ride detail.
+
+**`POST /v1/rides/{id}/owner`** — owner. Body `{"user_id":"…"}`. Yeni owner joined üye olmalı (`400 invalid_field`). Eski owner ride’da `rider` olarak kalır. Yanıt: ride detail.
 
 **`GET /v1/join/{code}`** — auth yok. `200`:
 
@@ -359,21 +365,123 @@ Yok → `404`. `invite_token` yok.
 
 ---
 
-## Implemente değil
+### Canlı konum
 
-Aşağıdakiler planlandı, **yok**. Çağırma.
+Konum yalnız ride `live` iken ve **joined** üye için çalışır. Ham GPS Postgres’e yazılmaz: Redis’te tutulur, ride bitince özetlenir.
+
+**`PUT /v1/rides/{id}/location`**
+
+```json
+{ "lat": 41.0082, "lng": 28.9784, "heading": 92.5, "speed": 21.4, "accuracy": 8, "ts": 1757846400000 }
+```
+
+`heading` 0–359.99 derece, `speed` m/s (0–200), `ts` epoch **milisaniye** (yoksa sunucu saati). Yanıt:
+
+```json
+{ "accepted": true }
+```
+
+`accepted: false` **hata değildir**: aynı rider 400 ms içinde ikinci kez yazmıştır, sunucu fazlasını düşürür. Client kendi hızını korur. Ride live değil → `409 ride_not_live`; üye değil → `403 not_member`; bozuk koordinat → `400 invalid_field`.
+
+**`GET /v1/rides/{id}/locations`** — snapshot (WebSocket tutulamıyorsa poll fallback):
+
+```json
+{
+  "riders": [
+    { "user_id": "…", "lat": 41.0082, "lng": 28.9784, "heading": 92.5,
+      "speed": 21.4, "ts": "2026-09-14T09:20:00Z", "online": true, "distance_m": 14320 }
+  ]
+}
+```
+
+`online` = son fix 30 sn’den yeni. Eski marker’ı soluk göster, silme.
+
+**`GET /v1/rides/{id}/ws`** — WebSocket. Canlı haritanın asıl kanalı: konum + SOS + üyelik + ride durumu tek yerden.
+
+Handshake auth: `Authorization: Bearer …` header’ı, ya da header eklenemiyorsa `?access_token=<jwt>`. Yetki upgrade’den **önce** kontrol edilir, dolayısıyla üye olmayan gerçek bir HTTP hatası görür.
+
+Sunucu → client (her biri tek satır JSON):
+
+```json
+{"type":"snapshot","riders":[ … ]}
+{"type":"location","rider":{ … }}
+{"type":"sos","id":"…","user_id":"…","name":"Ada","lat":41.0,"lng":29.0,"note":"","created_at":"…"}
+{"type":"member","user_id":"…","action":"joined|left|kicked"}
+{"type":"owner","user_id":"…"}
+{"type":"ride","status":"live|ended|cancelled"}
+```
+
+Client → sunucu:
+
+```json
+{"type":"location","lat":41.0082,"lng":28.9784,"heading":92.5,"speed":21.4,"ts":1757846400000}
+```
+
+Bağlantı açılır açılmaz bir `snapshot` gelir. Sunucu 25 sn’de bir ping atar; client pong’a cevap vermezse 60 sn’de düşer. `{"type":"ride","status":"ended"}` yayınlandıktan sonra sunucu soketi kapatır — client yeniden bağlanmaya çalışmamalı.
+
+### SOS
+
+**`POST /v1/rides/{id}/sos`** — joined + `live`. Body opsiyonel:
+
+```json
+{ "lat": 41.0082, "lng": 28.9784, "note": "yattım, 5. km" }
+```
+
+`lat`/`lng` verilmezse **son bilinen konum** kullanılır — düşmüş bir sürücü yeni fix bekleyemez. `note` 200 karakterde kesilir. `201`:
+
+```json
+{ "id": "…", "user_id": "…", "lat": 41.0082, "lng": 28.9784, "note": "…", "created_at": "…" }
+```
+
+Aynı rider 30 sn içinde ikinci kez basarsa `429 rate_limited` (reason `sos_throttled`). SOS hem WS’e hem push’a gider ve `ride_events`’e yazılır.
+
+### History
+
+Ride `end` olduğunda sunucu Redis’teki izi kalıcı hale getirir: rider başına `ride_sessions`, ride başına tek `ride_routes`, sonra Redis temizlenir. Yazma idempotent.
+
+**`GET /v1/history?limit=30&offset=0`** — bitmiş ride’lar (ayrılmış üyeler dahil):
+
+```json
+{ "rides": [ { …ride summary…, "distance_m": 84210, "duration_s": 7380 } ] }
+```
+
+`limit` 1–100, varsayılan 30.
+
+**`GET /v1/history/{rideId}`** — joined **veya** left üye:
+
+```json
+{
+  "ride": { … },
+  "distance_m": 84210,
+  "sessions": [ { "user_id":"…","username":"…","display_name":"…","avatar_url":null,
+                  "started_at":"…","ended_at":"…","distance_m":84210,"duration_s":7380 } ],
+  "events":   [ { "id":"…","user_id":"…","display_name":"Ada","type":"sos",
+                  "lat":41.0,"lng":29.0,"payload":{"note":"…"},"created_at":"…" } ],
+  "route":    [ { "lat":41.0082,"lng":28.9784,"ts":"…" } ]
+}
+```
+
+`route` grubun rotası: lider varsa onun izi, yoksa owner’ın, yoksa en uzun iz. Yazarken seyreltilir (≥20 m veya ≥10 sn), `react-native-maps` `Polyline`’a doğrudan verilebilir. Üye değil → `403 not_member`.
+
+### Push
+
+Expo push servisi kullanılır; APNs/FCM anahtarı sunucuda tutulmaz.
+
+**`POST /v1/push/tokens`** — `{"token":"ExponentPushToken[…]","platform":"ios|android"}`. Aynı token yeniden kaydedilirse sahibi güncellenir. Geçersiz format → `400 invalid_field`.
+
+**`DELETE /v1/push/tokens`** — `{"token":"…"}`. Çıkışta çağır.
+
+Gönderilen bildirimler: SOS (`high` öncelik), ride başladı, ride bitti. Metin alıcının `users.locale` değerine göre `tr`/`en` yazılır. `data` içinde `type` ve `ride_id` gelir. Expo `DeviceNotRegistered` derse token silinir.
+
+---
+
+## Implemente değil
 
 | Konu | Planlanan (yapma) |
 |---|---|
-| Location | `PUT /v1/rides/:id/location`, `GET .../locations`, WS/SSE `/v1/rides/:id/ws` |
-| SOS | `POST /v1/rides/:id/sos` |
-| History | `GET /v1/history`, `GET /v1/history/:rideId` |
-| Kick / owner transfer | — |
-| Invite rotate | — |
-| Push | — |
-| Rate limit | — |
-
-POC 1–6 için gerekmez. Live map / SOS / history frontend Faz 5+ ve Go Faz 4+ sonrası.
+| Prometheus `/metrics` | slog yeterli; scrape edecek bir şey yok |
+| Rider Pro / Club / B2B | PRD Faz sonrası |
+| GPX, offline map, route planner | Pro |
 
 ---
 
@@ -423,9 +531,19 @@ curl -sS -X POST "$BASE/v1/rides/$RIDE_ID/voice/token" \
   -H "Authorization: Bearer $TOKEN_B"
 
 # Mobil: Room.connect(url, token) — room adı body.room
-# 6) Bittiğinde
+
+# 6) Canlı konum + SOS
+curl -sS -X PUT "$BASE/v1/rides/$RIDE_ID/location" \
+  -H "Authorization: Bearer $TOKEN_A" -H "Content-Type: application/json" \
+  -d '{"lat":41.0082,"lng":28.9784,"heading":90,"speed":18}'
+curl -sS "$BASE/v1/rides/$RIDE_ID/locations" -H "Authorization: Bearer $TOKEN_B"
+curl -sS -X POST "$BASE/v1/rides/$RIDE_ID/sos" \
+  -H "Authorization: Bearer $TOKEN_B" -H "Content-Type: application/json" -d '{}'
+
+# 7) Bittiğinde: Redis izi history'ye yazılır
 curl -sS -X POST "$BASE/v1/rides/$RIDE_ID/end" \
   -H "Authorization: Bearer $TOKEN_A"
+curl -sS "$BASE/v1/history/$RIDE_ID" -H "Authorization: Bearer $TOKEN_A"
 ```
 
 İki cihaz: dönen `url` + `token` ile LiveKit’e bağlan. Secret kullanma.

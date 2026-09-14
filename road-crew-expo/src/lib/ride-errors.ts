@@ -13,6 +13,7 @@ const byReason: Partial<Record<ApiErrorReason, string>> = {
   ride_closed: 'voice.errors.closed',
   ride_not_live: 'voice.errors.notLive',
   ride_cannot_start: 'voice.errors.cannotStart',
+  sos_throttled: 'voice.errors.sosThrottled',
   database_unavailable: 'voice.errors.notReady',
   redis_unavailable: 'voice.errors.notReady',
 };

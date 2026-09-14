@@ -309,6 +309,12 @@ export const en = {
       submit: 'Schedule ride',
       hint: 'Club members join without a code. You start the ride when the group is ready.',
     },
+    paused: {
+      title: 'CLUB PAUSED',
+      owner: 'Everything written here is safe and everyone can still read it. Posting, new members and club rides start again the moment an owner is on Rider Pro.',
+      member: 'Everything written here is safe and everyone can still read it. An owner needs Rider Pro to start it again — or make an owner of someone who has it.',
+      composer: 'This club is paused. Reading works; posting comes back with Rider Pro.',
+    },
     members: 'Riders ({{n}})',
     membersShort: 'Riders',
     manage: 'Manage',
@@ -317,6 +323,7 @@ export const en = {
     deletedTitle: 'Club deleted',
     deletedBody: 'An owner deleted this club.',
     errors: {
+      paused: 'This club is paused until one of its owners is on Rider Pro.',
       notMember: 'You are not a member of this club.',
       roleRequired: 'Only owners and moderators can do that.',
       banned: 'You were removed from this club.',

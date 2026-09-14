@@ -583,8 +583,26 @@ kulüp, parasını ödeyen sahibine hiçbir işe yaramaz.
 
 `POST /v1/clubs` free kullanıcıda `403 forbidden`, reason `pro_required`.
 
-Mevcut kulüpler plandan bağımsız çalışmaya devam eder: insanların kullandığı
-grubu geri almak, kaçınılması gereken hikâyedir.
+### Duraklatılmış kulüp
+
+Kulüp, **sahiplerinden en az biri Pro iken** çalışır. Hiçbiri değilken
+**salt-okunur** olur — silinmez, kimse atılmaz:
+
+| Devam eder | Durur (`403 club_paused`) |
+|---|---|
+| Akışı, üyeleri, geçmiş sürüşleri okumak | Post atmak, düzenlemek, pinlemek |
+| Rol verme/alma, üye atma, ayrılma | Yeni üye katılması |
+| Post silme, kulübü silme | Kanal açma, kulüpte sürüş planlama |
+
+Ayrım şu: kulübü **kullanmak** durur, **yönetmek** durmaz. Çünkü gruptan çıkış
+yolu tam olarak budur — Pro'su olan bir üyeyi owner yapmak kulübü anında geri
+açar. Böylece grup tek bir kişinin yeniden abone olmasına bağlı kalmaz ve
+kimsenin ödemediği bir şey için kimse cezalandırılmaz.
+
+`GET /v1/clubs/{id}` yanıtında `active` alanı bunu söyler.
+
+Tekrarlayan sürüş de aynı mantıkla davranır: sahibi Pro değilken occurrence
+atlanır, satır silinmez — tekrar abone olunca kendiliğinden devam eder.
 
 `GET /v1/users/me` yanıtına `plan` alanı eklendi (`free` | `pro`). Uygulama bunu
 **ne teklif edeceğine** karar vermek için okur, **neye izin vereceğine** değil —

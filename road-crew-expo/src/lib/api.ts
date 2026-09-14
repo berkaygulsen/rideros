@@ -64,6 +64,7 @@ export type ApiErrorReason =
   | 'attachment_too_large'
   | 'attachment_type'
   | 'media_unavailable'
+  | 'club_paused'
   | 'pro_required'
   | 'ride_full_free'
   | 'history_too_old'
@@ -553,6 +554,8 @@ export type ClubDetail = ClubSummary & {
   role: ClubRole;
   member_count: number;
   channels: ClubChannel[];
+  /** False when no owner is on Pro: the club reads, but does not run. */
+  active: boolean;
 };
 
 export type ClubMember = {

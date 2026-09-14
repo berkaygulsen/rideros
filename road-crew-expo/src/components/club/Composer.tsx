@@ -15,10 +15,12 @@ type ComposerProps = {
   clubId: string;
   /** False in an announcements channel the rider may not post in. */
   canPost: boolean;
+  /** Translation key shown instead of the box; defaults to the channel policy. */
+  closedReason?: string;
   onSend: (body: string, attachments: PostAttachment[]) => Promise<void>;
 };
 
-export function Composer({ clubId, canPost, onSend }: ComposerProps) {
+export function Composer({ clubId, canPost, closedReason, onSend }: ComposerProps) {
   const { t } = useTranslation();
   const [body, setBody] = useState('');
   const [attachments, setAttachments] = useState<PostAttachment[]>([]);
@@ -28,7 +30,7 @@ export function Composer({ clubId, canPost, onSend }: ComposerProps) {
   if (!canPost) {
     return (
       <View style={styles.readOnly}>
-        <Text style={styles.readOnlyLabel}>{t('club.composer.readOnly')}</Text>
+        <Text style={styles.readOnlyLabel}>{t(closedReason ?? 'club.composer.readOnly')}</Text>
       </View>
     );
   }

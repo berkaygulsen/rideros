@@ -27,6 +27,7 @@ const byReason: Partial<Record<ApiErrorReason, string>> = {
   attachment_too_large: 'club.errors.photoTooLarge',
   attachment_type: 'club.errors.photoType',
   media_unavailable: 'club.errors.photosOff',
+  club_paused: 'club.errors.paused',
   pro_required: 'paywall.errors.proRequired',
   ride_full_free: 'paywall.errors.rideFullFree',
   history_too_old: 'paywall.errors.historyTooOld',

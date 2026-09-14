@@ -53,7 +53,8 @@ export default function ClubScreen() {
 
   const canModerate = atLeast(club?.role, 'moderator');
   const channel = club?.channels.find((c) => c.id === channelId) ?? club?.channels[0];
-  const canPost = channel?.post_policy === 'everyone' || canModerate;
+  const paused = club != null && !club.active;
+  const canPost = !paused && (channel?.post_policy === 'everyone' || canModerate);
 
   const loadClub = useCallback(async () => {
     try {
@@ -277,6 +278,19 @@ export default function ClubScreen() {
           ) : null}
         </ScrollView>
 
+        {paused ? (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.push('/(app)/paywall')}
+            style={styles.paused}
+          >
+            <Text style={styles.pausedTitle}>{t('club.paused.title')}</Text>
+            <Text style={styles.pausedBody}>
+              {t(club.role === 'owner' ? 'club.paused.owner' : 'club.paused.member')}
+            </Text>
+          </Pressable>
+        ) : null}
+
         {pinned.length > 0 ? (
           <Pressable
             accessibilityRole="button"
@@ -312,7 +326,7 @@ export default function ClubScreen() {
           )}
         />
 
-        {canModerate ? (
+        {canModerate && !paused ? (
           <View style={styles.scheduleRow}>
             <Button
               label={t('club.scheduleRide')}
@@ -322,7 +336,12 @@ export default function ClubScreen() {
           </View>
         ) : null}
 
-        <Composer clubId={club.id} canPost={Boolean(canPost)} onSend={onSend} />
+        <Composer
+          clubId={club.id}
+          canPost={Boolean(canPost)}
+          closedReason={paused ? 'club.paused.composer' : undefined}
+          onSend={onSend}
+        />
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
@@ -393,6 +412,26 @@ const styles = StyleSheet.create({
   },
   channelLabelActive: {
     color: colors.text,
+  },
+  paused: {
+    marginHorizontal: space.md,
+    marginBottom: space.sm,
+    padding: space.md,
+    borderRadius: radius.md,
+    backgroundColor: colors.surfaceRaised,
+    borderWidth: 1,
+    borderColor: colors.accent,
+    gap: space.xs,
+  },
+  pausedTitle: {
+    color: colors.accent,
+    fontSize: type.caption,
+    fontWeight: '800',
+  },
+  pausedBody: {
+    color: colors.text,
+    fontSize: type.caption,
+    lineHeight: 22,
   },
   pinnedBar: {
     flexDirection: 'row',

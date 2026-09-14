@@ -310,6 +310,12 @@ export const tr = {
       submit: 'Sürüşü planla',
       hint: 'Kulüp üyeleri kod olmadan katılır. Grup hazır olunca sürüşü sen başlatırsın.',
     },
+    paused: {
+      title: 'KULÜP DURAKLATILDI',
+      owner: 'Buraya yazılan hiçbir şey kaybolmadı, herkes okumaya devam ediyor. Yazma, yeni üye ve kulüp sürüşleri bir sahip Rider Pro’ya geçer geçmez geri gelir.',
+      member: 'Buraya yazılan hiçbir şey kaybolmadı, herkes okumaya devam ediyor. Yeniden açmak için bir sahibin Rider Pro’ya geçmesi — ya da Pro’su olan birini sahip yapmanız — yeterli.',
+      composer: 'Bu kulüp duraklatıldı. Okumak çalışıyor; yazma Rider Pro ile geri geliyor.',
+    },
     members: 'Motorcular ({{n}})',
     membersShort: 'Üyeler',
     manage: 'Yönet',
@@ -318,6 +324,7 @@ export const tr = {
     deletedTitle: 'Kulüp silindi',
     deletedBody: 'Bir sahip bu kulübü sildi.',
     errors: {
+      paused: 'Bu kulüp, sahiplerinden biri Rider Pro’ya geçene kadar duraklatıldı.',
       notMember: 'Bu kulübün üyesi değilsin.',
       roleRequired: 'Bunu yalnız sahip ve moderatörler yapabilir.',
       banned: 'Bu kulüpten çıkarıldın.',

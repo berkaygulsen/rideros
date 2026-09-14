@@ -117,6 +117,16 @@
               "scheme": "https",
               "host": "www.rideros.com.tr",
               "pathPrefix": "/join"
+            },
+            {
+              "scheme": "https",
+              "host": "rideros.com.tr",
+              "pathPrefix": "/club"
+            },
+            {
+              "scheme": "https",
+              "host": "www.rideros.com.tr",
+              "pathPrefix": "/club"
             }
           ],
           "category": [

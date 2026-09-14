@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { useVoiceRuntime } from '@/components/voice/useVoiceRuntime';
-import { VoiceSession, type MicState } from '@/components/voice/VoiceSession';
+import { VoiceSession } from '@/components/voice/VoiceSession';
 import { Button } from '@/components/ui/Button';
 import { ApiError, getVoiceToken } from '@/lib/api';
 import { resolveLiveKitUrl } from '@/lib/livekit';
@@ -41,7 +41,8 @@ export function VoiceDock({ rideId, live, onRideClosed }: VoiceDockProps) {
   const [connection, setConnection] = useState<Connection | null>(null);
   const [reconnecting, setReconnecting] = useState(false);
   const [errorKey, setErrorKey] = useState<string | null>(null);
-  const [mic, setMic] = useState<MicState>({ mode: 'vad', muted: false });
+  // Open mic by default: a rider in gloves should not have to tap to be heard.
+  const [muted, setMuted] = useState(false);
 
   const wantVoice = useRef(false);
   const reconnectingRef = useRef(false);
@@ -198,8 +199,8 @@ export function VoiceDock({ rideId, live, onRideClosed }: VoiceDockProps) {
           key={connection.key}
           serverUrl={connection.url}
           token={connection.token}
-          mic={mic}
-          onMicChange={setMic}
+          muted={muted}
+          onMutedChange={setMuted}
           onDisconnect={stopVoice}
           onConnectionLost={() => void reconnect()}
         />

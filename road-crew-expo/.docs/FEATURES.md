@@ -126,10 +126,45 @@ POC 2 (iPhone+Cardo), 3 (Android+intercom), 4 (kilit ekranı), 5 (10 kişi),
 
 ---
 
+### F15 — Kulüpler (kalıcı grup) ✅
+
+Ride yaratılır, koşulur, kapanır — hiçbir şey devretmez. Kulüp diğer yarısı:
+her hafta aynı insanlar, arada organize olacakları bir akışla.
+
+- **Roller:** owner > moderator > member. Moderatör kendi rütbesine ve
+  üstüne dokunamaz; yoksa kendini owner yapabilen moderatör zaten owner'dır.
+- **Kanallar:** her kulüp `#duyurular` (yalnız moderatör yazar) ve `#genel`
+  (herkes yazar) ile açılır. Sonuncusu silinemez.
+- **Akış:** metin + fotoğraf, pin, kendi postunu düzenleme, moderatör silmesi.
+  Silinen post yerinde kalır (`deleted: true`), gövdesi gitmez — konuşmanın
+  akışında delik açmasın diye.
+- **Planlı sürüş:** ayrı bir liste değil, akışta `ride_id` taşıyan bir post.
+  Kart olarak render edilir, üstünden katılınır. **Kulüpte olmak davettir:**
+  üye özel kulüp sürüşüne kod yazmadan katılır.
+- **Fotoğraf:** uygulamadan doğrudan depoya değil, API'den geçer — postu
+  koruyan üyelik kontrolü ekini de korusun diye. Supabase Storage; anahtar
+  yoksa kulüp çalışır, uygulama butonu gizler.
+- **Canlı:** kulüp başına tek WebSocket, yalnız yazma yönünde.
+- **Push:** yalnız duyuru ve planlı sürüş. Her sohbet mesajına bildirim,
+  herkese kulübü sustururdu; o zaman duyurular da ulaşmazdı.
+
+Mobil: kulüp listesi, kur, katıl (kod + QR), akış + composer, üyeler +
+rol yönetimi, ayarlar + kanal yönetimi, sürüş planlama, `rideros://club/{code}`.
+
+Son owner kulüpten çıkamaz ve kendini düşüremez — önce başkasını owner yapar
+ya da kulübü siler.
+
+---
+
 ## 3. Bilerek sonraya
 
-Rider Pro paywall, Club, B2B, route planner, GPX import/export, offline maps,
-scheduled rides, duyurular, chat, event commission, Kubernetes, Go/LiveKit ayrımı.
+Rider Pro paywall, B2B, route planner, GPX import/export, offline maps,
+event commission, Kubernetes, Go/LiveKit ayrımı.
+
+Kulüp içinde bilerek yapılmadı: thread, emoji tepkileri, okundu bilgisi,
+yazıyor göstergesi, birden fazla sunucu/kanal ağacı. Bir motosiklet kulübünün
+ihtiyacı yazmak, duyurmak, sabitlemek ve sürüş planlamak — Discord'un geri
+kalanı akışı okunmaz hale getirir.
 
 ---
 

@@ -76,8 +76,9 @@ export async function unregisterPush(): Promise<void> {
 }
 
 export type PushPayload = {
-  type?: 'sos' | 'ride_started' | 'ride_ended';
+  type?: 'sos' | 'ride_started' | 'ride_ended' | 'club_post' | 'club_ride';
   ride_id?: string;
+  club_id?: string;
 };
 
 export function payloadOf(response: Notifications.NotificationResponse): PushPayload {

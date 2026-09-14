@@ -48,6 +48,19 @@ export type ApiErrorReason =
   | 'owner_cannot_leave'
   | 'code_exhausted'
   | 'sos_throttled'
+  | 'club_not_found'
+  | 'not_club_member'
+  | 'club_role_required'
+  | 'banned'
+  | 'club_full'
+  | 'last_owner'
+  | 'channel_not_found'
+  | 'post_not_found'
+  | 'last_channel'
+  | 'post_empty'
+  | 'attachment_too_large'
+  | 'attachment_type'
+  | 'media_unavailable'
   | 'database_unavailable'
   | 'redis_unavailable';
 
@@ -402,6 +415,338 @@ export function deletePushToken(token: string, pushToken: string): Promise<{ sta
     method: 'DELETE',
     body: { token: pushToken },
   });
+}
+
+// --- Clubs -------------------------------------------------------------
+
+export type ClubRole = 'owner' | 'moderator' | 'member';
+export type PostPolicy = 'everyone' | 'moderators';
+
+/** owner > moderator > member, mirroring the server's own ranking. */
+export const CLUB_RANK: Record<ClubRole, number> = { owner: 2, moderator: 1, member: 0 };
+
+export function atLeast(role: ClubRole | undefined, min: ClubRole): boolean {
+  return role != null && CLUB_RANK[role] >= CLUB_RANK[min];
+}
+
+export type ClubChannel = {
+  id: string;
+  name: string;
+  post_policy: PostPolicy;
+  position: number;
+};
+
+export type ClubSummary = {
+  id: string;
+  code: string;
+  name: string;
+  description: string;
+  avatar_url: string | null;
+  visibility: RideVisibility;
+  created_at: string;
+  role?: ClubRole;
+};
+
+export type ClubDetail = ClubSummary & {
+  role: ClubRole;
+  member_count: number;
+  channels: ClubChannel[];
+};
+
+export type ClubMember = {
+  user_id: string;
+  username: string;
+  display_name: string;
+  avatar_url: string | null;
+  role: ClubRole;
+  joined_at: string | null;
+};
+
+export type ClubPreview = {
+  id: string;
+  code: string;
+  name: string;
+  description: string;
+  visibility: RideVisibility;
+  member_count: number;
+};
+
+export type PostAuthor = {
+  user_id: string;
+  username: string;
+  display_name: string;
+  avatar_url: string | null;
+};
+
+export type PostAttachment = {
+  url: string;
+  width?: number;
+  height?: number;
+  mime?: string;
+};
+
+/** A scheduled ride, as the feed renders it. */
+export type PostRide = {
+  id: string;
+  title: string;
+  code: string;
+  status: RideStatus;
+  starts_at: string | null;
+};
+
+export type ClubPost = {
+  id: string;
+  channel_id: string;
+  author: PostAuthor | null;
+  body: string;
+  attachments: PostAttachment[] | null;
+  ride: PostRide | null;
+  pinned_at: string | null;
+  /** Removed posts keep their place in the thread, without their body. */
+  deleted: boolean;
+  created_at: string;
+  edited_at: string | null;
+};
+
+export function createClub(
+  token: string,
+  body: { name: string; description?: string; visibility?: RideVisibility },
+): Promise<ClubDetail> {
+  return request<ClubDetail>('/v1/clubs', token, { method: 'POST', body });
+}
+
+export function listClubs(token: string): Promise<{ clubs: ClubSummary[] }> {
+  return request<{ clubs: ClubSummary[] }>('/v1/clubs', token);
+}
+
+export function getClub(token: string, clubId: string): Promise<ClubDetail> {
+  return request<ClubDetail>(`/v1/clubs/${encodeURIComponent(clubId)}`, token);
+}
+
+export function updateClub(
+  token: string,
+  clubId: string,
+  body: {
+    name?: string;
+    description?: string;
+    visibility?: RideVisibility;
+    avatar_url?: string | null;
+  },
+): Promise<ClubDetail> {
+  return request<ClubDetail>(`/v1/clubs/${encodeURIComponent(clubId)}`, token, {
+    method: 'PATCH',
+    body,
+  });
+}
+
+export function deleteClub(token: string, clubId: string): Promise<{ status: string }> {
+  return request<{ status: string }>(`/v1/clubs/${encodeURIComponent(clubId)}`, token, {
+    method: 'DELETE',
+  });
+}
+
+export function getClubInvite(token: string, clubId: string): Promise<RideInvite> {
+  return request<RideInvite>(`/v1/clubs/${encodeURIComponent(clubId)}/invite`, token);
+}
+
+export function rotateClubInvite(token: string, clubId: string): Promise<RideInvite> {
+  return request<RideInvite>(`/v1/clubs/${encodeURIComponent(clubId)}/invite/rotate`, token, {
+    method: 'POST',
+  });
+}
+
+export function joinClub(
+  token: string,
+  clubId: string,
+  body: { code?: string; invite_token?: string } = {},
+): Promise<ClubDetail> {
+  return request<ClubDetail>(`/v1/clubs/${encodeURIComponent(clubId)}/join`, token, {
+    method: 'POST',
+    body,
+  });
+}
+
+export function leaveClub(token: string, clubId: string): Promise<{ status: string }> {
+  return request<{ status: string }>(`/v1/clubs/${encodeURIComponent(clubId)}/leave`, token, {
+    method: 'POST',
+  });
+}
+
+export function getClubPreview(code: string): Promise<ClubPreview> {
+  return request<ClubPreview>(`/v1/club/${encodeURIComponent(code)}`, null);
+}
+
+export function listClubMembers(token: string, clubId: string): Promise<{ members: ClubMember[] }> {
+  return request<{ members: ClubMember[] }>(
+    `/v1/clubs/${encodeURIComponent(clubId)}/members`,
+    token,
+  );
+}
+
+export function setClubRole(
+  token: string,
+  clubId: string,
+  userId: string,
+  role: ClubRole,
+): Promise<ClubDetail> {
+  return request<ClubDetail>(
+    `/v1/clubs/${encodeURIComponent(clubId)}/members/${encodeURIComponent(userId)}/role`,
+    token,
+    { method: 'POST', body: { role } },
+  );
+}
+
+export function banClubMember(token: string, clubId: string, userId: string): Promise<ClubDetail> {
+  return request<ClubDetail>(
+    `/v1/clubs/${encodeURIComponent(clubId)}/members/${encodeURIComponent(userId)}`,
+    token,
+    { method: 'DELETE' },
+  );
+}
+
+export function createChannel(
+  token: string,
+  clubId: string,
+  body: { name: string; post_policy?: PostPolicy },
+): Promise<ClubChannel> {
+  return request<ClubChannel>(`/v1/clubs/${encodeURIComponent(clubId)}/channels`, token, {
+    method: 'POST',
+    body,
+  });
+}
+
+export function updateChannel(
+  token: string,
+  channelId: string,
+  body: { name?: string; post_policy?: PostPolicy; position?: number },
+): Promise<ClubChannel> {
+  return request<ClubChannel>(`/v1/channels/${encodeURIComponent(channelId)}`, token, {
+    method: 'PATCH',
+    body,
+  });
+}
+
+export function deleteChannel(token: string, channelId: string): Promise<{ status: string }> {
+  return request<{ status: string }>(`/v1/channels/${encodeURIComponent(channelId)}`, token, {
+    method: 'DELETE',
+  });
+}
+
+/** `before` is the created_at of the oldest post on screen (keyset paging). */
+export function listPosts(
+  token: string,
+  channelId: string,
+  options: { before?: string; limit?: number } = {},
+): Promise<{ posts: ClubPost[] }> {
+  const query = new URLSearchParams();
+  if (options.before) {
+    query.set('before', options.before);
+  }
+  if (options.limit) {
+    query.set('limit', String(options.limit));
+  }
+  const suffix = query.toString() ? `?${query.toString()}` : '';
+  return request<{ posts: ClubPost[] }>(
+    `/v1/channels/${encodeURIComponent(channelId)}/posts${suffix}`,
+    token,
+  );
+}
+
+export function createPost(
+  token: string,
+  channelId: string,
+  body: { body?: string; attachments?: PostAttachment[] },
+): Promise<ClubPost> {
+  return request<ClubPost>(`/v1/channels/${encodeURIComponent(channelId)}/posts`, token, {
+    method: 'POST',
+    body,
+  });
+}
+
+export function editPost(token: string, postId: string, body: string): Promise<ClubPost> {
+  return request<ClubPost>(`/v1/posts/${encodeURIComponent(postId)}`, token, {
+    method: 'PATCH',
+    body: { body },
+  });
+}
+
+export function deletePost(token: string, postId: string): Promise<{ status: string }> {
+  return request<{ status: string }>(`/v1/posts/${encodeURIComponent(postId)}`, token, {
+    method: 'DELETE',
+  });
+}
+
+export function pinPost(token: string, postId: string, pinned: boolean): Promise<ClubPost> {
+  return request<ClubPost>(`/v1/posts/${encodeURIComponent(postId)}/pin`, token, {
+    method: 'POST',
+    body: { pinned },
+  });
+}
+
+export function listPinned(token: string, clubId: string): Promise<{ posts: ClubPost[] }> {
+  return request<{ posts: ClubPost[] }>(`/v1/clubs/${encodeURIComponent(clubId)}/pinned`, token);
+}
+
+export function scheduleClubRide(
+  token: string,
+  clubId: string,
+  body: {
+    channel_id: string;
+    title: string;
+    visibility?: RideVisibility;
+    starts_at?: string | null;
+    ends_at?: string | null;
+  },
+): Promise<ClubPost> {
+  return request<ClubPost>(`/v1/clubs/${encodeURIComponent(clubId)}/rides`, token, {
+    method: 'POST',
+    body,
+  });
+}
+
+export function listClubRides(
+  token: string,
+  clubId: string,
+  limit = 40,
+): Promise<{ rides: RideSummary[] }> {
+  return request<{ rides: RideSummary[] }>(
+    `/v1/clubs/${encodeURIComponent(clubId)}/rides?limit=${limit}`,
+    token,
+  );
+}
+
+/**
+ * Photos go through the API, not straight to storage, so the membership check
+ * that guards a post guards its attachments too.
+ */
+export async function uploadClubMedia(
+  token: string,
+  clubId: string,
+  file: { uri: string; mime: string; name: string },
+): Promise<PostAttachment> {
+  const form = new FormData();
+  // React Native's FormData takes this shape for a file; the web types do not
+  // describe it, hence the cast.
+  form.append('file', {
+    uri: file.uri,
+    type: file.mime,
+    name: file.name,
+  } as unknown as Blob);
+
+  const response = await fetch(`${apiBase()}/v1/clubs/${encodeURIComponent(clubId)}/media`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}` },
+    body: form,
+  });
+  if (!response.ok) {
+    throw await parseError(response);
+  }
+  return (await response.json()) as PostAttachment;
+}
+
+export function clubSocketURL(clubId: string, accessToken: string): string {
+  const base = apiBase().replace(/^http/i, 'ws');
+  return `${base}/v1/clubs/${encodeURIComponent(clubId)}/ws?access_token=${encodeURIComponent(accessToken)}`;
 }
 
 /** The ride socket URL, with the bearer token in the query: React Native's

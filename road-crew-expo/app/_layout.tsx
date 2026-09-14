@@ -56,9 +56,12 @@ export default function RootLayout() {
     if (!lastNotification || !profile) {
       return;
     }
-    const rideId = payloadOf(lastNotification).ride_id;
-    if (rideId) {
-      router.push(`/(app)/ride/${rideId}`);
+    const payload = payloadOf(lastNotification);
+    // A club ride notification carries both ids; the ride is the useful one.
+    if (payload.ride_id) {
+      router.push(`/(app)/ride/${payload.ride_id}`);
+    } else if (payload.club_id) {
+      router.push(`/(app)/clubs/${payload.club_id}`);
     }
   }, [lastNotification, profile]);
 
@@ -78,6 +81,7 @@ export default function RootLayout() {
         <Stack.Screen name="(auth)" />
         <Stack.Screen name="(app)" />
         <Stack.Screen name="join/[code]" />
+        <Stack.Screen name="club/[code]" />
       </Stack>
     </ThemeProvider>
   );

@@ -11,16 +11,27 @@ import { requireToken } from '@/lib/session';
 import { colors, radius, space, type } from '@/theme/tokens';
 
 type InviteCardProps = {
-  rideId: string;
-  /** Only the owner may invalidate the current code. */
-  canRotate: boolean;
+  /** Loads the current code. */
+  load: (token: string) => Promise<RideInvite>;
+  /** Invalidates it and returns the new one; omitted when the caller may not. */
+  rotate?: (token: string) => Promise<RideInvite>;
 };
+
+/** The ride flavour: the two callers differ only in which endpoint they hit. */
+export function RideInviteCard({ rideId, canRotate }: { rideId: string; canRotate: boolean }) {
+  return (
+    <InviteCard
+      load={(token) => getRideInvite(token, rideId)}
+      rotate={canRotate ? (token) => rotateRideInvite(token, rideId) : undefined}
+    />
+  );
+}
 
 /**
  * How riders actually join at the meeting point: someone holds up a phone and
  * the rest scan it. The code is there for whoever is already on the move.
  */
-export function InviteCard({ rideId, canRotate }: InviteCardProps) {
+export function InviteCard({ load, rotate }: InviteCardProps) {
   const { t } = useTranslation();
   const [invite, setInvite] = useState<RideInvite | null>(null);
   const [errorKey, setErrorKey] = useState<string | null>(null);
@@ -31,7 +42,7 @@ export function InviteCard({ rideId, canRotate }: InviteCardProps) {
     let cancelled = false;
     void (async () => {
       try {
-        const loaded = await getRideInvite(await requireToken(), rideId);
+        const loaded = await load(await requireToken());
         if (!cancelled) {
           setInvite(loaded);
         }
@@ -44,13 +55,16 @@ export function InviteCard({ rideId, canRotate }: InviteCardProps) {
     return () => {
       cancelled = true;
     };
-  }, [rideId]);
+  }, [load]);
 
   const onRotate = () => {
+    if (!rotate) {
+      return;
+    }
     setBusy(true);
     void (async () => {
       try {
-        setInvite(await rotateRideInvite(await requireToken(), rideId));
+        setInvite(await rotate(await requireToken()));
         setErrorKey(null);
       } catch (error) {
         setErrorKey(rideErrorKey(error));
@@ -99,7 +113,7 @@ export function InviteCard({ rideId, canRotate }: InviteCardProps) {
           }}
           disabled={!invite}
         />
-        {canRotate ? (
+        {rotate ? (
           <Button
             label={t('ride.invite.rotate')}
             variant="ghost"
@@ -108,7 +122,7 @@ export function InviteCard({ rideId, canRotate }: InviteCardProps) {
           />
         ) : null}
       </View>
-      {canRotate ? <Text style={styles.hint}>{t('ride.invite.rotateHint')}</Text> : null}
+      {rotate ? <Text style={styles.hint}>{t('ride.invite.rotateHint')}</Text> : null}
     </View>
   );
 }

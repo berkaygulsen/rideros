@@ -4,13 +4,21 @@ import { useTranslation } from 'react-i18next';
 import {
   LiveKitRoom,
   useConnectionState,
+  useIsMuted,
+  useIsSpeaking,
   useLocalParticipant,
-  useSpeakingParticipants,
+  useParticipants,
 } from '@livekit/react-native';
-import { ConnectionState, type AudioCaptureOptions, type RoomOptions } from 'livekit-client';
+import {
+  ConnectionState,
+  Track,
+  type AudioCaptureOptions,
+  type Participant,
+  type RoomOptions,
+} from 'livekit-client';
 
 import { Button } from '@/components/ui/Button';
-import { colors, hitTarget, radius, space, type } from '@/theme/tokens';
+import { colors, radius, space, type } from '@/theme/tokens';
 
 const AUDIO_CAPTURE: AudioCaptureOptions = {
   echoCancellation: true,
@@ -22,19 +30,12 @@ const AUDIO_CAPTURE: AudioCaptureOptions = {
 // Module scope: useLiveKitRoom rebuilds the Room whenever these options change.
 const ROOM_OPTIONS: RoomOptions = { audioCaptureDefaults: AUDIO_CAPTURE };
 
-export type MicMode = 'vad' | 'ptt';
-
-export type MicState = {
-  mode: MicMode;
-  muted: boolean;
-};
-
 type VoiceSessionProps = {
   serverUrl: string;
   token: string;
   /** Kept by the parent so mute survives a reconnect. */
-  mic: MicState;
-  onMicChange: (mic: MicState) => void;
+  muted: boolean;
+  onMutedChange: (muted: boolean) => void;
   /** Rider tapped Disconnect. */
   onDisconnect: () => void;
   /**
@@ -52,8 +53,8 @@ type VoiceSessionProps = {
 export function VoiceSession({
   serverUrl,
   token,
-  mic,
-  onMicChange,
+  muted,
+  onMutedChange,
   onDisconnect,
   onConnectionLost,
 }: VoiceSessionProps) {
@@ -94,8 +95,8 @@ export function VoiceSession({
       onError={handleError}
     >
       <VoiceControls
-        mic={mic}
-        onMicChange={onMicChange}
+        muted={muted}
+        onMutedChange={onMutedChange}
         onDisconnect={() => {
           leaving.current = true;
           onDisconnect();
@@ -105,34 +106,32 @@ export function VoiceSession({
   );
 }
 
+function displayName(participant: Participant): string {
+  return participant.name || participant.identity;
+}
+
 function VoiceControls({
-  mic,
-  onMicChange,
+  muted,
+  onMutedChange,
   onDisconnect,
 }: {
-  mic: MicState;
-  onMicChange: (mic: MicState) => void;
+  muted: boolean;
+  onMutedChange: (muted: boolean) => void;
   onDisconnect: () => void;
 }) {
   const { t } = useTranslation();
   const connectionState = useConnectionState();
-  const { localParticipant, isMicrophoneEnabled } = useLocalParticipant();
-  const speakers = useSpeakingParticipants();
-  const pttHeld = useRef(false);
+  const { localParticipant } = useLocalParticipant();
+  const participants = useParticipants();
 
-  const applyMic = (enabled: boolean) => {
-    if (connectionState === ConnectionState.Connected) {
-      void localParticipant.setMicrophoneEnabled(enabled, AUDIO_CAPTURE);
-    }
-  };
-
+  // One effect owns the publish call, so a reconnect restores the rider's last
+  // choice instead of silently dropping the mic.
   useEffect(() => {
     if (connectionState !== ConnectionState.Connected) {
       return;
     }
-    const enabled = mic.mode === 'vad' ? !mic.muted : pttHeld.current;
-    void localParticipant.setMicrophoneEnabled(enabled, AUDIO_CAPTURE);
-  }, [connectionState, localParticipant, mic.mode, mic.muted]);
+    void localParticipant.setMicrophoneEnabled(!muted, AUDIO_CAPTURE);
+  }, [connectionState, localParticipant, muted]);
 
   const statusLabel =
     connectionState === ConnectionState.Connected
@@ -144,9 +143,11 @@ function VoiceControls({
           ? t('voice.connecting')
           : t('voice.disconnected');
 
-  const speakerNames = speakers
-    .map((participant) => participant.name || participant.identity)
-    .filter(Boolean);
+  // Sorted by name: the roster must not reshuffle under a gloved thumb every
+  // time someone reconnects and lands at a different spot in join order.
+  const roster = [...participants].sort((a, b) =>
+    displayName(a).localeCompare(displayName(b)),
+  );
 
   return (
     <View style={styles.session}>
@@ -155,87 +156,56 @@ function VoiceControls({
           style={[styles.dot, connectionState === ConnectionState.Connected && styles.dotLive]}
         />
         <Text style={styles.status}>{statusLabel}</Text>
+        <Text style={styles.count}>{t('voice.inChannel', { n: roster.length })}</Text>
       </View>
 
-      <View style={styles.speakers}>
-        <Text style={styles.speakersLabel}>{t('voice.speaking')}</Text>
-        <Text style={styles.speakersValue}>
-          {speakerNames.length > 0 ? speakerNames.join(', ') : t('voice.nobodySpeaking')}
+      <View style={styles.roster}>
+        {roster.length > 0 ? (
+          roster.map((participant) => (
+            <RiderRow key={participant.sid} participant={participant} />
+          ))
+        ) : (
+          <Text style={styles.empty}>{t('voice.channelEmpty')}</Text>
+        )}
+      </View>
+
+      <Pressable
+        accessibilityRole="switch"
+        accessibilityState={{ checked: !muted }}
+        accessibilityLabel={muted ? t('voice.unmute') : t('voice.mute')}
+        onPress={() => onMutedChange(!muted)}
+        style={[styles.mic, !muted && styles.micOn]}
+      >
+        <Text style={[styles.micLabel, !muted && styles.micLabelOn]}>
+          {muted ? t('voice.unmute') : t('voice.mute')}
         </Text>
-      </View>
-
-      <View style={styles.field}>
-        <Text style={styles.label}>{t('voice.micMode')}</Text>
-        <View style={styles.choices}>
-          <Choice
-            label={t('voice.vad')}
-            selected={mic.mode === 'vad'}
-            onPress={() => {
-              pttHeld.current = false;
-              onMicChange({ ...mic, mode: 'vad' });
-            }}
-          />
-          <Choice
-            label={t('voice.ptt')}
-            selected={mic.mode === 'ptt'}
-            onPress={() => {
-              pttHeld.current = false;
-              onMicChange({ mode: 'ptt', muted: false });
-            }}
-          />
-        </View>
-      </View>
-
-      {mic.mode === 'vad' ? (
-        <Button
-          label={isMicrophoneEnabled ? t('voice.mute') : t('voice.unmute')}
-          variant={isMicrophoneEnabled ? 'secondary' : 'primary'}
-          onPress={() => onMicChange({ ...mic, muted: !mic.muted })}
-        />
-      ) : (
-        <Pressable
-          accessibilityRole="button"
-          onPressIn={() => {
-            pttHeld.current = true;
-            applyMic(true);
-          }}
-          onPressOut={() => {
-            pttHeld.current = false;
-            applyMic(false);
-          }}
-          style={({ pressed }) => [styles.ptt, pressed && styles.pttHeld]}
-        >
-          {({ pressed }) => (
-            <Text style={styles.pttLabel}>
-              {pressed ? t('voice.pttRelease') : t('voice.pttHold')}
-            </Text>
-          )}
-        </Pressable>
-      )}
+      </Pressable>
 
       <Button label={t('voice.disconnect')} variant="ghost" onPress={onDisconnect} />
     </View>
   );
 }
 
-function Choice({
-  label,
-  selected,
-  onPress,
-}: {
-  label: string;
-  selected: boolean;
-  onPress: () => void;
-}) {
+/** One rider in the channel: speaking ring, name, muted tag. */
+function RiderRow({ participant }: { participant: Participant }) {
+  const { t } = useTranslation();
+  const speaking = useIsSpeaking(participant);
+  const muted = useIsMuted({ participant, source: Track.Source.Microphone });
+  const name = displayName(participant);
+  // toLocaleUpperCase, not toUpperCase: Turkish 'i' has to become 'İ'.
+  const initial = name.slice(0, 1).toLocaleUpperCase() || '?';
+
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ selected }}
-      onPress={onPress}
-      style={[styles.choice, selected && styles.choiceSelected]}
-    >
-      <Text style={[styles.choiceLabel, selected && styles.choiceLabelSelected]}>{label}</Text>
-    </Pressable>
+    <View style={styles.row}>
+      <View style={[styles.avatar, speaking && styles.avatarSpeaking]}>
+        <Text style={styles.initial}>{initial}</Text>
+      </View>
+      <Text style={[styles.rowName, speaking && styles.rowNameSpeaking]} numberOfLines={1}>
+        {name}
+        {participant.isLocal ? ` · ${t('voice.you')}` : ''}
+      </Text>
+      {muted ? <Text style={styles.rowMuted}>{t('voice.mutedTag')}</Text> : null}
+    </View>
   );
 }
 
@@ -262,72 +232,81 @@ const styles = StyleSheet.create({
     fontSize: type.body,
     fontWeight: '700',
   },
-  speakers: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: space.md,
-    gap: space.xs,
-  },
-  speakersLabel: {
+  count: {
+    marginLeft: 'auto',
     color: colors.muted,
     fontSize: type.caption,
     fontWeight: '600',
   },
-  speakersValue: {
-    color: colors.text,
-    fontSize: type.body,
-    fontWeight: '700',
-  },
-  field: {
-    gap: space.sm,
-  },
-  label: {
-    color: colors.text,
-    fontSize: type.body,
-    fontWeight: '600',
-  },
-  choices: {
-    flexDirection: 'row',
-    gap: space.sm,
-  },
-  choice: {
-    flex: 1,
-    minHeight: hitTarget,
+  roster: {
+    backgroundColor: colors.surface,
     borderRadius: radius.md,
     borderWidth: 1,
     borderColor: colors.border,
-    backgroundColor: colors.surface,
+    padding: space.sm,
+    gap: space.xs,
+  },
+  empty: {
+    color: colors.muted,
+    fontSize: type.caption,
+    padding: space.sm,
+  },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
+    paddingVertical: space.xs,
+    paddingHorizontal: space.xs,
+  },
+  avatar: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    borderWidth: 2,
+    borderColor: 'transparent',
+    backgroundColor: colors.surfaceRaised,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: space.md,
   },
-  choiceSelected: {
-    borderColor: colors.accent,
-    backgroundColor: colors.surfaceRaised,
+  avatarSpeaking: {
+    borderColor: colors.success,
   },
-  choiceLabel: {
+  initial: {
+    color: colors.text,
+    fontSize: type.caption,
+    fontWeight: '800',
+  },
+  rowName: {
+    flex: 1,
     color: colors.muted,
     fontSize: type.body,
+    fontWeight: '600',
+  },
+  rowNameSpeaking: {
+    color: colors.text,
+    fontWeight: '800',
+  },
+  rowMuted: {
+    color: colors.danger,
+    fontSize: type.caption,
     fontWeight: '700',
   },
-  choiceLabelSelected: {
-    color: colors.text,
-  },
-  ptt: {
+  mic: {
     minHeight: 88,
     borderRadius: radius.lg,
     backgroundColor: colors.accent,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  pttHeld: {
-    backgroundColor: colors.accentPressed,
+  micOn: {
+    backgroundColor: colors.success,
   },
-  pttLabel: {
+  micLabel: {
     color: colors.text,
     fontSize: type.title,
     fontWeight: '800',
+  },
+  micLabelOn: {
+    color: colors.bg,
   },
 });

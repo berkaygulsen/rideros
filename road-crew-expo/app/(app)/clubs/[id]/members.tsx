@@ -1,0 +1,235 @@
+import { useCallback, useState } from 'react';
+import { Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useTranslation } from 'react-i18next';
+
+import { InviteCard } from '@/components/ride/InviteCard';
+import { Button } from '@/components/ui/Button';
+import { Screen } from '@/components/ui/Screen';
+import {
+  atLeast,
+  banClubMember,
+  getClub,
+  getClubInvite,
+  leaveClub,
+  listClubMembers,
+  rotateClubInvite,
+  setClubRole,
+  type ClubDetail,
+  type ClubMember,
+  type ClubRole,
+} from '@/lib/api';
+import { rideErrorKey } from '@/lib/ride-errors';
+import { requireToken } from '@/lib/session';
+import { useAuthStore } from '@/store/auth';
+import { colors, radius, space, type } from '@/theme/tokens';
+
+export default function ClubMembersScreen() {
+  const { t } = useTranslation();
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const selfId = useAuthStore((state) => state.user?.id ?? '');
+
+  const [club, setClub] = useState<ClubDetail | null>(null);
+  const [members, setMembers] = useState<ClubMember[]>([]);
+  const [errorKey, setErrorKey] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    try {
+      const token = await requireToken();
+      const [detail, list] = await Promise.all([getClub(token, id), listClubMembers(token, id)]);
+      setClub(detail);
+      setMembers(list.members);
+      setErrorKey(null);
+    } catch (error) {
+      setErrorKey(rideErrorKey(error));
+    }
+  }, [id]);
+
+  useFocusEffect(
+    useCallback(() => {
+      void load();
+    }, [load]),
+  );
+
+  const isOwner = club?.role === 'owner';
+  const canModerate = atLeast(club?.role, 'moderator');
+
+  const run = (userId: string, action: () => Promise<unknown>) => {
+    setBusyId(userId);
+    setErrorKey(null);
+    void (async () => {
+      try {
+        await action();
+        await load();
+      } catch (error) {
+        setErrorKey(rideErrorKey(error));
+      } finally {
+        setBusyId(null);
+      }
+    })();
+  };
+
+  const manage = (member: ClubMember) => {
+    const buttons: { text: string; style?: 'destructive' | 'cancel'; onPress?: () => void }[] = [];
+    if (isOwner) {
+      const promotions: ClubRole[] = ['owner', 'moderator', 'member'];
+      for (const role of promotions) {
+        if (role !== member.role) {
+          buttons.push({
+            text: t('club.member.makeRole', { role: t(`club.role.${role}`) }),
+            onPress: () =>
+              run(member.user_id, async () =>
+                setClubRole(await requireToken(), id, member.user_id, role),
+              ),
+          });
+        }
+      }
+    }
+    if (canModerate && member.user_id !== selfId) {
+      buttons.push({
+        text: t('club.member.ban'),
+        style: 'destructive',
+        onPress: () =>
+          run(member.user_id, async () => banClubMember(await requireToken(), id, member.user_id)),
+      });
+    }
+    if (buttons.length === 0) {
+      return;
+    }
+    buttons.push({ text: t('common.cancel'), style: 'cancel' });
+    Alert.alert(member.display_name || member.username, t(`club.role.${member.role}`), buttons);
+  };
+
+  const onLeave = () => {
+    Alert.alert(t('club.member.leave'), t('club.member.leaveBody'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      {
+        text: t('club.member.leave'),
+        style: 'destructive',
+        onPress: () =>
+          void (async () => {
+            try {
+              await leaveClub(await requireToken(), id);
+              router.replace('/(app)/clubs');
+            } catch (error) {
+              setErrorKey(rideErrorKey(error));
+            }
+          })(),
+      },
+    ]);
+  };
+
+  const loadInvite = useCallback((token: string) => getClubInvite(token, id), [id]);
+  const rotate = useCallback((token: string) => rotateClubInvite(token, id), [id]);
+
+  return (
+    <Screen>
+      <Button label={t('common.back')} variant="ghost" onPress={() => router.back()} />
+      <Text style={styles.title}>{t('club.members', { n: members.length })}</Text>
+
+      {errorKey ? <Text style={styles.error}>{t(errorKey)}</Text> : null}
+
+      <FlatList
+        data={members}
+        keyExtractor={(item) => item.user_id}
+        contentContainerStyle={styles.list}
+        ListHeaderComponent={
+          <View style={styles.invite}>
+            <InviteCard load={loadInvite} rotate={canModerate ? rotate : undefined} />
+          </View>
+        }
+        renderItem={({ item }) => (
+          <Pressable
+            accessibilityRole="button"
+            disabled={busyId === item.user_id}
+            onPress={() => manage(item)}
+            style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
+          >
+            <View style={styles.avatar}>
+              <Text style={styles.avatarLabel}>
+                {(item.display_name || item.username).slice(0, 2).toUpperCase()}
+              </Text>
+            </View>
+            <View style={styles.rowText}>
+              <Text style={styles.name} numberOfLines={1}>
+                {item.display_name || item.username}
+                {item.user_id === selfId ? ` · ${t('ride.members.you')}` : ''}
+              </Text>
+              <Text style={styles.meta}>{t(`club.role.${item.role}`)}</Text>
+            </View>
+          </Pressable>
+        )}
+        ListFooterComponent={
+          <View style={styles.footer}>
+            <Button label={t('club.member.leave')} variant="ghost" onPress={onLeave} />
+          </View>
+        }
+      />
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  title: {
+    color: colors.text,
+    fontSize: type.title,
+    fontWeight: '800',
+    marginTop: space.sm,
+    marginBottom: space.md,
+  },
+  list: {
+    gap: space.sm,
+    paddingBottom: space.lg,
+  },
+  invite: {
+    marginBottom: space.md,
+  },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+    backgroundColor: colors.surface,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: space.md,
+  },
+  rowPressed: {
+    backgroundColor: colors.surfaceRaised,
+  },
+  avatar: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: colors.surfaceRaised,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarLabel: {
+    color: colors.text,
+    fontSize: type.caption,
+    fontWeight: '800',
+  },
+  rowText: {
+    flex: 1,
+    gap: 2,
+  },
+  name: {
+    color: colors.text,
+    fontSize: type.body,
+    fontWeight: '700',
+  },
+  meta: {
+    color: colors.muted,
+    fontSize: type.caption,
+  },
+  footer: {
+    paddingTop: space.lg,
+  },
+  error: {
+    color: colors.danger,
+    fontSize: type.caption,
+    marginBottom: space.sm,
+  },
+});

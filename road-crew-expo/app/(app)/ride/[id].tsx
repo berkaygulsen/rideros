@@ -4,7 +4,7 @@ import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { InviteCard } from '@/components/ride/InviteCard';
+import { RideInviteCard } from '@/components/ride/InviteCard';
 import { MemberSheet } from '@/components/ride/MemberSheet';
 import { ReadinessCard } from '@/components/ride/ReadinessCard';
 import { RideMap, type FollowMode } from '@/components/ride/RideMap';
@@ -197,7 +197,7 @@ export default function RideScreen() {
         <View style={styles.form}>
           <ReadinessCard />
 
-          <InviteCard rideId={ride.id} canRotate={isOwner} />
+          <RideInviteCard rideId={ride.id} canRotate={isOwner} />
 
           <Button
             label={t('ride.members.title', {

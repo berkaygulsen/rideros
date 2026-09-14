@@ -42,6 +42,13 @@ export default function AppLayout() {
       <Stack.Screen name="ride/[id]" options={{ gestureEnabled: false }} />
       <Stack.Screen name="history/index" />
       <Stack.Screen name="history/[id]" />
+      <Stack.Screen name="clubs/index" />
+      <Stack.Screen name="clubs/create" />
+      <Stack.Screen name="clubs/join" />
+      <Stack.Screen name="clubs/[id]/index" />
+      <Stack.Screen name="clubs/[id]/members" />
+      <Stack.Screen name="clubs/[id]/settings" />
+      <Stack.Screen name="clubs/[id]/schedule" />
     </Stack>
   );
 }

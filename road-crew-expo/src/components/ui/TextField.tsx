@@ -18,6 +18,8 @@ type TextFieldProps = {
   autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters';
   autoComplete?: 'email' | 'password' | 'off';
   textContentType?: 'emailAddress' | 'password' | 'newPassword';
+  /** False shows the value without letting it be changed. */
+  editable?: boolean;
 };
 
 export function TextField({
@@ -30,6 +32,7 @@ export function TextField({
   autoCapitalize = 'none',
   autoComplete,
   textContentType,
+  editable = true,
 }: TextFieldProps) {
   return (
     <View style={styles.wrap}>
@@ -45,7 +48,8 @@ export function TextField({
         autoCorrect={false}
         autoComplete={autoComplete}
         textContentType={textContentType}
-        style={styles.input}
+        editable={editable}
+        style={[styles.input, !editable && styles.readOnly]}
       />
     </View>
   );
@@ -69,5 +73,9 @@ const styles = StyleSheet.create({
     color: colors.text,
     fontSize: type.body,
     paddingHorizontal: space.md,
+  },
+  readOnly: {
+    color: colors.muted,
+    borderColor: colors.disabled,
   },
 });

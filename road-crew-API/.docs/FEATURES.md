@@ -16,7 +16,7 @@ Durum kodları: ✅ bitti · 🟡 kısmen · ❌ yok
 | Backend Faz 4–7 (location, SOS, history, sertleştirme) | ✅ |
 | Frontend Faz 0–2 (iskele, auth, voice POC) | ✅ |
 | Frontend Faz 3–7 (ride UI, map, SOS, history, push) | ✅ |
-| Frontend Faz 8 (saha cilası) | ❌ |
+| Frontend Faz 8 (saha cilası) | 🟡 |
 | Deploy (VPS, nginx TLS, LiveKit, Redis, systemd) | ✅ |
 | Web (landing, privacy, terms, invite) | ✅ |
 | Saha testi (POC 2–7) | ❌ |
@@ -108,9 +108,17 @@ silmede token silme, bildirime dokununca ilgili ride'a gitme.
 invite rotate, kick member, transfer owner.
 ❌ Prometheus metrikleri — tek VPS'te scrape edecek bir şey yok, slog yeterli.
 
-### F13 — Saha cilası (mobil Faz 8) ❌
-Eldiven hit target denetimi, güneş/gece teması, düşük bağlantı UI'ı, ilk ride'da
-Android batarya / iOS background checklist ekranı, Sentry, PRD metrik event'leri.
+### F13 — Saha cilası (mobil Faz 8) 🟡
+✅ İlk sürüş öncesi hazırlık kartı (Android batarya optimizasyonu, "her zaman" konum,
+bildirim izni / iOS Always + Background App Refresh) — bunlar koddan verilemez,
+sürüş başlamadan söylenmesi gerekir. Tüm dokunma alanları 56 pt tabanlı, tema gece sürüşü
+için yüksek kontrast.
+
+❌ Sentry ve analytics: ikisi de benim açamayacağım hesap ve DSN istiyor. DSN elde olunca
+`npx expo install @sentry/react-native` + tek config bloğu.
+
+❌ Güneş altı okunabilirliği ve düşük bağlantı UI'ı: bunlar gerçek bir sürüşten sonra
+ayarlanır, önceden tahmin edilerek değil.
 
 ### F14 — POC doğrulaması ❌
 POC 2 (iPhone+Cardo), 3 (Android+intercom), 4 (kilit ekranı), 5 (10 kişi),
@@ -131,7 +139,8 @@ scheduled rides, duyurular, chat, event commission, Kubernetes, Go/LiveKit ayrı
    kilit ekranı, 10 ve 20 kişi, iki saatlik gerçek sürüş.
 2. **F13 — saha cilası.** Sentry, analytics event'leri, ilk sürüşte batarya/arka plan
    checklist ekranı, güneş altında okunabilirlik.
-3. **F10 kalanı** — siteye `.well-known` dosyaları, universal link.
+3. **F10 kalanı** — Android app link doğrulaması: `ANDROID_CERT_SHA256=… ./deploy/web-deploy.sh`.
+   Apple tarafı (`apple-app-site-association`) sitede hazır, bir sonraki web deploy'da yayına girer.
 4. **F3 kalanı** — Apple/Google sign-in, avatar yükleme.
 5. Android için `GOOGLE_MAPS_API_KEY` (iOS Apple Maps kullanıyor, anahtar istemiyor).
 

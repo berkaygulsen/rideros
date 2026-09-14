@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Destek ve Sorun Giderme — Rider OS</title>
+<meta name="description" content="Rider OS destek sayfası: beta'ya katılma, intercom'dan ses gelmemesi, kilit ekranında sesin kesilmesi, haritada görünmeme ve hesap silme gibi sorunların çözümleri." />
+<meta name="theme-color" content="#0a0c0f" />
+<link rel="canonical" href="https://__DOMAIN__/destek" />
+<link rel="alternate" hreflang="tr" href="https://__DOMAIN__/destek" />
+<link rel="alternate" hreflang="en" href="https://__DOMAIN__/en/support" />
+<meta property="og:type" content="article" />
+<meta property="og:title" content="Destek ve Sorun Giderme — Rider OS" />
+<meta property="og:url" content="https://__DOMAIN__/destek" />
+<meta property="og:image" content="https://__DOMAIN__/og.png" />
+<link rel="icon" href="/mark.svg" />
+<link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+<!--INCLUDE:header-->
+
+<main id="main" class="wrap">
+<section class="doc">
+  <h1>Destek</h1>
+  <p>Bir sorun mu var, bir şey mi çalışmıyor? Yaz, gerçekten okuyoruz:
+  <a href="mailto:support@__DOMAIN__">support@__DOMAIN__</a></p>
+
+  <div class="summary-box">
+    <p><strong>Hızlı çözüm için şunları ekle:</strong> telefon modeli ve işletim sistemi
+    sürümü, intercom markası ve modeli, sürüş kodu, olayın kabaca saati ve ne olmasını
+    beklediğin. Ekran görüntüsü varsa çok iyi olur.</p>
+  </div>
+
+  <h2 id="beta">Beta'ya katılmak</h2>
+  <p>Kapalı beta yürütüyoruz: düzenli grup sürüşü yapan motorcularla test ediyoruz.
+  Uygulamanın asıl sınavı tek kişilik değil, on kişilik bir sürüş — bu yüzden
+  <strong>grubunla birlikte başvurmanı tercih ediyoruz.</strong></p>
+  <p>Katılmak için <a href="mailto:support@__DOMAIN__?subject=Beta%20ba%C5%9Fvurusu">
+  support@__DOMAIN__</a> adresine şunları yaz:</p>
+  <ul>
+    <li>Apple hesabınla ilişkili e-posta adresin (TestFlight daveti oraya gider)</li>
+    <li>Grupta kaç kişisiniz ve hangi şehirde sürüyorsunuz</li>
+    <li>Kullandığınız intercom markaları</li>
+    <li>iOS mu Android mi — dağıtım iOS TestFlight ile başladı, Android beta için sıraya alıyoruz</li>
+  </ul>
+
+  <h2>Sorun giderme</h2>
+
+  <h3>İntercom'dan ses gelmiyor</h3>
+  <p>Telefonunun Bluetooth ses çıkışının intercom'a yönlendiğinden emin ol. Sürüşe
+  girmeden önce bir müzik çalıp sesin intercom'dan geldiğini doğrula — gelmiyorsa sorun
+  Rider OS'ta değil, eşleştirmededir. Bazı intercom'lar yalnızca telefon görüşmesi
+  profilini (HFP) destekler; bu durumda ses kalitesi düşer ama iletişim çalışır.
+  İntercom'un kendi grup/mesh modunu kapatmak da işe yarar: aynı anda iki sistem
+  çalıştırmak mikrofonu paylaşamaz.</p>
+
+  <h3>Ekran kilitlenince ses kesiliyor</h3>
+  <p><strong>Android:</strong> pil optimizasyonu uygulamayı durdurabilir.
+  Ayarlar → Uygulamalar → Rider OS → Pil → <em>Kısıtlama yok</em> seçeneğini işaretle.
+  Sürüş sırasında bildirim çubuğunda kask simgeli kalıcı bildirimi görüyorsan ses arka
+  planda çalışıyor demektir; bildirim kaybolduysa sistem uygulamayı durdurmuştur.</p>
+  <p><strong>iOS:</strong> Ayarlar → Genel → Arka Planda Yenileme açık olmalı, ayrıca
+  Düşük Güç Modu uzun sürüşlerde arka plan işlerini kısabilir.</p>
+
+  <h3>Haritada görünmüyorum</h3>
+  <p>Konum izni <em>Her zaman</em> olarak verilmiş olmalı; yalnızca "Uygulamayı
+  kullanırken" seçiliyse telefon cebe girdiğinde konum akmayı durdurur. iOS'ta ayrıca
+  <em>Tam Konum</em> açık olmalı, kapalıysa konum yaklaşık gelir. Konumu hiç paylaşmak
+  istemiyorsan sorun değil: ses kanalı konum izni olmadan da çalışır.</p>
+
+  <h3>Bildirim gelmiyor</h3>
+  <p>İşletim sistemi ayarlarından Rider OS bildirimlerinin açık olduğunu doğrula.
+  Bildirim anahtarı, profilin hazır olduğu ilk açılışta kaydedilir; hesabından çıkıp
+  tekrar girmek genellikle düzeltir. Odak/Rahatsız Etmeyin modları bildirimleri
+  sessize alabilir.</p>
+
+  <h3>Sürüşe katılamıyorum</h3>
+  <p>Kodun altı karakter olduğundan ve sürüşün hâlâ açık olduğundan emin ol. Sürüş
+  sahibi kodu yenilediyse eski kod çalışmaz. Sürüş kapasitesi dolmuşsa ya da sürüş
+  bittiyse katılım kabul edilmez — sahibinden yeni kodu iste.</p>
+
+  <h3>Kaydolurken doğrulama e-postası gelmedi</h3>
+  <p>Önce spam/gereksiz klasörüne bak. Gelmediyse, genellikle o adresle daha önce hesap
+  açılmıştır: güvenlik gereği sistem bu durumda yeni bir doğrulama e-postası göndermez.
+  Giriş yapmayı dene, şifreni hatırlamıyorsan sıfırlama talebinde bulun. Hâlâ
+  çözülmediyse bize yaz.</p>
+
+  <h3>Sürüş sırasında ses koptu, geri gelmedi</h3>
+  <p>Kapsama dışına çıkıldığında uygulama kendiliğinden yeniden bağlanmaya çalışır.
+  Uzun süre dönmediyse, durduğunda sürüşten çıkıp aynı kodla tekrar katılmak kanalı
+  yeniden kurar.</p>
+
+  <h2>Hesabımı nasıl silerim?</h2>
+  <p>Uygulamada <strong>Hesap → Hesabı sil</strong>. Profilin, oluşturduğun sürüşler,
+  üyeliklerin, sürüş özetlerin ve bildirim anahtarların kalıcı olarak silinir. İşlem
+  geri alınamaz ve bizden talep etmene gerek yoktur. Ayrıntı için
+  <a href="/gizlilik#saklama">Gizlilik Politikası</a>.</p>
+
+  <h2>Güvenlik açığı bildirmek</h2>
+  <p>Bir güvenlik açığı bulduysan lütfen herkese açık bir yerde paylaşmadan önce
+  <a href="mailto:security@__DOMAIN__">security@__DOMAIN__</a> adresine yaz. Makul bir
+  süre içinde dönüş yapar ve düzeltiriz.</p>
+
+  <h2>Yasal</h2>
+  <p><a href="/gizlilik">Gizlilik Politikası</a> ·
+  <a href="/kvkk">KVKK Aydınlatma Metni</a> ·
+  <a href="/kullanim-sartlari">Kullanım Şartları</a></p>
+</section>
+</main>
+
+<!--INCLUDE:footer-->
+</body>
+</html>

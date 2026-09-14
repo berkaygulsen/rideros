@@ -3,71 +3,284 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Rider OS — Grup sürüşü için tek ses kanalı</title>
-<meta name="description" content="Rider OS, farklı intercom markaları kullanan motorcuları tek bir grup ses kanalında buluşturur." />
-<meta property="og:title" content="Rider OS" />
-<meta property="og:description" content="Farklı intercom markaları kullanan motorcular için tek grup ses kanalı." />
-<meta property="og:image" content="https://__DOMAIN__/mark.svg" />
+<title>Rider OS — Motosiklet Grup Sürüşü Uygulaması</title>
+<meta name="description" content="Cardo, Sena ya da başka bir intercom — fark etmez. Rider OS grubun tamamını tek ses kanalında buluşturur; canlı harita, SOS ve sürüş geçmişi de aynı uygulamada." />
+<meta name="theme-color" content="#0a0c0f" />
+<link rel="canonical" href="https://__DOMAIN__/" />
+<link rel="alternate" hreflang="tr" href="https://__DOMAIN__/" />
+<link rel="alternate" hreflang="en" href="https://__DOMAIN__/en/" />
+<link rel="alternate" hreflang="x-default" href="https://__DOMAIN__/" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="Rider OS" />
+<meta property="og:locale" content="tr_TR" />
+<meta property="og:locale:alternate" content="en_US" />
+<meta property="og:url" content="https://__DOMAIN__/" />
+<meta property="og:title" content="Rider OS — Motosiklet Grup Sürüşü Uygulaması" />
+<meta property="og:description" content="Farklı intercom markaları kullanan motorcular tek ses kanalında. Canlı harita, SOS ve sürüş geçmişi tek uygulamada." />
+<meta property="og:image" content="https://__DOMAIN__/og.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="Rider OS — Motosiklet Grup Sürüşü Uygulaması" />
+<meta name="twitter:description" content="Farklı intercom markaları kullanan motorcular tek ses kanalında." />
+<meta name="twitter:image" content="https://__DOMAIN__/og.png" />
 <link rel="icon" href="/mark.svg" />
+<link rel="apple-touch-icon" href="/icon-180.png" />
 <link rel="stylesheet" href="/style.css" />
-<script src="/lang.js"></script>
 </head>
 <body>
-<!--HEADER-->
+<!--INCLUDE:header-->
 
-<main class="wrap">
-  <section class="hero">
-    <img src="/mark.svg" alt="" />
-    <div data-lang="tr">
-      <h1>Grup sürüşünde herkes aynı ses kanalında.</h1>
-      <p class="lede">
-        Cardo, Sena ya da başka bir intercom — markası fark etmeksizin bütün grup
-        tek kanalda konuşur. Telefon cebinde, ekran kilitli, ses intercom'undan
-        gelmeye devam eder.
-      </p>
+<main id="main">
+  <section class="hero wrap">
+    <div class="hero-grid">
+      <div>
+        <span class="eyebrow"><span class="dot"></span> Kapalı beta · iOS TestFlight</span>
+        <h1>Grup sürüşünde <span class="hl">herkes aynı kanalda</span>.</h1>
+        <p class="lede">
+          Cardo, Sena, Schuberth, Interphone — ya da hiç intercom'u olmayan bir arkadaşın.
+          Rider OS grubun tamamını tek ses kanalında buluşturur. Üstüne canlı harita,
+          tek tuşla SOS ve sürüş bitince gerçek bir özet.
+        </p>
+        <div class="actions">
+          <a class="cta" href="/destek#beta">Beta'ya katıl</a>
+          <a class="cta secondary" href="#nasil-calisir">Nasıl çalışır?</a>
+        </div>
+        <p class="note">Beta boyunca ücretsiz. Reklam yok, izleme yok, ses kaydı yok.</p>
+      </div>
+      <!--INCLUDE:scene-->
     </div>
-    <div data-lang="en">
-      <h1>One voice channel for the whole group.</h1>
-      <p class="lede">
-        Cardo, Sena or anything else — the brand stops mattering. Everyone talks on
-        the same channel, with the phone in your pocket, the screen locked and the
-        audio still coming through your intercom.
-      </p>
-    </div>
-    <a class="cta" href="/support.html" data-lang="tr">Beta'ya katıl</a>
-    <a class="cta" href="/support.html" data-lang="en">Join the beta</a>
-    <p class="note" data-lang="tr">Şu anda kapalı beta. iOS için TestFlight üzerinden test ediliyor.</p>
-    <p class="note" data-lang="en">Currently in closed beta, testing on iOS through TestFlight.</p>
   </section>
 
-  <section class="grid">
-    <div class="card">
-      <h3 data-lang="tr">Marka bağımsız grup sesi</h3>
-      <h3 data-lang="en">Intercom-agnostic group voice</h3>
-      <p data-lang="tr">Ses telefon üzerinden akar; intercom yalnızca kulaklık ve mikrofon olur. Farklı markalar aynı sürüşte buluşur.</p>
-      <p data-lang="en">Audio runs over the phone and the intercom becomes just a headset and mic, so different brands ride together.</p>
-    </div>
-    <div class="card">
-      <h3 data-lang="tr">Arka planda çalışır</h3>
-      <h3 data-lang="en">Keeps running in the background</h3>
-      <p data-lang="tr">Ekran kilitliyken ve uygulama arka plandayken ses kesilmez.</p>
-      <p data-lang="en">The audio keeps going with the screen locked and the app in the background.</p>
-    </div>
-    <div class="card">
-      <h3 data-lang="tr">Sürüş yönetimi</h3>
-      <h3 data-lang="en">Ride management</h3>
-      <p data-lang="tr">Sürüş oluştur, kod ya da bağlantıyla davet et, katılanları gör.</p>
-      <p data-lang="en">Create a ride, invite with a code or a link, see who joined.</p>
-    </div>
-    <div class="card">
-      <h3 data-lang="tr">Yolda olanlar</h3>
-      <h3 data-lang="en">On the roadmap</h3>
-      <p data-lang="tr">Canlı harita, SOS ve sürüş geçmişi geliştiriliyor.</p>
-      <p data-lang="en">Live rider map, SOS and ride history are in development.</p>
+  <div class="wrap">
+    <dl class="strip">
+      <div><dt>3–20</dt><dd>kişilik gruplar için tasarlandı</dd></div>
+      <div><dt>Tek kanal</dt><dd>marka, model ve nesil fark etmez</dd></div>
+      <div><dt>Kilitli ekran</dt><dd>telefon cepte, ses akmaya devam eder</dd></div>
+      <div><dt>Sıfır kayıt</dt><dd>konuşmalar hiçbir yerde saklanmaz</dd></div>
+    </dl>
+  </div>
+
+  <section class="block">
+    <div class="wrap">
+      <p class="kicker">Problem</p>
+      <h2>Bir grup sürüşü bugün beş ayrı uygulamayla yönetiliyor.</h2>
+      <p class="section-lede">
+        Buluşma WhatsApp'ta, konuşma intercom'da, konum ayrı bir linkte, navigasyon
+        haritada. Biri geride kalınca kimse fark etmiyor; farklı marka intercom
+        kullananlar ise zaten aynı kanala giremiyor.
+      </p>
+      <div class="compare">
+        <div class="before">
+          <h3>Bugün</h3>
+          <ul>
+            <li>Cardo ve Sena'yı eşleştirme uğraşı, çoğu zaman sonuçsuz</li>
+            <li>Grup ikiye bölünüyor: konuşabilenler ve konuşamayanlar</li>
+            <li>Canlı konum linkleri WhatsApp'ta kayboluyor</li>
+            <li>Geride kalan biri ancak benzinlikte fark ediliyor</li>
+            <li>Bir sorun olduğunda eldivenle telefon kurcalamak</li>
+            <li>Sürüş bitince geriye tek bir kayıt kalmıyor</li>
+          </ul>
+        </div>
+        <div class="after">
+          <h3>Rider OS ile</h3>
+          <ul>
+            <li>Altı haneli tek kod, tek ses kanalı</li>
+            <li>İntercom yalnızca kulaklık ve mikrofon olur — markası önemsizleşir</li>
+            <li>Herkes haritada: yön, hız ve son görülme zamanı</li>
+            <li>Grupta biri kopunca haritada anında görünür</li>
+            <li>Eldivenle basılabilecek büyük bir SOS butonu</li>
+            <li>Sürüş bitince süre, mesafe, rota ve katılımcı listesi</li>
+          </ul>
+        </div>
+      </div>
     </div>
   </section>
+
+  <section class="block" id="ozellikler">
+    <div class="wrap">
+      <p class="kicker">Özellikler</p>
+      <h2>Sürüşün başından sonuna kadar tek uygulama.</h2>
+      <p class="section-lede">
+        Rider OS bir intercom uygulaması değil, bir grup sürüşü uygulaması.
+        Ses yalnızca başlangıç noktası.
+      </p>
+      <div class="grid">
+        <article class="card">
+          <div class="ico"><svg viewBox="0 0 24 24"><path d="M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg></div>
+          <h3>Marka bağımsız grup sesi</h3>
+          <p>Ses telefon üzerinden akar, intercom yalnızca kulaklık ve mikrofon olur. Cardo, Sena, Schuberth, Interphone ve markasız kulaklıklar aynı kanalda buluşur.</p>
+        </article>
+        <article class="card">
+          <div class="ico"><svg viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 18h2"/><path d="M20 9v6M22 11v2"/></svg></div>
+          <h3>Kilitli ekranda kesintisiz</h3>
+          <p>Telefon cebinde, ekran kapalı, uygulama arka planda — ses kesilmez. Android'de kalıcı bildirim, iOS'ta arka plan ses oturumu ile sürüş boyunca ayakta kalır.</p>
+        </article>
+        <article class="card">
+          <div class="ico"><svg viewBox="0 0 24 24"><path d="M9 3 3 6v15l6-3 6 3 6-3V3l-6 3-6-3z"/><path d="M9 3v15M15 6v15"/></svg></div>
+          <h3>Canlı sürücü haritası</h3>
+          <p>Grubun tamamı haritada: konum, baktığı yön, hız ve son görülme zamanı. Lideri takip et ya da kamerayı kendine kilitle. Batarya dostu ve yüksek hassasiyet olmak üzere iki mod.</p>
+        </article>
+        <article class="card">
+          <div class="ico"><svg viewBox="0 0 24 24"><path d="M12 3 2 20h20L12 3z"/><path d="M12 10v4M12 17v.5"/></svg></div>
+          <h3>SOS</h3>
+          <p>Eldivenle basılabilecek büyüklükte bir buton, yanlışlıkla tetiklenmesin diye bir saniye basılı tutma onayı. Gruptaki herkese bildirim gider, son bilinen konumun haritaya düşer.</p>
+        </article>
+        <article class="card">
+          <div class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
+          <h3>Sürüş geçmişi</h3>
+          <p>Sürüş bittiğinde süre, mesafe, rota çizgisi ve kimlerin katıldığı kaydedilir. Geçmiş sekmesinden eski sürüşlerini açıp tekrar bakabilirsin.</p>
+        </article>
+        <article class="card">
+          <div class="ico"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM20 20h1M17 20v1"/></svg></div>
+          <h3>Kod, QR ve bağlantı ile davet</h3>
+          <p>Altı haneli kodu söyle, QR'ı okut ya da bağlantıyı WhatsApp'tan at. Kod sızarsa sürüş sahibi tek dokunuşla yenisini üretir.</p>
+        </article>
+        <article class="card">
+          <div class="ico"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20a6 6 0 0 1 12 0"/><circle cx="18" cy="9" r="2.4"/><path d="M16.5 20a5 5 0 0 1 5-4.6"/></svg></div>
+          <h3>Lider ve rol yönetimi</h3>
+          <p>Sürüşü açan kişi sahibidir: lider atar, gerekirse birini çıkarır, sahipliği devreder. Kapasite dolduğunda kimse sessizce içeri sızamaz.</p>
+        </article>
+        <article class="card">
+          <div class="ico"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8z"/><path d="M10.3 21a2 2 0 0 0 3.4 0"/></svg></div>
+          <h3>Bildirimler</h3>
+          <p>Sürüş başladığında, bittiğinde ve biri SOS verdiğinde haber alırsın. Bildirimler alıcının kendi dilinde gider — Türkçe ya da İngilizce.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="nasil-calisir">
+    <div class="wrap">
+      <p class="kicker">Nasıl çalışır</p>
+      <h2>Kontağı çevirmeden önce üç dokunuş.</h2>
+      <p class="section-lede">
+        Kurulum yok, eşleştirme yok. İntercom'unu her zamanki gibi telefona bağlarsın;
+        gerisini uygulama halleder.
+      </p>
+      <ol class="steps">
+        <li>
+          <h3>Sürüşü oluştur</h3>
+          <p>Bir isim ver ve sürüşü aç. Uygulama altı haneli katılım kodunu ve paylaşılabilir bağlantıyı üretir.</p>
+        </li>
+        <li>
+          <h3>Grubu çağır</h3>
+          <p>Kodu söyle, QR'ı okut ya da bağlantıyı gruba at. Katılanları lobi ekranında tek tek görürsün.</p>
+        </li>
+        <li>
+          <h3>Sürüşü başlat ve konuş</h3>
+          <p>Sürüş başlayınca ses kanalı açılır. Telefonu cebine koy; konuşma, harita ve SOS arka planda çalışmaya devam eder.</p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap narrow">
+      <p class="kicker">Güvenlik ve gizlilik</p>
+      <h2>Sürüş sırasında telefona bakmak zorunda kalmamalısın.</h2>
+      <p class="section-lede">
+        Arayüz bunun için tasarlandı: büyük dokunma alanları, gece sürüşü için yüksek
+        kontrast ve sürüş başladıktan sonra hiçbir şeye dokunmayı gerektirmeyen bir akış.
+      </p>
+      <ul>
+        <li><strong>Ses kaydedilmez.</strong> Konuşma gerçek zamanlı aktarılır ve hiçbir yerde saklanmaz.</li>
+        <li><strong>Konum yalnızca sürüş sırasında paylaşılır.</strong> Sürüş bitince canlı konum silinir; geriye yalnızca senin görebildiğin sürüş özeti kalır.</li>
+        <li><strong>Reklam kimliği, izleme pikseli ve analiz SDK'sı yok.</strong> Satacak veri toplamıyoruz.</li>
+        <li><strong>Hesabını uygulamadan silebilirsin.</strong> Profil, sürüşler ve üyelikler kalıcı olarak gider — destek talebi açmana gerek yok.</li>
+      </ul>
+      <div class="callout">
+        <p><strong>Rider OS bir acil durum servisi değildir.</strong> SOS özelliği gruptaki
+        motorcuları uyarır; 112'nin ya da resmi acil çağrı hizmetlerinin yerini tutmaz.
+        Kaza ve acil durumlarda önce resmi acil hatları ara.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="sss">
+    <div class="wrap narrow">
+      <p class="kicker">Sık sorulanlar</p>
+      <h2>Motorcuların ilk sorduğu şeyler.</h2>
+      <div class="faq">
+        <details>
+          <summary>Farklı marka intercom'lar gerçekten aynı kanalda konuşabiliyor mu?</summary>
+          <p>Evet. Rider OS intercom'ları birbirine bağlamaya çalışmaz; sesi telefon üzerinden taşır. İntercom'un telefonuna Bluetooth kulaklık olarak bağlanır, yani markası ve nesli önemini yitirir. Cardo takan biriyle Sena takan biri aynı kanalda konuşur; intercom'u olmayan biri telefon kulaklığıyla katılabilir.</p>
+        </details>
+        <details>
+          <summary>İnternet olmayan yerlerde çalışır mı?</summary>
+          <p>Ses ve harita için mobil veri gerekir. Kapsama dışına çıktığında uygulama bağlantıyı kendiliğinden yeniden kurmaya çalışır ve sinyal geri geldiğinde kanala dönersin. Tamamen çevrimdışı bir mod yoktur.</p>
+        </details>
+        <details>
+          <summary>Ne kadar mobil veri harcıyor?</summary>
+          <p>Bir telefon görüşmesine yakın. Konuşma yoğunluğuna göre saatte kabaca 15–30 MB; harita için buna karo indirme trafiği eklenir.</p>
+        </details>
+        <details>
+          <summary>Bataryayı ne kadar tüketiyor?</summary>
+          <p>Ses ve GPS aynı anda çalıştığı için sürüş boyunca tüketim yüksektir. Uygulamada batarya dostu ve yüksek hassasiyet olmak üzere iki konum modu var; uzun sürüşlerde telefonu şarjda tutmanı öneririz.</p>
+        </details>
+        <details>
+          <summary>Kaç kişi katılabilir?</summary>
+          <p>Rider OS 3–20 kişilik gruplar için tasarlandı. Her sürüşün bir kapasite sınırı vardır ve dolduğunda yeni katılım kabul edilmez.</p>
+        </details>
+        <details>
+          <summary>Konuşmalarım kaydediliyor mu?</summary>
+          <p>Hayır. Ses sunucusu konuşmayı yalnızca aktarır; kaydetmez ve saklamaz. Sunucunun bildiği tek şey kimin bağlı olduğudur. Yine de diğer katılımcıların kendi cihazlarında kayıt yapmasını teknik olarak engelleyemeyiz.</p>
+        </details>
+        <details>
+          <summary>Ücretli mi?</summary>
+          <p>Beta boyunca ücretsiz. İleride ücretli bir sürüm gelirse bugünkü temel özellikler için önceden haber verilir.</p>
+        </details>
+        <details>
+          <summary>Android sürümü var mı?</summary>
+          <p>Android sürümü geliştirildi ve test ediliyor. Dağıtım iOS TestFlight ile başladı; Android beta için <a href="/destek#beta">destek sayfasından</a> sıraya girebilirsin.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <div class="wrap">
+    <section class="final">
+      <h2>Bir sonraki sürüşte grubu ikiye bölme.</h2>
+      <p>Kapalı betadayız ve düzenli grup sürüşü yapan motorcularla test ediyoruz. Grubunla katılmak istersen yaz, TestFlight davetini gönderelim.</p>
+      <div class="actions">
+        <a class="cta" href="/destek#beta">Beta'ya katıl</a>
+        <a class="cta secondary" href="mailto:support@__DOMAIN__">support@__DOMAIN__</a>
+      </div>
+    </section>
+  </div>
 </main>
 
-<!--FOOTER-->
+<!--INCLUDE:footer-->
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "SoftwareApplication",
+      "name": "Rider OS",
+      "applicationCategory": "TravelApplication",
+      "operatingSystem": "iOS, Android",
+      "inLanguage": ["tr", "en"],
+      "description": "Motosiklet grup sürüşleri için uygulama: intercom markasından bağımsız grup sesi, canlı sürücü haritası, SOS ve sürüş geçmişi.",
+      "url": "https://__DOMAIN__/",
+      "image": "https://__DOMAIN__/og.png",
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "TRY" },
+      "publisher": { "@type": "Organization", "name": "Rider OS", "url": "https://__DOMAIN__/" }
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        { "@type": "Question", "name": "Farklı marka intercom'lar gerçekten aynı kanalda konuşabiliyor mu?", "acceptedAnswer": { "@type": "Answer", "text": "Evet. Rider OS intercom'ları birbirine bağlamaya çalışmaz; sesi telefon üzerinden taşır. İntercom telefona Bluetooth kulaklık olarak bağlanır, böylece markası ve nesli önemini yitirir." } },
+        { "@type": "Question", "name": "İnternet olmayan yerlerde çalışır mı?", "acceptedAnswer": { "@type": "Answer", "text": "Ses ve harita için mobil veri gerekir. Kapsama dışına çıkıldığında uygulama bağlantıyı kendiliğinden yeniden kurar. Tamamen çevrimdışı bir mod yoktur." } },
+        { "@type": "Question", "name": "Ne kadar mobil veri harcıyor?", "acceptedAnswer": { "@type": "Answer", "text": "Bir telefon görüşmesine yakın: konuşma yoğunluğuna göre saatte kabaca 15–30 MB, artı harita karoları." } },
+        { "@type": "Question", "name": "Kaç kişi katılabilir?", "acceptedAnswer": { "@type": "Answer", "text": "Rider OS 3–20 kişilik gruplar için tasarlandı. Her sürüşün bir kapasite sınırı vardır." } },
+        { "@type": "Question", "name": "Konuşmalarım kaydediliyor mu?", "acceptedAnswer": { "@type": "Answer", "text": "Hayır. Ses sunucusu konuşmayı yalnızca aktarır; kaydetmez ve saklamaz." } },
+        { "@type": "Question", "name": "Ücretli mi?", "acceptedAnswer": { "@type": "Answer", "text": "Beta boyunca ücretsiz." } }
+      ]
+    }
+  ]
+}
+</script>
 </body>
 </html>

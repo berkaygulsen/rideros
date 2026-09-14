@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+# Invite links and the email confirmation page are per-person, not content.
+Disallow: /join/
+Disallow: /auth/
+
+Sitemap: https://__DOMAIN__/sitemap.xml

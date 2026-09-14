@@ -1,0 +1,69 @@
+<figure class="scene">
+  <svg viewBox="0 0 520 420" role="img" aria-labelledby="sceneTitle">
+    <title id="sceneTitle">An illustration of the ride screen: group members on the map with the voice dock below</title>
+    <defs>
+      <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#121824" />
+        <stop offset="100%" stop-color="#0b0f16" />
+      </linearGradient>
+      <radialGradient id="glow">
+        <stop offset="0%" stop-color="#ff6a00" stop-opacity="0.4" />
+        <stop offset="100%" stop-color="#ff6a00" stop-opacity="0" />
+      </radialGradient>
+    </defs>
+
+    <rect width="520" height="420" rx="14" fill="url(#sky)" />
+
+    <!-- city grid and blocks, deliberately faint: this is an illustration -->
+    <g stroke="#1a2130" stroke-width="1">
+      <path d="M0 80h520M0 160h520M0 240h520" />
+      <path d="M90 0v330M210 0v330M330 0v330M440 0v330" />
+    </g>
+    <g fill="#151b27">
+      <rect x="90" y="80" width="120" height="80" />
+      <rect x="330" y="160" width="110" height="80" />
+      <rect x="210" y="240" width="120" height="90" />
+    </g>
+
+    <!-- the road the group is on -->
+    <path d="M20 306 C 120 284, 158 218, 240 198 C 322 178, 334 140, 402 116 C 452 98, 472 82, 508 58"
+          fill="none" stroke="#2b3446" stroke-width="16" stroke-linecap="round" />
+    <path d="M20 306 C 120 284, 158 218, 240 198 C 322 178, 334 140, 402 116 C 452 98, 472 82, 508 58"
+          fill="none" stroke="#ff6a00" stroke-width="3" stroke-linecap="round"
+          stroke-dasharray="9 13" opacity="0.55" />
+
+    <!-- riders along the road; the ringed one leads -->
+    <circle cx="240" cy="198" r="38" fill="url(#glow)" />
+    <g>
+      <circle cx="240" cy="198" r="17" fill="none" stroke="#ff6a00" stroke-width="2" opacity="0.85" />
+      <circle cx="240" cy="198" r="9.5" fill="#ff6a00" />
+      <path d="M240 178 l6.5 11 -13 0 z" fill="#ff6a00" />
+    </g>
+    <circle cx="402" cy="116" r="8.5" fill="#f4f6f8" />
+    <circle cx="470" cy="84" r="8.5" fill="#f4f6f8" />
+    <circle cx="135" cy="268" r="8.5" fill="#f4f6f8" />
+    <!-- the one who dropped back: last seen, dimmed -->
+    <circle cx="30" cy="303" r="8.5" fill="#6b7686" opacity="0.65" />
+    <circle cx="30" cy="303" r="15" fill="none" stroke="#6b7686" stroke-width="1.5"
+            stroke-dasharray="3 4" opacity="0.5" />
+
+    <!-- voice dock, the way it sits at the bottom of the ride screen -->
+    <g>
+      <rect x="26" y="336" width="468" height="62" rx="18" fill="#181f2b" stroke="#2a3140" />
+      <circle cx="68" cy="367" r="19" fill="#ff6a00" />
+      <path d="M68 358v9M62 367a6 6 0 0 0 12 0M68 373v4" stroke="#fff" stroke-width="2.4"
+            stroke-linecap="round" fill="none" />
+      <g fill="#252e3d">
+        <circle cx="132" cy="367" r="15" />
+        <circle cx="174" cy="367" r="15" />
+        <circle cx="216" cy="367" r="15" />
+      </g>
+      <circle cx="132" cy="367" r="19" fill="none" stroke="#30d158" stroke-width="2" />
+      <rect x="262" y="359" width="92" height="7" rx="3.5" fill="#2f3849" />
+      <rect x="262" y="373" width="56" height="7" rx="3.5" fill="#252e3d" />
+      <rect x="424" y="348" width="46" height="38" rx="12" fill="#2c1517" stroke="#ff3b30" />
+      <path d="M447 357v14M447 376v1.5" stroke="#ff3b30" stroke-width="3" stroke-linecap="round" />
+    </g>
+  </svg>
+  <figcaption>An illustration, not a screenshot.</figcaption>
+</figure>

@@ -3,29 +3,31 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Rider OS — E-posta doğrulandı</title>
+<title>E-posta doğrulandı — Rider OS</title>
+<meta name="robots" content="noindex" />
+<meta name="theme-color" content="#0a0c0f" />
 <link rel="icon" href="/mark.svg" />
 <link rel="stylesheet" href="/style.css" />
 <script src="/lang.js"></script>
 </head>
 <body>
-<!--HEADER-->
+<!--INCLUDE:header-plain-->
 
-<main class="wrap">
-  <section class="doc">
-    <div class="panel">
-      <img src="/mark.svg" alt="" width="72" height="72" />
-      <h1 data-lang="tr" id="title-tr">E-postan doğrulandı</h1>
-      <h1 data-lang="en" id="title-en">Email confirmed</h1>
-      <p class="meta" data-lang="tr">Artık Rider OS'a giriş yapabilirsin. Uygulamaya dön ve e-postan ile şifrenle giriş yap.</p>
-      <p class="meta" data-lang="en">You can sign in to Rider OS now. Head back to the app and sign in with your email and password.</p>
+<main id="main" class="wrap">
+  <section class="panel">
+    <img class="mark" src="/mark.svg" alt="" width="56" height="56" />
+    <h1 data-lang="tr" id="title-tr">E-postan doğrulandı</h1>
+    <h1 data-lang="en" id="title-en">Email confirmed</h1>
+    <p class="meta" data-lang="tr" id="body-tr">Artık Rider OS'a giriş yapabilirsin. Uygulamaya dön ve e-postan ile şifrenle giriş yap.</p>
+    <p class="meta" data-lang="en" id="body-en">You can sign in to Rider OS now. Head back to the app and sign in with your email and password.</p>
+    <div class="actions" style="justify-content:center">
       <a class="cta" href="rideros://" data-lang="tr">Uygulamayı aç</a>
       <a class="cta" href="rideros://" data-lang="en">Open the app</a>
     </div>
   </section>
 </main>
 
-<!--FOOTER-->
+<!--INCLUDE:footer-plain-->
 <script>
   // Supabase sends people here after they click the link in the email. An error
   // comes back in the URL fragment, so say so rather than claiming success.
@@ -33,6 +35,10 @@
   if (hash.get('error') || hash.get('error_description')) {
     document.getElementById('title-tr').textContent = 'Bağlantı geçersiz veya süresi dolmuş';
     document.getElementById('title-en').textContent = 'Link invalid or expired';
+    document.getElementById('body-tr').textContent =
+      'Doğrulama bağlantıları bir süre sonra geçerliliğini yitirir. Uygulamadan yeni bir doğrulama e-postası isteyebilirsin.';
+    document.getElementById('body-en').textContent =
+      'Confirmation links expire after a while. Request a new confirmation email from the app.';
   }
 </script>
 </body>

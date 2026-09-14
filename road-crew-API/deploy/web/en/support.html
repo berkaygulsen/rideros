@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Support and Troubleshooting — Rider OS</title>
+<meta name="description" content="Rider OS support: joining the beta, no sound through the intercom, audio stopping when the screen locks, not appearing on the map, and deleting your account." />
+<meta name="theme-color" content="#0a0c0f" />
+<link rel="canonical" href="https://__DOMAIN__/en/support" />
+<link rel="alternate" hreflang="tr" href="https://__DOMAIN__/destek" />
+<link rel="alternate" hreflang="en" href="https://__DOMAIN__/en/support" />
+<meta property="og:type" content="article" />
+<meta property="og:title" content="Support and Troubleshooting — Rider OS" />
+<meta property="og:url" content="https://__DOMAIN__/en/support" />
+<meta property="og:image" content="https://__DOMAIN__/og.png" />
+<link rel="icon" href="/mark.svg" />
+<link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+<!--INCLUDE:header-->
+
+<main id="main" class="wrap">
+<section class="doc">
+  <h1>Support</h1>
+  <p>Something broken or confusing? Write to us — we actually read it:
+  <a href="mailto:support@__DOMAIN__">support@__DOMAIN__</a></p>
+
+  <div class="summary-box">
+    <p><strong>For a fast answer, include:</strong> your phone model and OS version, your
+    intercom brand and model, the ride code, roughly when it happened and what you expected
+    instead. A screenshot helps a lot.</p>
+  </div>
+
+  <h2 id="beta">Joining the beta</h2>
+  <p>We run a closed beta with riders who do regular group rides. The real test of this app
+  is not one rider but ten, so <strong>we prefer applications from a whole group.</strong></p>
+  <p>Write to <a href="mailto:support@__DOMAIN__?subject=Beta%20application">support@__DOMAIN__</a>
+  with:</p>
+  <ul>
+    <li>The email address tied to your Apple account (TestFlight invites go there)</li>
+    <li>How many of you there are and where you ride</li>
+    <li>Which intercom brands you use</li>
+    <li>iOS or Android — distribution started on iOS TestFlight; we queue Android testers</li>
+  </ul>
+
+  <h2>Troubleshooting</h2>
+
+  <h3>No sound through the intercom</h3>
+  <p>Check that your phone's Bluetooth audio output is routed to the intercom. Before a
+  ride, play some music and confirm it comes through the headset — if it does not, the
+  problem is the pairing, not Rider OS. Some intercoms only support the hands-free profile
+  (HFP), which lowers audio quality but still works. Turning off the intercom's own
+  group/mesh mode also helps: two systems cannot share one microphone.</p>
+
+  <h3>Audio stops when the screen locks</h3>
+  <p><strong>Android:</strong> battery optimisation can suspend the app. Settings → Apps →
+  Rider OS → Battery → <em>Unrestricted</em>. While a ride runs you should see the helmet
+  icon in the status bar; if that notification disappears, the system stopped the app.</p>
+  <p><strong>iOS:</strong> Settings → General → Background App Refresh must be on, and Low
+  Power Mode can throttle background work on long rides.</p>
+
+  <h3>I do not appear on the map</h3>
+  <p>Location permission has to be <em>Always</em>; with "While Using the App" the location
+  stops as soon as the phone goes into your pocket. On iOS, <em>Precise Location</em> should
+  also be on, otherwise your position is approximate. If you would rather not share
+  location at all, that is fine — voice works without it.</p>
+
+  <h3>Notifications do not arrive</h3>
+  <p>Check that notifications for Rider OS are enabled in your system settings. The push
+  token is registered the first time your profile is ready, so signing out and back in
+  usually fixes it. Focus and Do Not Disturb modes can silence alerts.</p>
+
+  <h3>I cannot join a ride</h3>
+  <p>Make sure the code is six characters and the ride is still open. If the owner rotated
+  the code, the old one stops working. A ride that is full or already finished will not
+  accept anyone — ask the owner for a fresh code.</p>
+
+  <h3>No confirmation email when signing up</h3>
+  <p>Check your spam folder first. If it is not there, that address usually already has an
+  account: for security, the system sends no new confirmation email in that case. Try
+  signing in, and reset your password if you do not remember it. Still stuck? Write to us.</p>
+
+  <h3>Voice dropped mid-ride and never came back</h3>
+  <p>The app keeps trying to reconnect when you ride out of coverage. If it does not
+  return after a while, pull over, leave the ride and rejoin with the same code — that
+  rebuilds the channel.</p>
+
+  <h2>How do I delete my account?</h2>
+  <p>In the app: <strong>Account → Delete account</strong>. Your profile, the rides you
+  created, your memberships, your ride summaries and your push tokens are permanently
+  removed. It cannot be undone and you do not need to ask us. See the
+  <a href="/en/privacy#retention">Privacy Policy</a>.</p>
+
+  <h2>Reporting a security issue</h2>
+  <p>If you find a vulnerability, please write to
+  <a href="mailto:security@__DOMAIN__">security@__DOMAIN__</a> before sharing it publicly.
+  We will respond and fix it within a reasonable time.</p>
+
+  <h2>Legal</h2>
+  <p><a href="/en/privacy">Privacy Policy</a> ·
+  <a href="/en/terms">Terms of Use</a> ·
+  <a href="/kvkk" hreflang="tr" lang="tr">KVKK (Türkçe)</a></p>
+</section>
+</main>
+
+<!--INCLUDE:footer-->
+</body>
+</html>

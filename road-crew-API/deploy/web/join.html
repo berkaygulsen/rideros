@@ -3,39 +3,45 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Rider OS — Sürüşe katıl</title>
+<title>Sürüşe katıl — Rider OS</title>
+<meta name="robots" content="noindex" />
+<meta name="theme-color" content="#0a0c0f" />
 <link rel="icon" href="/mark.svg" />
 <link rel="stylesheet" href="/style.css" />
 <script src="/lang.js"></script>
 </head>
 <body>
-<!--HEADER-->
+<!--INCLUDE:header-plain-->
 
-<main class="wrap">
-  <section class="doc">
+<main id="main" class="wrap">
+  <section class="panel">
+    <img class="mark" src="/mark.svg" alt="" width="56" height="56" />
     <h1 data-lang="tr">Sürüşe katıl</h1>
     <h1 data-lang="en">Join the ride</h1>
 
-    <div class="panel">
-      <p class="meta" data-lang="tr">Sürüş kodu</p>
-      <p class="meta" data-lang="en">Ride code</p>
-      <p class="code" id="code">······</p>
-      <p class="meta" id="detail" data-lang="tr">Sürüş bilgisi alınıyor…</p>
-      <p class="meta" id="detail-en" data-lang="en">Loading ride…</p>
+    <p class="meta" data-lang="tr">Sürüş kodu</p>
+    <p class="meta" data-lang="en">Ride code</p>
+    <p class="code" id="code">······</p>
+    <p class="meta" id="detail" data-lang="tr">Sürüş bilgisi alınıyor…</p>
+    <p class="meta" id="detail-en" data-lang="en">Loading ride…</p>
+
+    <div class="actions" id="actions" hidden style="justify-content:center">
       <a class="cta" id="open" href="#" data-lang="tr">Uygulamada aç</a>
       <a class="cta" id="open-en" href="#" data-lang="en">Open in the app</a>
     </div>
+  </section>
 
-    <p data-lang="tr">Uygulama yüklü değilse önce Rider OS'u kur, sonra bu kodu
-    uygulamadaki "kod ile katıl" alanına gir. Beta davetini almadıysan
-    <a href="/support.html">destek sayfasından</a> yazabilirsin.</p>
-    <p data-lang="en">If the app is not installed yet, install Rider OS first and type
-    this code into "join with code". No beta invite yet? Ask on the
-    <a href="/support.html">support page</a>.</p>
+  <section class="doc" style="margin:0 auto">
+    <p data-lang="tr">Uygulama yüklü değilse önce Rider OS'u kur, sonra bu kodu uygulamadaki
+    <strong>"kod ile katıl"</strong> alanına gir. Beta davetini almadıysan
+    <a href="/destek#beta">destek sayfasından</a> isteyebilirsin.</p>
+    <p data-lang="en">If the app is not installed yet, install Rider OS first and type this
+    code into <strong>"join with code"</strong>. No beta invite yet? Ask on the
+    <a href="/en/support#beta">support page</a>.</p>
   </section>
 </main>
 
-<!--FOOTER-->
+<!--INCLUDE:footer-plain-->
 <script>
   // /join/AB12CD -> AB12CD
   var code = (location.pathname.split('/').filter(Boolean).pop() || '').toUpperCase();
@@ -44,6 +50,8 @@
     var deepLink = 'rideros://join/' + code;
     document.getElementById('open').href = deepLink;
     document.getElementById('open-en').href = deepLink;
+    // Only offer the button once there is a code for it to carry.
+    document.getElementById('actions').hidden = false;
     fetch('__API_BASE__/v1/join/' + encodeURIComponent(code))
       .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
       .then(function (ride) {

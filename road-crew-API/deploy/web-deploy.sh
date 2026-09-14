@@ -3,11 +3,17 @@
 #
 #   ./deploy/web-deploy.sh [web-domain] [api-base] [ssh-target]
 #
-# Pages are written once with placeholders and a shared header/footer, so a new
-# domain is a one-argument change: ./deploy/web-deploy.sh rideros.com.tr
+# Pages are authored once per language — Turkish at the root, English under en/ —
+# with a shared header and footer, so a new domain is a one-argument change:
+#   ./deploy/web-deploy.sh rideros.com.tr https://api.rideros.com.tr
 #
 # WEB_ALIASES holds the names that only redirect here, space separated:
 #   WEB_ALIASES=www.rideros.com.tr ./deploy/web-deploy.sh rideros.com.tr ...
+#
+# CONTROLLER / CONTROLLER_ADDRESS name the data controller in the legal pages.
+# KVKK wants a real, identifiable person or company there, so set them once the
+# legal entity exists:
+#   CONTROLLER="Örnek Yazılım Ltd. Şti." CONTROLLER_ADDRESS="Adres: ..." ...
 set -euo pipefail
 
 WEB_DOMAIN="${1:-web.45-141-150-60.sslip.io}"
@@ -15,49 +21,49 @@ API_BASE="${2:-https://api.45-141-150-60.sslip.io}"
 HOST="${3:-root@45.141.150.60}"
 WEB_ALIASES="${WEB_ALIASES:-}"
 ALL_NAMES="$WEB_DOMAIN${WEB_ALIASES:+ $WEB_ALIASES}"
+CONTROLLER="${CONTROLLER:-Rider OS}"
+CONTROLLER_ADDRESS="${CONTROLLER_ADDRESS:-}"
 
 cd "$(dirname "$0")/.."
-SRC=deploy/web
 OUT=$(mktemp -d)
 trap 'rm -rf "$OUT"' EXIT
 
-header=$(cat "$SRC/_header.html")
-footer=$(cat "$SRC/_footer.html")
+python3 deploy/web-build.py "$OUT/site" "$WEB_DOMAIN" "$API_BASE" "$CONTROLLER" "$CONTROLLER_ADDRESS"
 
-for page in "$SRC"/*.html; do
-  name=$(basename "$page")
-  case "$name" in _*) continue ;; esac
-  python3 - "$page" "$OUT/$name" "$WEB_DOMAIN" "$API_BASE" <<'PY'
-import sys, pathlib
-src, dst, domain, api = sys.argv[1:5]
-header = pathlib.Path(src).parent.joinpath('_header.html').read_text()
-footer = pathlib.Path(src).parent.joinpath('_footer.html').read_text()
-html = pathlib.Path(src).read_text()
-html = html.replace('<!--HEADER-->', header).replace('<!--FOOTER-->', footer)
-html = html.replace('__DOMAIN__', domain).replace('__API_BASE__', api)
-pathlib.Path(dst).write_text(html)
-PY
-done
-cp "$SRC/style.css" "$SRC/lang.js" "$SRC/mark.svg" "$OUT/"
+if [ "$CONTROLLER" = "Rider OS" ]; then
+  echo "==> CONTROLLER not set: the legal pages name 'Rider OS' rather than a legal entity"
+fi
 
 # Universal links. Without these files an invite link opens this site instead
 # of the app. Apple's needs nothing but the team id, which is already fixed;
 # Android's needs the release signing fingerprint, which only the Play Console
 # and `eas credentials` know, so it is published only once you pass it in:
 #   ANDROID_CERT_SHA256=AA:BB:... ./deploy/web-deploy.sh rideros.com.tr
-mkdir -p "$OUT/.well-known"
-cp "$SRC/.well-known/apple-app-site-association" "$OUT/.well-known/"
+mkdir -p "$OUT/site/.well-known"
+cp deploy/web/.well-known/apple-app-site-association "$OUT/site/.well-known/"
 if [ -n "${ANDROID_CERT_SHA256:-}" ]; then
   sed "s/__ANDROID_CERT_SHA256__/$ANDROID_CERT_SHA256/" \
-    "$SRC/.well-known/assetlinks.json.template" > "$OUT/.well-known/assetlinks.json"
+    deploy/web/.well-known/assetlinks.json.template > "$OUT/site/.well-known/assetlinks.json"
 else
   echo "==> ANDROID_CERT_SHA256 not set: Android app links stay unverified"
 fi
 
-echo "==> built $(ls "$OUT" | wc -l | tr -d ' ') files for $WEB_DOMAIN"
-ssh "$HOST" "install -d -m 755 /var/www/rider-os/.well-known"
-scp -q "$OUT"/*.* "$HOST:/var/www/rider-os/"
-scp -q "$OUT"/.well-known/* "$HOST:/var/www/rider-os/.well-known/"
+# Ship the tree in one go and swap it in, so the site is never half-updated and
+# a page deleted here disappears there. The previous build is kept one round as
+# .old, which is the fastest rollback there is.
+tar -C "$OUT/site" -czf "$OUT/site.tgz" .
+scp -q "$OUT/site.tgz" "$HOST:/tmp/rider-os-site.tgz"
+ssh "$HOST" bash -s <<'EOSSH'
+set -euo pipefail
+rm -rf /var/www/rider-os.new
+install -d -m 755 /var/www/rider-os.new
+tar -C /var/www/rider-os.new -xzf /tmp/rider-os-site.tgz
+rm -f /tmp/rider-os-site.tgz
+rm -rf /var/www/rider-os.old
+[ -d /var/www/rider-os ] && mv /var/www/rider-os /var/www/rider-os.old
+mv /var/www/rider-os.new /var/www/rider-os
+chmod -R a+rX /var/www/rider-os
+EOSSH
 
 # nginx vhost, rendered with the same domain.
 render() {

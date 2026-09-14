@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Privacy Policy — Rider OS</title>
+<meta name="description" content="What Rider OS processes and why: how location and voice are handled, who the data reaches, how long it is kept, and how to delete your account." />
+<meta name="theme-color" content="#0a0c0f" />
+<link rel="canonical" href="https://__DOMAIN__/en/privacy" />
+<link rel="alternate" hreflang="tr" href="https://__DOMAIN__/gizlilik" />
+<link rel="alternate" hreflang="en" href="https://__DOMAIN__/en/privacy" />
+<meta property="og:type" content="article" />
+<meta property="og:title" content="Privacy Policy — Rider OS" />
+<meta property="og:url" content="https://__DOMAIN__/en/privacy" />
+<meta property="og:image" content="https://__DOMAIN__/og.png" />
+<link rel="icon" href="/mark.svg" />
+<link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+<!--INCLUDE:header-->
+
+<main id="main" class="wrap">
+<section class="doc">
+  <h1>Privacy Policy</h1>
+  <p class="updated">Last updated: 14 September 2026 · Effective: 14 September 2026</p>
+
+  <div class="summary-box">
+    <p><strong>The short version:</strong> we keep the minimum needed to run your account
+    and your rides. <strong>We never record your voice.</strong> Your location is shared
+    only while a ride you joined is running, and only with the riders on that ride. We
+    give nothing to third parties for advertising or analytics and we sell nothing. You
+    can delete your account permanently from inside the app.</p>
+  </div>
+
+  <div class="toc">
+    <p>On this page</p>
+    <ol>
+      <li><a href="#controller">Who is responsible</a></li>
+      <li><a href="#data">What we process</a></li>
+      <li><a href="#location">Location data</a></li>
+      <li><a href="#voice">Voice</a></li>
+      <li><a href="#not-collected">What we do not collect</a></li>
+      <li><a href="#permissions">App permissions</a></li>
+      <li><a href="#legal-basis">Legal bases</a></li>
+      <li><a href="#sharing">Sharing and service providers</a></li>
+      <li><a href="#retention">Retention and deletion</a></li>
+      <li><a href="#rights">Your rights</a></li>
+      <li><a href="#children">Children</a></li>
+      <li><a href="#changes">Changes</a></li>
+      <li><a href="#contact">Contact</a></li>
+    </ol>
+  </div>
+
+  <h2 id="controller">1. Who is responsible</h2>
+  <p>Rider OS is a mobile app for group motorcycle rides. The data controller for the
+  purposes of this policy is <strong>__CONTROLLER__</strong>. __CONTROLLER_ADDRESS__
+  For any privacy request, write to
+  <a href="mailto:privacy@__DOMAIN__">privacy@__DOMAIN__</a>.</p>
+  <p>Riders in Türkiye can also read our disclosure under Turkish data protection law
+  (KVKK) on the <a href="/kvkk" hreflang="tr" lang="tr">KVKK Aydınlatma Metni</a> page.</p>
+
+  <h2 id="data">2. What we process</h2>
+  <div class="table-scroll">
+  <table>
+    <tr><th>Data</th><th>Why we process it</th></tr>
+    <tr>
+      <td><strong>Email address and password</strong></td>
+      <td>Creating your account and signing you in. We never see the password; our authentication provider stores it hashed.</td>
+    </tr>
+    <tr>
+      <td><strong>Profile:</strong> username, display name, language and unit preference, optional avatar URL</td>
+      <td>So other riders recognise you during a ride, and so the interface and notifications use your language and units.</td>
+    </tr>
+    <tr>
+      <td><strong>Ride records:</strong> title, join code, invite token, status, members with their join and leave times, roles</td>
+      <td>Running the ride, showing who joined and enforcing who is allowed to do what.</td>
+    </tr>
+    <tr>
+      <td><strong>Live location:</strong> latitude, longitude, heading, speed, accuracy and timestamp</td>
+      <td>So the group can see each other on the map during a ride. See <a href="#location">section 3</a>.</td>
+    </tr>
+    <tr>
+      <td><strong>Ride summary:</strong> duration, distance, a representative route line and the roster</td>
+      <td>The summary you see in your history once a ride ends. The route line is a single representative track (usually the leader's or the owner's), stored downsampled.</td>
+    </tr>
+    <tr>
+      <td><strong>Ride events:</strong> an SOS record and the last known position at the moment it fired</td>
+      <td>So the whole group sees the call for help, and so it is clear afterwards what happened.</td>
+    </tr>
+    <tr>
+      <td><strong>Push token</strong></td>
+      <td>Sending notifications to your device when a ride starts, ends or somebody triggers an SOS.</td>
+    </tr>
+    <tr>
+      <td><strong>Technical logs:</strong> IP address, request path, timestamp, app and device version</td>
+      <td>Keeping the service up, debugging, and preventing abuse and request floods. Deleted automatically after a short period.</td>
+    </tr>
+  </table>
+  </div>
+
+  <h2 id="location">3. Location data</h2>
+  <p>Location is the most sensitive thing Rider OS handles, so it gets its own section.</p>
+  <ul>
+    <li><strong>Collected only while a ride is running.</strong> Sharing starts when a ride
+    you joined goes <em>live</em> and stops when the ride ends or you leave it.</li>
+    <li><strong>Shared only with that ride's members.</strong> Nobody outside the ride can
+    see where you are. There is no public map.</li>
+    <li><strong>It keeps flowing while the app is in the background.</strong> That is
+    deliberate: the group needs to see you even with the phone in your pocket. Background
+    tracking stops when the ride ends.</li>
+    <li><strong>Live position is not stored permanently.</strong> During a ride it lives in
+    an in-memory store (Redis), is deleted when the ride ends, and expires on its own
+    within 8 hours at the latest.</li>
+    <li><strong>What remains is a summary.</strong> After a ride we keep the duration, the
+    distance and one downsampled route line representing the ride. Only that ride's
+    participants can see it.</li>
+    <li><strong>You can withdraw the permission at any time.</strong> Turn location off in
+    your system settings and you simply stop appearing on the map; voice keeps working.</li>
+  </ul>
+
+  <h2 id="voice">4. Voice</h2>
+  <p>Group voice is relayed in real time. <strong>Conversations are never recorded or
+  stored.</strong> All the voice server knows is who is connected to a ride (user id and
+  display name). Voice traffic is encrypted in transit.</p>
+  <p>We cannot, however, technically prevent other participants from recording on their
+  own devices. Treat a group channel accordingly.</p>
+
+  <h2 id="not-collected">5. What we do not collect</h2>
+  <ul>
+    <li>No advertising identifiers, tracking pixels or third-party analytics SDKs.</li>
+    <li>No access to contacts, photo library, calendar or messages.</li>
+    <li>No location outside a ride, and none while the app is closed.</li>
+    <li>We never sell your data or use it for advertising.</li>
+    <li>No tracking cookies on this website; your language choice stays in your browser.</li>
+  </ul>
+
+  <h2 id="permissions">6. App permissions</h2>
+  <ul>
+    <li><strong>Microphone:</strong> required for group voice.</li>
+    <li><strong>Location (during a ride, including in the background):</strong> for the live
+    map and SOS. You can decline it; voice still works, you just do not appear on the map.</li>
+    <li><strong>Notifications:</strong> for ride-started, ride-ended and SOS alerts. On
+    Android it is also needed for the ongoing notification shown while voice runs in the
+    background.</li>
+    <li><strong>Bluetooth (Android):</strong> to route audio to your intercom.</li>
+    <li><strong>Camera:</strong> used only to scan a ride's QR code. No image is recorded or
+    sent anywhere.</li>
+  </ul>
+
+  <h2 id="legal-basis">7. Legal bases</h2>
+  <p>Under GDPR Article 6 and Turkish KVKK Article 5 we rely on:</p>
+  <ul>
+    <li><strong>Performance of a contract:</strong> account, profile, ride records, the voice
+    channel and the ride summary — the service cannot work without them.</li>
+    <li><strong>Consent:</strong> location data and notifications. You grant these through
+    your operating system and can withdraw them at any time.</li>
+    <li><strong>Legitimate interests:</strong> technical logs, abuse prevention and the
+    security of the service.</li>
+  </ul>
+
+  <h2 id="sharing">8. Sharing and service providers</h2>
+  <p>We share nothing for marketing. To run the service we use only these providers:</p>
+  <div class="table-scroll">
+  <table>
+    <tr><th>Provider</th><th>What for</th><th>Where</th></tr>
+    <tr><td>Supabase</td><td>Authentication and database (account, profile, ride records, ride summaries)</td><td>Switzerland (Zurich)</td></tr>
+    <tr><td>Our own servers</td><td>Application server, voice server and the in-memory store holding live positions</td><td>Türkiye</td></tr>
+    <tr><td>Expo Push, Apple APNs, Google FCM</td><td>Delivering notifications to your device</td><td>USA / global</td></tr>
+    <tr><td>Apple TestFlight and the App Store</td><td>Distributing the app</td><td>USA / global</td></tr>
+  </table>
+  </div>
+  <p>These transfers are necessary to provide the service and are covered by the
+  providers' standard contractual clauses and security commitments. We may disclose data
+  to authorities where a court order or legal obligation requires it.</p>
+
+  <h2 id="retention">9. Retention and deletion</h2>
+  <ul>
+    <li><strong>Account and profile:</strong> until you delete your account.</li>
+    <li><strong>Ride records and summaries:</strong> until your account is deleted.</li>
+    <li><strong>Live location:</strong> deleted when the ride ends, and in any case within
+    8 hours.</li>
+    <li><strong>Voice:</strong> never stored.</li>
+    <li><strong>Push tokens:</strong> removed when you sign out, turn notifications off or
+    delete your account.</li>
+    <li><strong>Technical logs:</strong> rotate out automatically after a short period.</li>
+  </ul>
+  <p><strong>You can delete your account inside the app: Account → Delete account.</strong>
+  That permanently removes your profile, the rides you created, your membership in other
+  rides, your ride summaries and your push tokens, and deletes your authentication record
+  at the same time. It cannot be undone and needs no support ticket.</p>
+  <p>A ride with several participants still means something to the others, so a record of
+  it may remain in their history with your name and track removed.</p>
+
+  <h2 id="rights">10. Your rights</h2>
+  <p>Under GDPR and KVKK you have the right to access your data, to be told why it is
+  processed, to have it corrected, to have it deleted, to object to processing, to
+  restrict it, to data portability, and to learn which third parties received it. You may
+  also lodge a complaint with your supervisory authority.</p>
+  <p>Deletion is available in the app, immediately and by yourself. For anything else,
+  write to <a href="mailto:privacy@__DOMAIN__">privacy@__DOMAIN__</a>; we answer within
+  <strong>30 days</strong>.</p>
+
+  <h2 id="children">11. Children</h2>
+  <p>Rider OS is not designed for people under 16, and we do not knowingly collect their
+  data. If we learn we hold data about someone under 16, we delete it.</p>
+
+  <h2 id="changes">12. Changes</h2>
+  <p>If this policy changes, the date above changes with it. Significant changes — such as
+  processing a new category of data — are announced in the app before they take effect.</p>
+
+  <h2 id="contact">13. Contact</h2>
+  <p>Privacy: <a href="mailto:privacy@__DOMAIN__">privacy@__DOMAIN__</a><br />
+  Anything else: <a href="mailto:support@__DOMAIN__">support@__DOMAIN__</a></p>
+</section>
+</main>
+
+<!--INCLUDE:footer-->
+</body>
+</html>

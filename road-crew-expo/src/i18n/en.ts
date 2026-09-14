@@ -58,7 +58,7 @@ export const en = {
     emailPlaceholder: "you@example.com",
     passwordPlaceholder: "••••••••",
     errors: {
-      notConfigured: "Supabase is not configured. Check your .env file.",
+      notConfigured: "Cannot reach the server right now. Try again later.",
       invalidCredentials: "Email or password is incorrect.",
       emailTaken: "That email is already registered.",
       emailNotConfirmed: "Confirm your email before signing in.",
@@ -88,7 +88,10 @@ export const en = {
   },
   errors: {
     profileLoad:
-      "Could not load your profile. Check that the API is reachable.",
+      "Could not load your profile. Check your connection and try again.",
+    generic: "Something went wrong. Try again.",
+    network: "Could not reach the internet. Check your connection.",
+    serverBusy: "The service is unreachable right now. Try again shortly.",
     retry: "Try again",
   },
   home: {
@@ -504,7 +507,6 @@ export const en = {
     needsDevBuildHint:
       "Voice needs a development build (Expo Go is not enough).",
     errors: {
-      network: "Could not reach the network. Check the API and LiveKit URLs.",
       unauthorized: "Your session is invalid. Sign in again.",
       notMember: "You are not a member of this ride.",
       kicked: "You were kicked from this ride.",
@@ -512,7 +514,7 @@ export const en = {
       notLive: "The ride is not live yet. Start it first.",
       full: "The ride is full (20 riders max).",
       closed: "The ride is closed.",
-      cannotStart: "Could not start the ride. Is LiveKit running?",
+      cannotStart: "Could not start the ride. Try again in a moment.",
       conflict: "This ride cannot do that right now.",
       notFound: "Ride not found. Check the code.",
       inviteRequired: "This ride is private. Check the code.",
@@ -521,9 +523,7 @@ export const en = {
       micDenied: "Microphone access is off. Allow it in Settings to talk.",
       reconnectFailed:
         "Could not reconnect. Check your signal and tap Reconnect.",
-      notReady: "API URL is missing. Check your .env file.",
-      noLiveKitUrl: "No LiveKit URL. Set EXPO_PUBLIC_LIVEKIT_URL.",
-      generic: "Could not connect voice. Try again.",
+      noLiveKitUrl: "Voice is unavailable right now.",
     },
   },
 } as const;

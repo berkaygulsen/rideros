@@ -59,7 +59,7 @@ export const tr = {
     emailPlaceholder: "sen@ornek.com",
     passwordPlaceholder: "••••••••",
     errors: {
-      notConfigured: "Supabase ayarları eksik. .env dosyasını kontrol et.",
+      notConfigured: "Şu an sunucuya bağlanılamıyor. Daha sonra tekrar dene.",
       invalidCredentials: "E-posta veya şifre hatalı.",
       emailTaken: "Bu e-posta zaten kayıtlı.",
       emailNotConfirmed: "Önce e-posta adresini doğrula.",
@@ -88,7 +88,10 @@ export const tr = {
     genericError: "Profil kaydedilemedi. Tekrar dene.",
   },
   errors: {
-    profileLoad: "Profilin yüklenemedi. API’ye ulaşabildiğinden emin ol.",
+    profileLoad: "Profilin yüklenemedi. Bağlantını kontrol edip tekrar dene.",
+    generic: "Bir şeyler ters gitti. Tekrar dene.",
+    network: "İnternete ulaşılamadı. Bağlantını kontrol et.",
+    serverBusy: "Servise şu an ulaşılamıyor. Birazdan tekrar dene.",
     retry: "Tekrar dene",
   },
   home: {
@@ -499,7 +502,6 @@ export const tr = {
     unmute: "Mikrofonu aç",
     needsDevBuildHint: "Ses için development build gerekir (Expo Go yetmez).",
     errors: {
-      network: "Ağa ulaşılamadı. API ve LiveKit adreslerini kontrol et.",
       unauthorized: "Oturum geçersiz. Tekrar giriş yap.",
       notMember: "Bu sürüşün üyesi değilsin.",
       kicked: "Bu sürüşten çıkarıldın.",
@@ -507,7 +509,7 @@ export const tr = {
       notLive: "Sürüş henüz canlı değil. Önce başlat.",
       full: "Sürüş dolu (en fazla 20 kişi).",
       closed: "Sürüş kapandı.",
-      cannotStart: "Sürüş başlatılamadı. LiveKit ayakta mı bak.",
+      cannotStart: "Sürüş başlatılamadı. Biraz sonra tekrar dene.",
       conflict: "Sürüş bu işlem için uygun değil.",
       notFound: "Sürüş bulunamadı. Kodu kontrol et.",
       inviteRequired: "Bu sürüş özel. Kodu kontrol et.",
@@ -515,9 +517,7 @@ export const tr = {
       micDenied: "Mikrofon izni kapalı. Konuşmak için Ayarlar’dan izin ver.",
       reconnectFailed:
         "Yeniden bağlanılamadı. Çekimi kontrol edip Yeniden bağlan’a dokun.",
-      notReady: "API adresi eksik. .env dosyasına bak.",
-      noLiveKitUrl: "LiveKit URL yok. EXPO_PUBLIC_LIVEKIT_URL değerini ayarla.",
-      generic: "Ses bağlantısı kurulamadı. Tekrar dene.",
+      noLiveKitUrl: "Ses şu an kullanılamıyor.",
     },
   },
 } as const;

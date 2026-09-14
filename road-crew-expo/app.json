@@ -12,10 +12,7 @@
       "supportsTablet": false,
       "infoPlist": {
         "NSMicrophoneUsageDescription": "Rider OS uses the microphone for group ride voice.",
-        "UIBackgroundModes": [
-          "audio",
-          "location"
-        ],
+        "UIBackgroundModes": ["audio", "location"],
         "NSLocationWhenInUseUsageDescription": "Rider OS shows your position on the group ride map.",
         "NSLocationAlwaysAndWhenInUseUsageDescription": "Rider OS keeps your position on the group ride map while the screen is locked."
       },
@@ -26,27 +23,19 @@
         "NSPrivacyAccessedAPITypes": [
           {
             "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryUserDefaults",
-            "NSPrivacyAccessedAPITypeReasons": [
-              "CA92.1"
-            ]
+            "NSPrivacyAccessedAPITypeReasons": ["CA92.1"]
           },
           {
             "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryFileTimestamp",
-            "NSPrivacyAccessedAPITypeReasons": [
-              "C617.1"
-            ]
+            "NSPrivacyAccessedAPITypeReasons": ["C617.1"]
           },
           {
             "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategorySystemBootTime",
-            "NSPrivacyAccessedAPITypeReasons": [
-              "35F9.1"
-            ]
+            "NSPrivacyAccessedAPITypeReasons": ["35F9.1"]
           },
           {
             "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryDiskSpace",
-            "NSPrivacyAccessedAPITypeReasons": [
-              "E174.1"
-            ]
+            "NSPrivacyAccessedAPITypeReasons": ["E174.1"]
           }
         ]
       },
@@ -129,10 +118,7 @@
               "pathPrefix": "/club"
             }
           ],
-          "category": [
-            "BROWSABLE",
-            "DEFAULT"
-          ]
+          "category": ["BROWSABLE", "DEFAULT"]
         }
       ]
     },
@@ -196,6 +182,10 @@
       "eas": {
         "projectId": "ce157a91-a680-4b79-ad4d-b1379ece5126"
       }
+    },
+    "locales": {
+      "en": "./locales/en.json",
+      "tr": "./locales/tr.json"
     }
   }
 }

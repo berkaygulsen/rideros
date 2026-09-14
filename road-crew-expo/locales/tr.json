@@ -1,0 +1,8 @@
+{
+  "NSMicrophoneUsageDescription": "Rider OS, grup sürüşünde konuşabilmen için mikrofonu kullanır.",
+  "NSLocationWhenInUseUsageDescription": "Rider OS, sürüş sırasında konumunu grubun haritasında gösterir.",
+  "NSLocationAlwaysAndWhenInUseUsageDescription": "Rider OS, ekran kilitliyken de konumunu grubun haritasında tutar. Konum yalnızca sürüş sürerken ve yalnızca o sürüşün üyeleriyle paylaşılır.",
+  "NSCameraUsageDescription": "Rider OS, sürüş davet QR kodlarını okutmak için kamerayı kullanır. Grup sesi yalnızca sestir, görüntü kullanılmaz.",
+  "NSBluetoothAlwaysUsageDescription": "Rider OS, sesi intercom'una yönlendirmek için Bluetooth'u kullanır.",
+  "CFBundleDisplayName": "Rider OS"
+}

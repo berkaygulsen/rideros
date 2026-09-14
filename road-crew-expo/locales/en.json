@@ -1,0 +1,8 @@
+{
+  "NSMicrophoneUsageDescription": "Rider OS uses the microphone so you can talk on a group ride.",
+  "NSLocationWhenInUseUsageDescription": "Rider OS shows your position on the group ride map.",
+  "NSLocationAlwaysAndWhenInUseUsageDescription": "Rider OS keeps your position on the group ride map while the screen is locked. Location is shared only while a ride is running, and only with that ride's members.",
+  "NSCameraUsageDescription": "Rider OS uses the camera to scan ride invite QR codes. Group voice is audio only and never uses video.",
+  "NSBluetoothAlwaysUsageDescription": "Rider OS uses Bluetooth to route audio to your intercom.",
+  "CFBundleDisplayName": "Rider OS"
+}

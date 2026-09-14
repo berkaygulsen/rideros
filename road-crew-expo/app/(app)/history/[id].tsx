@@ -1,14 +1,16 @@
 import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import * as FileSystem from 'expo-file-system/legacy';
 import { router, useLocalSearchParams } from 'expo-router';
+import * as Sharing from 'expo-sharing';
 import { useTranslation } from 'react-i18next';
 
 import { RouteMap } from '@/components/ride/RouteMap';
 import { Button } from '@/components/ui/Button';
 import { Screen } from '@/components/ui/Screen';
-import { getHistory, type HistoryDetail } from '@/lib/api';
+import { getHistory, getRideGPX, type HistoryDetail } from '@/lib/api';
 import { formatDateTime, formatDistance, formatDuration } from '@/lib/format';
-import { rideErrorKey } from '@/lib/ride-errors';
+import { isProError, rideErrorKey } from '@/lib/ride-errors';
 import { requireToken } from '@/lib/session';
 import { useAuthStore } from '@/store/auth';
 import { colors, radius, space, type } from '@/theme/tokens';
@@ -19,6 +21,8 @@ export default function HistoryDetailScreen() {
   const unit = useAuthStore((state) => state.profile?.unit_system ?? 'metric');
   const [detail, setDetail] = useState<HistoryDetail | null>(null);
   const [errorKey, setErrorKey] = useState<string | null>(null);
+  const [exporting, setExporting] = useState(false);
+  const [needsPro, setNeedsPro] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -50,6 +54,30 @@ export default function HistoryDetailScreen() {
 
   const myDuration = detail.sessions.reduce((max, s) => Math.max(max, s.duration_s), 0);
 
+  const onExport = () => {
+    setExporting(true);
+    setErrorKey(null);
+    void (async () => {
+      try {
+        const { body, filename } = await getRideGPX(await requireToken(), id);
+        // Write it out first: the share sheet hands over a file, not a string.
+        const target = `${FileSystem.cacheDirectory ?? ''}${filename}`;
+        await FileSystem.writeAsStringAsync(target, body);
+        if (await Sharing.isAvailableAsync()) {
+          await Sharing.shareAsync(target, {
+            mimeType: 'application/gpx+xml',
+            dialogTitle: filename,
+          });
+        }
+      } catch (error) {
+        setNeedsPro(isProError(error));
+        setErrorKey(rideErrorKey(error));
+      } finally {
+        setExporting(false);
+      }
+    })();
+  };
+
   return (
     <View style={styles.screen}>
       <View style={styles.map}>
@@ -66,6 +94,18 @@ export default function HistoryDetailScreen() {
           <Stat label={t('history.duration')} value={formatDuration(myDuration)} />
           <Stat label={t('history.riders')} value={String(detail.sessions.length)} />
         </View>
+
+        {errorKey ? <Text style={styles.error}>{t(errorKey)}</Text> : null}
+        {needsPro ? (
+          <Button label={t('paywall.open')} onPress={() => router.push('/(app)/paywall')} />
+        ) : (
+          <Button
+            label={t('history.exportGpx')}
+            variant="secondary"
+            onPress={onExport}
+            loading={exporting}
+          />
+        )}
 
         <Text style={styles.section}>{t('history.riders')}</Text>
         {detail.sessions.map((session) => (
@@ -175,6 +215,10 @@ const styles = StyleSheet.create({
   },
   rowMeta: {
     color: colors.muted,
+    fontSize: type.caption,
+  },
+  error: {
+    color: colors.danger,
     fontSize: type.caption,
   },
   wait: {

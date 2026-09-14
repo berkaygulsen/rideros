@@ -1,6 +1,7 @@
 import { env } from './env';
 
 export type UnitSystem = 'metric' | 'imperial';
+export type Plan = 'free' | 'pro';
 
 export type UserProfile = {
   id: string;
@@ -9,6 +10,8 @@ export type UserProfile = {
   avatar_url: string | null;
   locale: string;
   unit_system: UnitSystem;
+  /** What the app offers. What it allows is decided by the server. */
+  plan: Plan;
   created_at: string;
   updated_at: string;
 };
@@ -61,6 +64,10 @@ export type ApiErrorReason =
   | 'attachment_too_large'
   | 'attachment_type'
   | 'media_unavailable'
+  | 'pro_required'
+  | 'ride_full_free'
+  | 'history_too_old'
+  | 'schedule_not_found'
   | 'database_unavailable'
   | 'redis_unavailable';
 
@@ -177,6 +184,8 @@ export type RideMember = {
 
 export type RideDetail = RideSummary & {
   members: RideMember[];
+  /** How many riders this ride may hold; the owner's plan sets it. */
+  capacity: number;
 };
 
 export type JoinPreview = {
@@ -415,6 +424,99 @@ export function deletePushToken(token: string, pushToken: string): Promise<{ sta
     method: 'DELETE',
     body: { token: pushToken },
   });
+}
+
+// --- Pro ------------------------------------------------------------------
+
+export type RideStats = {
+  rides: number;
+  distance_m: number;
+  duration_s: number;
+  longest_m: number;
+  longest_s: number;
+};
+
+export function getRideStats(token: string): Promise<RideStats> {
+  return request<RideStats>('/v1/history/stats', token);
+}
+
+/** GPX comes back as a file body, not JSON. */
+export async function getRideGPX(
+  token: string,
+  rideId: string,
+): Promise<{ body: string; filename: string }> {
+  const response = await fetch(`${apiBase()}/v1/history/${encodeURIComponent(rideId)}/gpx`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!response.ok) {
+    throw await parseError(response);
+  }
+  const disposition = response.headers.get('Content-Disposition') ?? '';
+  const match = /filename="?([^"]+)"?/i.exec(disposition);
+  return { body: await response.text(), filename: match?.[1] ?? 'ride.gpx' };
+}
+
+export type RideSchedule = {
+  id: string;
+  title: string;
+  visibility: RideVisibility;
+  /** 0 = Sunday .. 6 = Saturday. */
+  weekday: number;
+  /** Minutes past midnight, in the schedule's own timezone. */
+  minute_of_day: number;
+  timezone: string;
+  active: boolean;
+  next_start_at: string;
+  club_id: string | null;
+  channel_id: string | null;
+};
+
+export function listSchedules(token: string): Promise<{ schedules: RideSchedule[] }> {
+  return request<{ schedules: RideSchedule[] }>('/v1/schedules', token);
+}
+
+export function createSchedule(
+  token: string,
+  body: {
+    title: string;
+    visibility?: RideVisibility;
+    weekday: number;
+    minute_of_day: number;
+    timezone: string;
+    club_id?: string | null;
+    channel_id?: string | null;
+  },
+): Promise<RideSchedule> {
+  return request<RideSchedule>('/v1/schedules', token, { method: 'POST', body });
+}
+
+export function setScheduleActive(
+  token: string,
+  scheduleId: string,
+  active: boolean,
+): Promise<RideSchedule> {
+  return request<RideSchedule>(`/v1/schedules/${encodeURIComponent(scheduleId)}/active`, token, {
+    method: 'POST',
+    body: { active },
+  });
+}
+
+export function deleteSchedule(token: string, scheduleId: string): Promise<{ status: string }> {
+  return request<{ status: string }>(`/v1/schedules/${encodeURIComponent(scheduleId)}`, token, {
+    method: 'DELETE',
+  });
+}
+
+export type BillingState = {
+  pro: boolean;
+  expires_at?: string | null;
+  /** False when the server has no store credentials; plans are manual. */
+  configured: boolean;
+};
+
+/** Called straight after a purchase so the unlock does not wait on a webhook. */
+export function syncBilling(token: string): Promise<BillingState> {
+  return request<BillingState>('/v1/billing/sync', token, { method: 'POST' });
 }
 
 // --- Clubs -------------------------------------------------------------

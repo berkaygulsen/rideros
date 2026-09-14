@@ -23,7 +23,7 @@ import {
   type RideDetail,
 } from '@/lib/api';
 import { ApiError } from '@/lib/api';
-import { rideErrorKey } from '@/lib/ride-errors';
+import { isProError, rideErrorKey } from '@/lib/ride-errors';
 import {
   getCurrentFix,
   requestTrackingPermissions,
@@ -48,6 +48,8 @@ export default function RideScreen() {
   const [follow, setFollow] = useState<FollowMode>('me');
   const [trackingMode, setTrackingMode] = useState<TrackingMode>('balanced');
   const [locationDenied, setLocationDenied] = useState(false);
+  // Kept apart from errorKey so the screen can offer the upgrade, not just the text.
+  const [lastError, setLastError] = useState<unknown>(null);
   const insets = useSafeAreaInsets();
 
   const reload = useCallback(async () => {
@@ -116,6 +118,7 @@ export default function RideScreen() {
       try {
         await fn();
       } catch (error) {
+        setLastError(error);
         setErrorKey(rideErrorKey(error));
       } finally {
         setBusy(false);
@@ -193,6 +196,9 @@ export default function RideScreen() {
         <Text style={styles.body}>{t('ride.lobbyBody')}</Text>
 
         {errorKey ? <Text style={styles.error}>{t(errorKey)}</Text> : null}
+        {isProError(lastError) ? (
+          <Button label={t('paywall.open')} onPress={() => router.push('/(app)/paywall')} />
+        ) : null}
 
         <View style={styles.form}>
           <ReadinessCard />
@@ -200,12 +206,25 @@ export default function RideScreen() {
           <RideInviteCard rideId={ride.id} canRotate={isOwner} />
 
           <Button
-            label={t('ride.members.title', {
+            label={t('ride.seats', {
               n: ride.members.filter((m) => m.status === 'joined').length,
+              capacity: ride.capacity,
             })}
             variant="secondary"
             onPress={() => setMembersOpen(true)}
           />
+
+          {isOwner && ride.capacity < 20 ? (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => router.push('/(app)/paywall')}
+              style={styles.upsell}
+            >
+              <Text style={styles.upsellText}>
+                {t('ride.capacityUpsell', { capacity: ride.capacity })}
+              </Text>
+            </Pressable>
+          ) : null}
 
           {isOwner ? (
             <>
@@ -498,6 +517,18 @@ const styles = StyleSheet.create({
     color: colors.muted,
     fontSize: type.body,
     textAlign: 'center',
+  },
+  upsell: {
+    backgroundColor: colors.surfaceRaised,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.accent,
+    padding: space.md,
+  },
+  upsellText: {
+    color: colors.text,
+    fontSize: type.caption,
+    lineHeight: 22,
   },
   warning: {
     color: colors.accent,

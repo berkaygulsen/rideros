@@ -14,4 +14,8 @@ export const env = {
   supabaseUrl: process.env.EXPO_PUBLIC_SUPABASE_URL ?? '',
   supabaseAnonKey: process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? '',
   livekitUrl: process.env.EXPO_PUBLIC_LIVEKIT_URL ?? '',
+  // Public SDK keys, safe to ship: they can only read offerings and start a
+  // purchase. The secret key that grants entitlements lives on the server.
+  revenueCatIosKey: process.env.EXPO_PUBLIC_REVENUECAT_IOS_KEY ?? '',
+  revenueCatAndroidKey: process.env.EXPO_PUBLIC_REVENUECAT_ANDROID_KEY ?? '',
 };

@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/Button';
 import { Screen } from '@/components/ui/Screen';
-import { listHistory, type HistoryItem } from '@/lib/api';
+import { getRideStats, listHistory, type HistoryItem, type RideStats } from '@/lib/api';
 import { formatDateTime, formatDistance, formatDuration } from '@/lib/format';
 import { rideErrorKey } from '@/lib/ride-errors';
 import { requireToken } from '@/lib/session';
@@ -15,15 +15,20 @@ import { colors, radius, space, type } from '@/theme/tokens';
 export default function HistoryScreen() {
   const { t, i18n } = useTranslation();
   const unit = useAuthStore((state) => state.profile?.unit_system ?? 'metric');
+  const isPro = useAuthStore((state) => state.profile?.plan === 'pro');
   const [rides, setRides] = useState<HistoryItem[]>([]);
+  const [stats, setStats] = useState<RideStats | null>(null);
   const [errorKey, setErrorKey] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
   const load = useCallback(async () => {
     try {
-      const { rides: items } = await listHistory(await requireToken());
+      const token = await requireToken();
+      const { rides: items } = await listHistory(token);
       setRides(items);
       setErrorKey(null);
+      // Statistics are Pro; a refusal here is the expected answer, not a fault.
+      setStats(await getRideStats(token).catch(() => null));
     } catch (error) {
       setErrorKey(rideErrorKey(error));
     }
@@ -55,6 +60,33 @@ export default function HistoryScreen() {
               void load().finally(() => setRefreshing(false));
             }}
           />
+        }
+        ListHeaderComponent={
+          stats ? (
+            <View style={styles.summary}>
+              <Text style={styles.summaryTitle}>{t('history.totals')}</Text>
+              <View style={styles.stats}>
+                <Stat label={t('history.rides')} value={String(stats.rides)} />
+                <Stat label={t('history.distance')} value={formatDistance(stats.distance_m, unit)} />
+                <Stat label={t('history.duration')} value={formatDuration(stats.duration_s)} />
+              </View>
+              <Text style={styles.summaryMeta}>
+                {t('history.longest', { value: formatDistance(stats.longest_m, unit) })}
+              </Text>
+            </View>
+          ) : (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => router.push('/(app)/paywall')}
+              style={styles.locked}
+            >
+              <Text style={styles.lockedTitle}>{t('history.lockedTitle')}</Text>
+              <Text style={styles.lockedBody}>{t('history.lockedBody')}</Text>
+            </Pressable>
+          )
+        }
+        ListFooterComponent={
+          isPro ? null : <Text style={styles.windowNote}>{t('history.windowNote')}</Text>
         }
         ListEmptyComponent={<Text style={styles.empty}>{t('history.empty')}</Text>}
         renderItem={({ item }) => (
@@ -147,5 +179,48 @@ const styles = StyleSheet.create({
     color: colors.danger,
     fontSize: type.caption,
     marginBottom: space.sm,
+  },
+  summary: {
+    backgroundColor: colors.surfaceRaised,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: space.lg,
+    gap: space.sm,
+    marginBottom: space.sm,
+  },
+  summaryTitle: {
+    color: colors.text,
+    fontSize: type.body,
+    fontWeight: '800',
+  },
+  summaryMeta: {
+    color: colors.muted,
+    fontSize: type.caption,
+  },
+  locked: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.accent,
+    padding: space.lg,
+    gap: space.xs,
+    marginBottom: space.sm,
+  },
+  lockedTitle: {
+    color: colors.text,
+    fontSize: type.body,
+    fontWeight: '800',
+  },
+  lockedBody: {
+    color: colors.muted,
+    fontSize: type.caption,
+    lineHeight: 22,
+  },
+  windowNote: {
+    color: colors.muted,
+    fontSize: type.caption,
+    textAlign: 'center',
+    paddingTop: space.md,
   },
 });

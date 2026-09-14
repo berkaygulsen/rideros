@@ -11,6 +11,7 @@ import {
   type UserProfile,
 } from '@/lib/api';
 import { AuthConfigError } from '@/lib/auth-errors';
+import { configureBilling, resetBilling } from '@/lib/billing';
 import { unregisterPush } from '@/lib/push';
 import { getAccessToken, supabase } from '@/lib/supabase';
 
@@ -33,6 +34,8 @@ type AuthState = {
   deleteAccount: () => Promise<void>;
   saveProfile: (body: UpsertMeBody) => Promise<void>;
   retryProfile: () => Promise<void>;
+  /** Re-reads the profile without flashing the loading state, after a purchase. */
+  refreshProfile: () => Promise<void>;
 };
 
 let bootstrapped = false;
@@ -53,6 +56,9 @@ async function loadProfile(token: string): Promise<{
   try {
     const profile = await getMe(token);
     applyLocale(profile.locale);
+    // RevenueCat is keyed by our own user id, which is what lets the store
+    // webhook credit the right rider.
+    void configureBilling(profile.id);
     return { profile, profileStatus: 'ready', profileError: null };
   } catch (error) {
     if (
@@ -201,6 +207,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   signOut: async () => {
     // While the session is still valid: the API authenticates the delete.
     await unregisterPush();
+    await resetBilling();
     if (supabase) {
       await supabase.auth.signOut();
     }
@@ -219,6 +226,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       throw new ApiError(401, 'unauthorized', 'not signed in');
     }
     await unregisterPush();
+    await resetBilling();
     await deleteAccount(token);
     // The Supabase user is gone, so signOut may fail server-side; the local
     // session has to be cleared either way.
@@ -246,6 +254,20 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     set({ profile, profileStatus: 'ready', profileError: null });
   },
 
+  refreshProfile: async () => {
+    const token = await getAccessToken();
+    if (!token) {
+      return;
+    }
+    try {
+      const profile = await getMe(token);
+      applyLocale(profile.locale);
+      set({ profile, profileStatus: 'ready', profileError: null });
+    } catch {
+      // Keep whatever is on screen: this only ever runs to pick up a change.
+    }
+  },
+
   retryProfile: async () => {
     const session = get().session;
     if (!session) {
@@ -255,6 +277,11 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     await applySession(session);
   },
 }));
+
+/** What the app offers. What it allows is decided by the server. */
+export function useIsPro(): boolean {
+  return useAuthStore((state) => state.profile?.plan === 'pro');
+}
 
 export function isAuthReady(
   hydrated: boolean,

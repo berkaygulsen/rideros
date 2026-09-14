@@ -30,6 +30,7 @@ npm install
 | `EXPO_PUBLIC_SUPABASE_URL` | Supabase project URL |
 | `EXPO_PUBLIC_SUPABASE_ANON_KEY` | Supabase anon key |
 | `EXPO_PUBLIC_LIVEKIT_URL` | LiveKit WebSocket (`ws://localhost:7880`) |
+| `EXPO_PUBLIC_REVENUECAT_IOS_KEY` / `..._ANDROID_KEY` | RevenueCat public SDK keys. Safe to ship: they read offerings and start a purchase, nothing else. Empty turns the paywall into "coming soon" while every Pro gate still holds. |
 | `GOOGLE_MAPS_API_KEY` | Android only: `react-native-maps` renders Google Maps and shows a blank tile grid without it. iOS uses Apple Maps and needs nothing. Read by [`app.config.js`](./app.config.js) at build time, never by the app. |
 
 `.env` is gitignored, so EAS Build never sees it: the values for cloud builds
@@ -126,6 +127,31 @@ npm run sync-docs                # copy product docs from ../road-crew-API/.docs
 ```
 
 CI (`.github/workflows/ci.yml`) runs all of the above plus iOS/Android JS bundling. API errors are handled by `error.reason` (see [`src/lib/ride-errors.ts`](./src/lib/ride-errors.ts)), never by message text.
+
+## Rider Pro
+
+Free is everything a group ride needs and stays that way: group voice, the live map,
+SOS, creating and joining rides, and the last 30 days of history. Pro only opens things
+the organiser feels, never anything mid-ride:
+
+| | Free | Pro |
+|---|---|---|
+| Keep a club | – | ✓ |
+| Riders per ride | 6 | 20 |
+| History | 30 days | all of it |
+| Riding totals, GPX export | – | ✓ |
+| Recurring rides | – | ✓ |
+
+Ride capacity follows the **owner's** plan, so nobody ever pays for their own seat.
+
+Purchases go through RevenueCat (`react-native-purchases`). The app user id handed to
+RevenueCat is our own user id, which is what lets the store webhook credit the right
+rider. Nothing in the app decides what is unlocked — [`src/lib/billing.ts`](./src/lib/billing.ts)
+buys, then calls `POST /v1/billing/sync` and re-reads the profile, because every gate is
+enforced server-side.
+
+With no RevenueCat keys the paywall says "coming soon" and the gates still hold; plans
+are granted by hand. That is how the field test runs.
 
 ## Deep links
 

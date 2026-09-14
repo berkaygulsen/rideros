@@ -27,6 +27,10 @@ const byReason: Partial<Record<ApiErrorReason, string>> = {
   attachment_too_large: 'club.errors.photoTooLarge',
   attachment_type: 'club.errors.photoType',
   media_unavailable: 'club.errors.photosOff',
+  pro_required: 'paywall.errors.proRequired',
+  ride_full_free: 'paywall.errors.rideFullFree',
+  history_too_old: 'paywall.errors.historyTooOld',
+  schedule_not_found: 'paywall.errors.scheduleNotFound',
   database_unavailable: 'voice.errors.notReady',
   redis_unavailable: 'voice.errors.notReady',
 };
@@ -47,6 +51,16 @@ export function rideErrorKey(error: unknown): string {
     return 'voice.errors.generic';
   }
   return (error.reason && byReason[error.reason]) || byCode[error.code] || 'voice.errors.generic';
+}
+
+/** True when the way past this error is an upgrade, not a retry. */
+export function isProError(error: unknown): boolean {
+  return (
+    error instanceof ApiError &&
+    (error.reason === 'pro_required' ||
+      error.reason === 'ride_full_free' ||
+      error.reason === 'history_too_old')
+  );
 }
 
 /** Errors after which retrying the same voice connection cannot succeed. */

@@ -8,10 +8,12 @@ import { Screen } from '@/components/ui/Screen';
 import { listClubs, type ClubSummary } from '@/lib/api';
 import { rideErrorKey } from '@/lib/ride-errors';
 import { requireToken } from '@/lib/session';
+import { useAuthStore } from '@/store/auth';
 import { colors, radius, space, type } from '@/theme/tokens';
 
 export default function ClubsScreen() {
   const { t } = useTranslation();
+  const isPro = useAuthStore((state) => state.profile?.plan === 'pro');
   const [clubs, setClubs] = useState<ClubSummary[]>([]);
   const [errorKey, setErrorKey] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -81,7 +83,10 @@ export default function ClubsScreen() {
       />
 
       <View style={styles.actions}>
-        <Button label={t('club.list.create')} onPress={() => router.push('/(app)/clubs/create')} />
+        <Button
+          label={isPro ? t('club.list.create') : t('club.list.createPro')}
+          onPress={() => router.push(isPro ? '/(app)/clubs/create' : '/(app)/paywall')}
+        />
         <Button
           label={t('club.list.join')}
           variant="secondary"

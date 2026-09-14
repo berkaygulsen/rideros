@@ -118,6 +118,11 @@ export default function HomeScreen() {
           onPress={() => router.push('/(app)/clubs')}
         />
         <Button
+          label={t('home.schedules')}
+          variant="ghost"
+          onPress={() => router.push('/(app)/schedules')}
+        />
+        <Button
           label={t('home.history')}
           variant="ghost"
           onPress={() => router.push('/(app)/history')}

@@ -9,7 +9,7 @@ import { Screen } from '@/components/ui/Screen';
 import { TextField } from '@/components/ui/TextField';
 import { getJoinPreview, joinRide, type JoinPreview } from '@/lib/api';
 import { CODE_LENGTH, normalizeCode, parseJoinPayload } from '@/lib/join';
-import { rideErrorKey } from '@/lib/ride-errors';
+import { isProError, rideErrorKey } from '@/lib/ride-errors';
 import { requireToken } from '@/lib/session';
 import { colors, radius, space, type } from '@/theme/tokens';
 
@@ -22,6 +22,8 @@ export default function JoinRideScreen() {
   const [scanning, setScanning] = useState(false);
   const [busy, setBusy] = useState(false);
   const [errorKey, setErrorKey] = useState<string | null>(null);
+  // A full free ride is not a dead end: the organiser can lift the limit.
+  const [proError, setProError] = useState(false);
   const [permission, requestPermission] = useCameraPermissions();
   // A QR code fires onBarcodeScanned many times a second.
   const handled = useRef(false);
@@ -78,6 +80,7 @@ export default function JoinRideScreen() {
         await joinRide(await requireToken(), preview.id, { code });
         router.replace(`/(app)/ride/${preview.id}`);
       } catch (error) {
+        setProError(isProError(error));
         setErrorKey(rideErrorKey(error));
       } finally {
         setBusy(false);
@@ -130,6 +133,9 @@ export default function JoinRideScreen() {
         <Button label={t('join.scan')} variant="ghost" onPress={onScanPress} />
 
         {errorKey ? <Text style={styles.error}>{t(errorKey)}</Text> : null}
+        {proError ? (
+          <Button label={t('paywall.open')} onPress={() => router.push('/(app)/paywall')} />
+        ) : null}
 
         {preview ? (
           <View style={styles.card}>

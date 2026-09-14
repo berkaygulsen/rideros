@@ -19,7 +19,14 @@ import { colors, space, type } from '@/theme/tokens';
  * skip the very screen the rider came here to use.
  */
 
-type Recovery = { accessToken: string; refreshToken: string } | { error: string } | null;
+type Recovery =
+  | { accessToken: string; refreshToken: string }
+  | { code: string }
+  | { error: string }
+  | null;
+
+/** How long to wait for a link to produce a session before calling it broken. */
+const RECOVERY_TIMEOUT_MS = 8000;
 
 /**
  * Supabase returns the session in the fragment, which expo-router does not
@@ -48,6 +55,10 @@ function parseRecovery(url: string | null): Recovery {
   if (params.access_token && params.refresh_token) {
     return { accessToken: params.access_token, refreshToken: params.refresh_token };
   }
+  // The PKCE shape of the same link.
+  if (params.code) {
+    return { code: params.code };
+  }
   return null;
 }
 
@@ -56,6 +67,7 @@ export default function ResetPasswordScreen() {
   const url = Linking.useURL();
   const session = useAuthStore((state) => state.session);
   const startPasswordRecovery = useAuthStore((state) => state.startPasswordRecovery);
+  const exchangeRecoveryCode = useAuthStore((state) => state.exchangeRecoveryCode);
   const setPassword = useAuthStore((state) => state.setPassword);
 
   const [recoveryState, setRecoveryState] = useState<'pending' | 'open' | 'failed'>('pending');
@@ -63,25 +75,58 @@ export default function ResetPasswordScreen() {
   const [errorKey, setErrorKey] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  const recovery = useMemo(() => parseRecovery(url), [url]);
+  // useURL only reports links that arrive while the screen is mounted; a cold
+  // start from the mail app delivers the link through getInitialURL instead.
+  const [initialUrl, setInitialUrl] = useState<string | null | undefined>(undefined);
+  useEffect(() => {
+    let cancelled = false;
+    void Linking.getInitialURL()
+      .then((value) => !cancelled && setInitialUrl(value))
+      .catch(() => !cancelled && setInitialUrl(null));
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const recovery = useMemo(
+    () => parseRecovery(url) ?? parseRecovery(initialUrl ?? null),
+    [url, initialUrl],
+  );
 
   useEffect(() => {
     if (!recovery || 'error' in recovery) {
       return;
     }
     let cancelled = false;
-    void startPasswordRecovery(recovery.accessToken, recovery.refreshToken)
+    const opened =
+      'code' in recovery
+        ? exchangeRecoveryCode(recovery.code)
+        : startPasswordRecovery(recovery.accessToken, recovery.refreshToken);
+    void opened
       .then(() => !cancelled && setRecoveryState('open'))
       .catch(() => !cancelled && setRecoveryState('failed'));
     return () => {
       cancelled = true;
     };
-  }, [recovery, startPasswordRecovery]);
+  }, [recovery, startPasswordRecovery, exchangeRecoveryCode]);
 
-  const expired = (recovery != null && 'error' in recovery) || recoveryState === 'failed';
+  // A spinner that never resolves is worse than an error: it leaves the rider
+  // with nothing to tap. If nothing usable turns up, say the link is broken and
+  // offer a new one.
+  const [timedOut, setTimedOut] = useState(false);
+  useEffect(() => {
+    if (recoveryState === 'open') {
+      return;
+    }
+    const timer = setTimeout(() => setTimedOut(true), RECOVERY_TIMEOUT_MS);
+    return () => clearTimeout(timer);
+  }, [recoveryState]);
+
   // No token in the link means the rider opened this screen themselves, which
   // is only useful when they are already signed in.
   const ready = recoveryState === 'open' || (recovery == null && Boolean(session));
+  const expired =
+    (recovery != null && 'error' in recovery) || recoveryState === 'failed' || (timedOut && !ready);
 
   const onSave = async () => {
     setErrorKey(null);

@@ -35,6 +35,8 @@ type AuthState = {
   requestPasswordReset: (email: string) => Promise<void>;
   /** Opens the session the recovery link carries, so the password can be set. */
   startPasswordRecovery: (accessToken: string, refreshToken: string) => Promise<void>;
+  /** The same thing for the PKCE shape of the link, which carries a code. */
+  exchangeRecoveryCode: (code: string) => Promise<void>;
   setPassword: (password: string) => Promise<void>;
   deleteAccount: () => Promise<void>;
   saveProfile: (body: UpsertMeBody) => Promise<void>;
@@ -238,14 +240,26 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     if (!supabase) {
       throw new AuthConfigError('not_configured');
     }
-    const { data, error } = await supabase.auth.setSession({
+    const { error } = await supabase.auth.setSession({
       access_token: accessToken,
       refresh_token: refreshToken,
     });
     if (error) {
       throw error;
     }
-    await applySession(data.session, 'SIGNED_IN');
+    // Deliberately not awaiting applySession: setSession already fires the auth
+    // listener, which loads the profile. Waiting for that here would make a
+    // slow profile request look like a broken recovery link.
+  },
+
+  exchangeRecoveryCode: async (code) => {
+    if (!supabase) {
+      throw new AuthConfigError('not_configured');
+    }
+    const { error } = await supabase.auth.exchangeCodeForSession(code);
+    if (error) {
+      throw error;
+    }
   },
 
   setPassword: async (password) => {

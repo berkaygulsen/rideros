@@ -1,19 +1,21 @@
-import { router } from 'expo-router';
-import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-import { useTranslation } from 'react-i18next';
+import { router } from "expo-router";
+import { useState } from "react";
+import { StyleSheet, Text, View } from "react-native";
+import { useTranslation } from "react-i18next";
 
-import { Button } from '@/components/ui/Button';
-import { Screen } from '@/components/ui/Screen';
-import { TextField } from '@/components/ui/TextField';
-import { authErrorKey } from '@/lib/auth-errors';
-import { useAuthStore } from '@/store/auth';
-import { colors, space, type } from '@/theme/tokens';
+import { Button } from "@/components/ui/Button";
+import { Screen } from "@/components/ui/Screen";
+import { TextField } from "@/components/ui/TextField";
+import { authErrorKey } from "@/lib/auth-errors";
+import { useAuthStore } from "@/store/auth";
+import { colors, space, type } from "@/theme/tokens";
 
 export default function ForgotPasswordScreen() {
   const { t } = useTranslation();
-  const requestPasswordReset = useAuthStore((state) => state.requestPasswordReset);
-  const [email, setEmail] = useState('');
+  const requestPasswordReset = useAuthStore(
+    (state) => state.requestPasswordReset,
+  );
+  const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
   const [errorKey, setErrorKey] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -34,12 +36,15 @@ export default function ForgotPasswordScreen() {
   if (sent) {
     return (
       <Screen scroll>
-        <Text style={styles.title}>{t('forgotPassword.sentTitle')}</Text>
+        <Text style={styles.title}>{t("forgotPassword.sentTitle")}</Text>
         <View style={styles.form}>
-          <Text style={styles.body}>{t('forgotPassword.sentBody', { email: email.trim() })}</Text>
+          <Text style={styles.body}>
+            {t("forgotPassword.sentBody", { email: email.trim() })}
+          </Text>
+          <Text style={styles.body}>{t("forgotPassword.openOnPhone")}</Text>
           <Button
-            label={t('forgotPassword.backToSignIn')}
-            onPress={() => router.replace('/(auth)/sign-in')}
+            label={t("forgotPassword.backToSignIn")}
+            onPress={() => router.replace("/(auth)/sign-in")}
           />
         </View>
       </Screen>
@@ -48,29 +53,29 @@ export default function ForgotPasswordScreen() {
 
   return (
     <Screen scroll>
-      <Text style={styles.title}>{t('forgotPassword.title')}</Text>
+      <Text style={styles.title}>{t("forgotPassword.title")}</Text>
       <View style={styles.form}>
-        <Text style={styles.body}>{t('forgotPassword.body')}</Text>
+        <Text style={styles.body}>{t("forgotPassword.body")}</Text>
         <TextField
-          label={t('auth.email')}
+          label={t("auth.email")}
           value={email}
           onChangeText={setEmail}
-          placeholder={t('auth.emailPlaceholder')}
+          placeholder={t("auth.emailPlaceholder")}
           keyboardType="email-address"
           autoComplete="email"
           textContentType="emailAddress"
         />
         {errorKey ? <Text style={styles.error}>{t(errorKey)}</Text> : null}
         <Button
-          label={t('forgotPassword.submit')}
+          label={t("forgotPassword.submit")}
           onPress={() => void onSend()}
           loading={loading}
           disabled={!email.trim()}
         />
         <Button
-          label={t('forgotPassword.backToSignIn')}
+          label={t("forgotPassword.backToSignIn")}
           variant="ghost"
-          onPress={() => router.replace('/(auth)/sign-in')}
+          onPress={() => router.replace("/(auth)/sign-in")}
         />
       </View>
     </Screen>
@@ -81,7 +86,7 @@ const styles = StyleSheet.create({
   title: {
     color: colors.text,
     fontSize: type.title,
-    fontWeight: '800',
+    fontWeight: "800",
     marginBottom: space.lg,
     marginTop: space.md,
   },
@@ -96,6 +101,6 @@ const styles = StyleSheet.create({
   error: {
     color: colors.danger,
     fontSize: type.caption,
-    textAlign: 'center',
+    textAlign: "center",
   },
 });

@@ -2,8 +2,19 @@
   "applinks": {
     "details": [
       {
-        "appIDs": ["5BB8Q38W7X.com.rideros.app"],
-        "components": [{ "/": "/join/*", "comment": "ride invite links open the app" }]
+        "appIDs": [
+          "5BB8Q38W7X.com.rideros.app"
+        ],
+        "components": [
+          {
+            "/": "/join/*",
+            "comment": "ride invite links open the app"
+          },
+          {
+            "/": "/club/*",
+            "comment": "club invite links open the app"
+          }
+        ]
       }
     ]
   }

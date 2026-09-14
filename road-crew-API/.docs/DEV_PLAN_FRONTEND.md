@@ -243,7 +243,7 @@ Backend location API bu fazdan önce hazır olmalı (Go Faz 4). POC 1–6’yı 
 
 ### Bilerek sonraya
 - Route planner, GPX, offline maps
-- Club, scheduled rides, duyurular
+- Club içi thread, tepki, okundu bilgisi
 - Chat
 - Rider Pro paywall
 
@@ -348,7 +348,8 @@ LiveKit URL: token yanıtındaki `url` veya client env. Secret asla client’ta 
 - [x] SOS
 - [x] History
 - [x] Push (Expo push servisi)
-- [x] Deep links (`rideros://join/{code}`; https için .well-known eksik)
+- [x] Deep links (`rideros://join/{code}`, `rideros://club/{code}`; https için Android parmak izi eksik)
+- [x] Kulüpler: akış, kanallar, üyeler/roller, pin, fotoğraf, planlı sürüş
 - [ ] Sentry + voice/map analytics
 - [ ] 10 ve 20 kişilik grup testi
 - [ ] 2 saatlik saha sürüşü

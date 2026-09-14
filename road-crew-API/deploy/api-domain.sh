@@ -33,6 +33,8 @@ render deploy/nginx-rider-os-hosts.conf > "$OUT/hosts.conf"
 render deploy/nginx-rider-os-hosts-bootstrap.conf > "$OUT/bootstrap.conf"
 
 scp -q "$OUT/hosts.conf" "$HOST:/opt/rider-os/nginx-rider-os-$SLUG.conf"
+# $connection_upgrade is defined once, globally; the vhosts only use it.
+scp -q deploy/nginx-upgrade-map.conf "$HOST:/etc/nginx/conf.d/rider-os-upgrade.conf"
 scp -q "$OUT/bootstrap.conf" "$HOST:/opt/rider-os/nginx-rider-os-$SLUG-bootstrap.conf"
 
 ssh "$HOST" "API_HOST='$API_HOST' LK_HOST='$LK_HOST' SLUG='$SLUG' bash -s" <<'EOSSH'

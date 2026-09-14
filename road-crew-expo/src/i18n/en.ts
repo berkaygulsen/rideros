@@ -197,6 +197,17 @@ export const en = {
       sos: 'SOS',
     },
   },
+  readiness: {
+    title: 'Before your first ride',
+    body: 'Both phones and apps get shut down in the background. Two minutes now saves a ride where nobody hears you.',
+    androidLocation: 'Location: allow "all the time", not "while using the app".',
+    androidBattery: 'Battery: turn off optimisation for Rider OS, or Android stops the ride service.',
+    androidNotify: 'Notifications: allow them, or the ride service cannot run at all.',
+    iosLocation: 'Location: choose "Always" so the map keeps moving with the screen locked.',
+    iosBackground: 'Background App Refresh: on. Low Power Mode can still cut it.',
+    openSettings: 'Open settings',
+    done: 'Checked',
+  },
   voice: {
     retryMic: 'Allow the microphone',
     connect: 'Connect voice',

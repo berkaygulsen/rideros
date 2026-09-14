@@ -198,6 +198,17 @@ export const tr = {
       sos: 'SOS',
     },
   },
+  readiness: {
+    title: 'İlk sürüşünden önce',
+    body: 'Telefonlar arka plandaki uygulamaları susturur. Şimdi iki dakika, kimsenin seni duymadığı bir sürüşü kurtarır.',
+    androidLocation: 'Konum: "her zaman" izni ver, "uygulamayı kullanırken" yetmez.',
+    androidBattery: 'Batarya: Rider OS için optimizasyonu kapat, yoksa Android sürüş servisini durdurur.',
+    androidNotify: 'Bildirim: izin ver, yoksa sürüş servisi hiç çalışamaz.',
+    iosLocation: 'Konum: "Her Zaman" seç ki ekran kilitliyken harita akmaya devam etsin.',
+    iosBackground: 'Arka Plan Yenileme: açık olsun. Düşük Güç Modu yine de kesebilir.',
+    openSettings: 'Ayarları aç',
+    done: 'Kontrol ettim',
+  },
   voice: {
     retryMic: 'Mikrofona izin ver',
     connect: 'Sese bağlan',

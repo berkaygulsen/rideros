@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { InviteCard } from '@/components/ride/InviteCard';
 import { MemberSheet } from '@/components/ride/MemberSheet';
+import { ReadinessCard } from '@/components/ride/ReadinessCard';
 import { RideMap, type FollowMode } from '@/components/ride/RideMap';
 import { SosButton } from '@/components/ride/SosButton';
 import { Button } from '@/components/ui/Button';
@@ -194,6 +195,8 @@ export default function RideScreen() {
         {errorKey ? <Text style={styles.error}>{t(errorKey)}</Text> : null}
 
         <View style={styles.form}>
+          <ReadinessCard />
+
           <InviteCard rideId={ride.id} canRotate={isOwner} />
 
           <Button

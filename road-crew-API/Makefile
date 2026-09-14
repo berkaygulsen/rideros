@@ -2,6 +2,7 @@
 
 TEST_DATABASE_URL ?= postgres://rider:rider@localhost:5433/rider_test?sslmode=disable
 TEST_LIVEKIT_URL ?= ws://localhost:7880
+TEST_REDIS_URL ?= redis://localhost:6379/1
 
 run:
 	go run ./cmd/api
@@ -22,7 +23,7 @@ test-db:
 		|| docker compose exec -T postgres createdb -U rider rider_test
 
 test-integration: test-db
-	TEST_DATABASE_URL="$(TEST_DATABASE_URL)" TEST_LIVEKIT_URL="$(TEST_LIVEKIT_URL)" go test -race -count=1 ./...
+	TEST_DATABASE_URL="$(TEST_DATABASE_URL)" TEST_LIVEKIT_URL="$(TEST_LIVEKIT_URL)" TEST_REDIS_URL="$(TEST_REDIS_URL)" go test -race -count=1 ./...
 
 lint:
 	golangci-lint run

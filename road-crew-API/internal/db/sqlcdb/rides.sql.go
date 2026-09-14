@@ -238,6 +238,41 @@ func (q *Queries) ListRidesForUser(ctx context.Context, arg ListRidesForUserPara
 	return items, nil
 }
 
+const rotateRideInvite = `-- name: RotateRideInvite :one
+UPDATE rides
+SET code = $2, invite_token = $3
+WHERE id = $1
+RETURNING id, code, owner_id, title, visibility, status, starts_at, ends_at, started_at, ended_at, invite_token, created_at
+`
+
+type RotateRideInviteParams struct {
+	ID          uuid.UUID `json:"id"`
+	Code        string    `json:"code"`
+	InviteToken string    `json:"invite_token"`
+}
+
+// Both the short code and the opaque token change, so a screenshotted QR or a
+// forwarded link stops working the moment the owner rotates.
+func (q *Queries) RotateRideInvite(ctx context.Context, arg RotateRideInviteParams) (Ride, error) {
+	row := q.db.QueryRow(ctx, rotateRideInvite, arg.ID, arg.Code, arg.InviteToken)
+	var i Ride
+	err := row.Scan(
+		&i.ID,
+		&i.Code,
+		&i.OwnerID,
+		&i.Title,
+		&i.Visibility,
+		&i.Status,
+		&i.StartsAt,
+		&i.EndsAt,
+		&i.StartedAt,
+		&i.EndedAt,
+		&i.InviteToken,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
 const startRide = `-- name: StartRide :one
 UPDATE rides
 SET status = 'live', started_at = now()
@@ -247,6 +282,38 @@ RETURNING id, code, owner_id, title, visibility, status, starts_at, ends_at, sta
 
 func (q *Queries) StartRide(ctx context.Context, id uuid.UUID) (Ride, error) {
 	row := q.db.QueryRow(ctx, startRide, id)
+	var i Ride
+	err := row.Scan(
+		&i.ID,
+		&i.Code,
+		&i.OwnerID,
+		&i.Title,
+		&i.Visibility,
+		&i.Status,
+		&i.StartsAt,
+		&i.EndsAt,
+		&i.StartedAt,
+		&i.EndedAt,
+		&i.InviteToken,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
+const transferRideOwner = `-- name: TransferRideOwner :one
+UPDATE rides
+SET owner_id = $2
+WHERE id = $1
+RETURNING id, code, owner_id, title, visibility, status, starts_at, ends_at, started_at, ended_at, invite_token, created_at
+`
+
+type TransferRideOwnerParams struct {
+	ID      uuid.UUID `json:"id"`
+	OwnerID uuid.UUID `json:"owner_id"`
+}
+
+func (q *Queries) TransferRideOwner(ctx context.Context, arg TransferRideOwnerParams) (Ride, error) {
+	row := q.db.QueryRow(ctx, transferRideOwner, arg.ID, arg.OwnerID)
 	var i Ride
 	err := row.Scan(
 		&i.ID,

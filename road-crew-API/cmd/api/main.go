@@ -19,8 +19,11 @@ import (
 	"github.com/road-crew/api/internal/config"
 	"github.com/road-crew/api/internal/db"
 	"github.com/road-crew/api/internal/domain"
+	"github.com/road-crew/api/internal/history"
 	httpx "github.com/road-crew/api/internal/http"
 	"github.com/road-crew/api/internal/livekitx"
+	"github.com/road-crew/api/internal/location"
+	"github.com/road-crew/api/internal/push"
 	"github.com/road-crew/api/internal/ride"
 	"github.com/road-crew/api/internal/user"
 )
@@ -79,7 +82,19 @@ func main() {
 		MaxParticipants:  domain.MaxRideMembers,
 	})
 	users := user.New(pool)
-	rides := ride.New(pool, users, lk, cfg.JoinBaseURL, log)
+	live := location.New(rdb)
+	hist := history.New(pool, live, log)
+	pusher := push.New(pool, cfg.ExpoPushURL, log)
+	rides := ride.New(ride.Deps{
+		Pool:        pool,
+		Users:       users,
+		Rooms:       lk,
+		Live:        live,
+		History:     hist,
+		Push:        pusher,
+		JoinBaseURL: cfg.JoinBaseURL,
+		Log:         log,
+	})
 	accounts := account.New(pool, lk, log)
 
 	verifier := auth.NewVerifier(cfg.SupabaseJWTAud)
@@ -101,6 +116,9 @@ func main() {
 		Users:    users,
 		Rides:    rides,
 		Accounts: accounts,
+		Live:     live,
+		History:  hist,
+		Push:     pusher,
 
 		WebOrigins: cfg.WebOrigins,
 	}

@@ -57,7 +57,7 @@ func setup(t *testing.T) env {
 	pool := testdb.Pool(t)
 	rooms := &fakeRooms{}
 	return env{
-		svc:     New(pool, user.New(pool), rooms, "https://app.test", nil),
+		svc:     New(Deps{Pool: pool, Users: user.New(pool), Rooms: rooms, JoinBaseURL: "https://app.test"}),
 		rooms:   rooms,
 		newUser: func() uuid.UUID { return testdb.NewUser(t, pool) },
 	}

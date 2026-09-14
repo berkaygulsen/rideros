@@ -392,11 +392,12 @@ Checklist:
 - [x] Ride CRUD + join/invite/QR payload
 - [x] Start/end/cancel state machine
 - [x] LiveKit token + room lifecycle (leave → participant remove)
-- [ ] Redis location + presence
-- [ ] WebSocket fanout
-- [ ] SOS + push
-- [ ] History persist on end
-- [ ] Rate limit + metrics
+- [x] Redis location + presence
+- [x] WebSocket fanout
+- [x] SOS + push (Expo push servisi)
+- [x] History persist on end
+- [x] Rate limit (location 2.5 Hz, SOS 1/30s); metrics yok — scrape edecek bir şey yok
+- [x] Kick member, transfer owner, invite rotate
 - [ ] VPS + Caddy + systemd
 - [ ] 10 ve 20 kişilik load smoke (token + location, ses LiveKit’de)
 

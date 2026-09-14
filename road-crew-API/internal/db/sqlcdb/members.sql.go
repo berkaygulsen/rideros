@@ -86,6 +86,32 @@ func (q *Queries) GetRideMember(ctx context.Context, arg GetRideMemberParams) (R
 	return i, err
 }
 
+const kickRideMember = `-- name: KickRideMember :one
+UPDATE ride_members
+SET status = 'kicked', left_at = now()
+WHERE ride_id = $1 AND user_id = $2 AND status = 'joined'
+RETURNING ride_id, user_id, role, status, joined_at, left_at
+`
+
+type KickRideMemberParams struct {
+	RideID uuid.UUID `json:"ride_id"`
+	UserID uuid.UUID `json:"user_id"`
+}
+
+func (q *Queries) KickRideMember(ctx context.Context, arg KickRideMemberParams) (RideMember, error) {
+	row := q.db.QueryRow(ctx, kickRideMember, arg.RideID, arg.UserID)
+	var i RideMember
+	err := row.Scan(
+		&i.RideID,
+		&i.UserID,
+		&i.Role,
+		&i.Status,
+		&i.JoinedAt,
+		&i.LeftAt,
+	)
+	return i, err
+}
+
 const leaveRideMember = `-- name: LeaveRideMember :one
 UPDATE ride_members
 SET status = 'left', left_at = now()

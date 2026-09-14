@@ -7,10 +7,14 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
+	"github.com/gorilla/websocket"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/redis/go-redis/v9"
 	"github.com/road-crew/api/internal/account"
 	"github.com/road-crew/api/internal/auth"
+	"github.com/road-crew/api/internal/history"
+	"github.com/road-crew/api/internal/location"
+	"github.com/road-crew/api/internal/push"
 	"github.com/road-crew/api/internal/ride"
 	"github.com/road-crew/api/internal/user"
 )
@@ -23,6 +27,9 @@ type Server struct {
 	Users    *user.Service
 	Rides    *ride.Service
 	Accounts *account.Service
+	Live     *location.Service
+	History  *history.Service
+	Push     *push.Service
 	// Browser origins allowed to read the public ride preview.
 	WebOrigins []string
 }
@@ -36,7 +43,7 @@ func (s *Server) Router() http.Handler {
 	r.Use(middleware.RequestID)
 	r.Use(middleware.Recoverer)
 	r.Use(s.logRequests)
-	r.Use(middleware.Timeout(30 * time.Second))
+	r.Use(exceptWebSocket(middleware.Timeout(30 * time.Second)))
 
 	r.Get("/healthz", s.handleHealthz)
 	r.Get("/readyz", s.handleReadyz)
@@ -62,10 +69,39 @@ func (s *Server) Router() http.Handler {
 		r.Post("/v1/rides/{id}/end", s.handleEndRide)
 		r.Post("/v1/rides/{id}/cancel", s.handleCancelRide)
 		r.Get("/v1/rides/{id}/invite", s.handleRideInvite)
+		r.Post("/v1/rides/{id}/invite/rotate", s.handleRotateInvite)
+		r.Delete("/v1/rides/{id}/members/{userId}", s.handleKickMember)
+		r.Post("/v1/rides/{id}/owner", s.handleTransferOwner)
 		r.Post("/v1/rides/{id}/voice/token", s.handleVoiceToken)
+
+		r.Put("/v1/rides/{id}/location", s.handlePutLocation)
+		r.Get("/v1/rides/{id}/locations", s.handleGetLocations)
+		r.Get("/v1/rides/{id}/ws", s.handleRideWS)
+		r.Post("/v1/rides/{id}/sos", s.handleSOS)
+
+		r.Get("/v1/history", s.handleListHistory)
+		r.Get("/v1/history/{id}", s.handleGetHistory)
+
+		r.Post("/v1/push/tokens", s.handleRegisterPushToken)
+		r.Delete("/v1/push/tokens", s.handleDeletePushToken)
 	})
 
 	return r
+}
+
+// exceptWebSocket skips a middleware for upgrade requests. The request
+// timeout would otherwise cancel the live-map socket 30 seconds into a ride.
+func exceptWebSocket(mw func(http.Handler) http.Handler) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		wrapped := mw(next)
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if websocket.IsWebSocketUpgrade(r) {
+				next.ServeHTTP(w, r)
+				return
+			}
+			wrapped.ServeHTTP(w, r)
+		})
+	}
 }
 
 func (s *Server) logRequests(next http.Handler) http.Handler {

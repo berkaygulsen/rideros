@@ -49,7 +49,7 @@ func newClient(t *testing.T) client {
 		Pool:       pool,
 		Auth:       auth.NewVerifier("authenticated").WithHS256(testSecret),
 		Users:      users,
-		Rides:      ride.New(pool, users, noRooms{}, "https://app.test", log),
+		Rides:      ride.New(ride.Deps{Pool: pool, Users: users, Rooms: noRooms{}, JoinBaseURL: "https://app.test", Log: log}),
 		WebOrigins: []string{testWebOrigin},
 	}
 	srv := httptest.NewServer(s.Router())

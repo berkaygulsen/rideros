@@ -54,3 +54,9 @@ RETURNING *;
 UPDATE ride_members
 SET role = 'rider'
 WHERE ride_id = $1 AND role = 'leader' AND status = 'joined';
+
+-- name: KickRideMember :one
+UPDATE ride_members
+SET status = 'kicked', left_at = now()
+WHERE ride_id = $1 AND user_id = $2 AND status = 'joined'
+RETURNING *;

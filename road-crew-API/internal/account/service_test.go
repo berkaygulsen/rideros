@@ -31,7 +31,7 @@ func TestDeleteAccount(t *testing.T) {
 	pool := testdb.Pool(t)
 	rooms := &fakeRooms{}
 	users := user.New(pool)
-	rides := ride.New(pool, users, rooms, "https://app.test", slog.Default())
+	rides := ride.New(ride.Deps{Pool: pool, Users: users, Rooms: rooms, JoinBaseURL: "https://app.test", Log: slog.Default()})
 	svc := New(pool, rooms, slog.Default())
 	q := sqlcdb.New(pool)
 	ctx := context.Background()

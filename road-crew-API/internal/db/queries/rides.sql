@@ -54,3 +54,17 @@ UPDATE rides
 SET status = 'cancelled', ended_at = now()
 WHERE id = $1 AND status = 'draft'
 RETURNING *;
+
+-- name: TransferRideOwner :one
+UPDATE rides
+SET owner_id = $2
+WHERE id = $1
+RETURNING *;
+
+-- name: RotateRideInvite :one
+-- Both the short code and the opaque token change, so a screenshotted QR or a
+-- forwarded link stops working the moment the owner rotates.
+UPDATE rides
+SET code = $2, invite_token = $3
+WHERE id = $1
+RETURNING *;

@@ -3,6 +3,7 @@
 // Tests are skipped unless TEST_DATABASE_URL is set, e.g.
 //
 //	TEST_DATABASE_URL=postgres://rider:rider@localhost:5433/rider_test?sslmode=disable
+//	TEST_REDIS_URL=redis://localhost:6379/1
 //
 // Tests never truncate: each one creates its own users and rides with fresh
 // UUIDs, so packages can run in parallel against the same database.
@@ -16,6 +17,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/redis/go-redis/v9"
 	"github.com/road-crew/api/internal/db"
 	"github.com/road-crew/api/internal/db/sqlcdb"
 )
@@ -41,6 +43,26 @@ func Pool(t testing.TB) *pgxpool.Pool {
 	}
 	t.Cleanup(pool.Close)
 	return pool
+}
+
+// Redis gives live-state tests a client, skipping when TEST_REDIS_URL is unset.
+// Keys are namespaced per ride UUID, so tests never collide and never flush.
+func Redis(t testing.TB) *redis.Client {
+	t.Helper()
+	url := os.Getenv("TEST_REDIS_URL")
+	if url == "" {
+		t.Skip("TEST_REDIS_URL not set; skipping integration test")
+	}
+	opt, err := redis.ParseURL(url)
+	if err != nil {
+		t.Fatalf("redis url: %v", err)
+	}
+	rdb := redis.NewClient(opt)
+	if err := rdb.Ping(context.Background()).Err(); err != nil {
+		t.Fatalf("redis ping: %v", err)
+	}
+	t.Cleanup(func() { _ = rdb.Close() })
+	return rdb
 }
 
 // NewUser inserts a user with a unique username and returns its id.

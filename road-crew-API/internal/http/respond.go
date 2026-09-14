@@ -44,6 +44,8 @@ func writeDomainError(w http.ResponseWriter, err error) {
 		writeError(w, http.StatusConflict, "conflict", reason, err.Error())
 	case errors.Is(err, domain.ErrInvalid):
 		writeError(w, http.StatusBadRequest, "invalid", reason, err.Error())
+	case errors.Is(err, domain.ErrRateLimited):
+		writeError(w, http.StatusTooManyRequests, "rate_limited", reason, err.Error())
 	default:
 		writeError(w, http.StatusInternalServerError, "internal", "", "internal error")
 	}

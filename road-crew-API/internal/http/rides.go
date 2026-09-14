@@ -263,6 +263,79 @@ func (s *Server) handleCancelRide(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, rideDetail(d))
 }
 
+type memberTargetRequest struct {
+	UserID string `json:"user_id"`
+}
+
+func (b memberTargetRequest) parse(w http.ResponseWriter) (uuid.UUID, bool) {
+	id, err := uuid.Parse(b.UserID)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "invalid", domain.ReasonInvalidField, "invalid user_id")
+		return uuid.Nil, false
+	}
+	return id, true
+}
+
+func (s *Server) handleKickMember(w http.ResponseWriter, r *http.Request) {
+	userID, _ := currentUser(r)
+	id, ok := parseRideID(w, r)
+	if !ok {
+		return
+	}
+	target, err := uuid.Parse(chi.URLParam(r, "userId"))
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "invalid", domain.ReasonInvalidField, "invalid user id")
+		return
+	}
+	d, err := s.Rides.Kick(r.Context(), userID, id, target)
+	if err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, rideDetail(d))
+}
+
+func (s *Server) handleTransferOwner(w http.ResponseWriter, r *http.Request) {
+	userID, _ := currentUser(r)
+	id, ok := parseRideID(w, r)
+	if !ok {
+		return
+	}
+	var body memberTargetRequest
+	if err := decodeJSON(w, r, &body); err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	target, ok := body.parse(w)
+	if !ok {
+		return
+	}
+	d, err := s.Rides.TransferOwner(r.Context(), userID, id, target)
+	if err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, rideDetail(d))
+}
+
+func (s *Server) handleRotateInvite(w http.ResponseWriter, r *http.Request) {
+	userID, _ := currentUser(r)
+	id, ok := parseRideID(w, r)
+	if !ok {
+		return
+	}
+	inv, err := s.Rides.RotateInvite(r.Context(), userID, id)
+	if err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]string{
+		"code":         inv.Code,
+		"invite_token": inv.InviteToken,
+		"link":         inv.Link,
+	})
+}
+
 func (s *Server) handleRideInvite(w http.ResponseWriter, r *http.Request) {
 	userID, _ := currentUser(r)
 	id, ok := parseRideID(w, r)

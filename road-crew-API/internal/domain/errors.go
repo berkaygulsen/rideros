@@ -11,6 +11,7 @@ var (
 	ErrForbidden    = errors.New("forbidden")
 	ErrConflict     = errors.New("conflict")
 	ErrInvalid      = errors.New("invalid")
+	ErrRateLimited  = errors.New("rate limited")
 )
 
 // Error is a domain error with a stable, machine-readable Reason.
@@ -61,6 +62,8 @@ const (
 	ReasonRideCannotCancel   = "ride_cannot_cancel"
 	ReasonOwnerCannotLeave   = "owner_cannot_leave"
 	ReasonCodeExhausted      = "code_exhausted"
+	ReasonSOSThrottled       = "sos_throttled"
+	ReasonRideNotStarted     = "ride_not_started"
 )
 
 // Optional distinguishes an absent JSON field (Set=false) from an explicit
@@ -102,4 +105,9 @@ const (
 	MemberKicked = "kicked"
 
 	MaxRideMembers = 20
+)
+
+// ride_events.type values.
+const (
+	EventSOS = "sos"
 )

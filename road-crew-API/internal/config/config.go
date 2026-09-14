@@ -26,6 +26,7 @@ type Config struct {
 	LiveKitAPIKey     string
 	LiveKitAPISecret  string
 	LiveKitTokenTTL   time.Duration
+	ExpoPushURL       string
 }
 
 func Load() (Config, error) {
@@ -53,6 +54,7 @@ func Load() (Config, error) {
 		LiveKitAPIKey:     os.Getenv("LIVEKIT_API_KEY"),
 		LiveKitAPISecret:  os.Getenv("LIVEKIT_API_SECRET"),
 		LiveKitTokenTTL:   ttl,
+		ExpoPushURL:       os.Getenv("EXPO_PUSH_URL"),
 	}
 
 	if cfg.LiveKitHTTPURL == "" {

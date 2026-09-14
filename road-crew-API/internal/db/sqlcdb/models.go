@@ -10,6 +10,14 @@ import (
 	"github.com/google/uuid"
 )
 
+type PushToken struct {
+	Token     string    `json:"token"`
+	UserID    uuid.UUID `json:"user_id"`
+	Platform  string    `json:"platform"`
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at"`
+}
+
 type Ride struct {
 	ID          uuid.UUID  `json:"id"`
 	Code        string     `json:"code"`

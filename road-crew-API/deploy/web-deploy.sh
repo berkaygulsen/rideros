@@ -40,9 +40,24 @@ PY
 done
 cp "$SRC/style.css" "$SRC/lang.js" "$SRC/mark.svg" "$OUT/"
 
+# Universal links. Without these files an invite link opens this site instead
+# of the app. Apple's needs nothing but the team id, which is already fixed;
+# Android's needs the release signing fingerprint, which only the Play Console
+# and `eas credentials` know, so it is published only once you pass it in:
+#   ANDROID_CERT_SHA256=AA:BB:... ./deploy/web-deploy.sh rideros.com.tr
+mkdir -p "$OUT/.well-known"
+cp "$SRC/.well-known/apple-app-site-association" "$OUT/.well-known/"
+if [ -n "${ANDROID_CERT_SHA256:-}" ]; then
+  sed "s/__ANDROID_CERT_SHA256__/$ANDROID_CERT_SHA256/" \
+    "$SRC/.well-known/assetlinks.json.template" > "$OUT/.well-known/assetlinks.json"
+else
+  echo "==> ANDROID_CERT_SHA256 not set: Android app links stay unverified"
+fi
+
 echo "==> built $(ls "$OUT" | wc -l | tr -d ' ') files for $WEB_DOMAIN"
-ssh "$HOST" "install -d -m 755 /var/www/rider-os"
-scp -q "$OUT"/* "$HOST:/var/www/rider-os/"
+ssh "$HOST" "install -d -m 755 /var/www/rider-os/.well-known"
+scp -q "$OUT"/*.* "$HOST:/var/www/rider-os/"
+scp -q "$OUT"/.well-known/* "$HOST:/var/www/rider-os/.well-known/"
 
 # nginx vhost, rendered with the same domain.
 render() {

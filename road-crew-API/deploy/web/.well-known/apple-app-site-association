@@ -1,0 +1,10 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["5BB8Q38W7X.com.rideros.app"],
+        "components": [{ "/": "/join/*", "comment": "ride invite links open the app" }]
+      }
+    ]
+  }
+}

@@ -4,12 +4,17 @@
 #   ./deploy/web-deploy.sh [web-domain] [api-base] [ssh-target]
 #
 # Pages are written once with placeholders and a shared header/footer, so a new
-# domain is a one-argument change: ./deploy/web-deploy.sh rideros.com
+# domain is a one-argument change: ./deploy/web-deploy.sh rideros.com.tr
+#
+# WEB_ALIASES holds the names that only redirect here, space separated:
+#   WEB_ALIASES=www.rideros.com.tr ./deploy/web-deploy.sh rideros.com.tr ...
 set -euo pipefail
 
 WEB_DOMAIN="${1:-web.45-141-150-60.sslip.io}"
 API_BASE="${2:-https://api.45-141-150-60.sslip.io}"
 HOST="${3:-root@45.141.150.60}"
+WEB_ALIASES="${WEB_ALIASES:-}"
+ALL_NAMES="$WEB_DOMAIN${WEB_ALIASES:+ $WEB_ALIASES}"
 
 cd "$(dirname "$0")/.."
 SRC=deploy/web
@@ -40,21 +45,32 @@ ssh "$HOST" "install -d -m 755 /var/www/rider-os"
 scp -q "$OUT"/* "$HOST:/var/www/rider-os/"
 
 # nginx vhost, rendered with the same domain.
-sed "s/__DOMAIN__/$WEB_DOMAIN/g" deploy/nginx-rider-os-web.conf > "$OUT/site.conf"
+render() {
+  sed -e "s/__DOMAIN__/$WEB_DOMAIN/g" \
+      -e "s/__ALL_NAMES__/$ALL_NAMES/g" \
+      -e "s/__ALIASES__/$WEB_ALIASES/g" "$1"
+}
+
+render deploy/nginx-rider-os-web.conf > "$OUT/site.conf"
+if [ -n "$WEB_ALIASES" ]; then
+  render deploy/nginx-rider-os-web-alias.conf >> "$OUT/site.conf"
+fi
 scp -q "$OUT/site.conf" "$HOST:/opt/rider-os/nginx-rider-os-web.conf"
 
 # Two phases, because the TLS vhost cannot load before its certificate exists:
 # serve plain HTTP, get the certificate, then install the real vhost.
-sed "s/__DOMAIN__/$WEB_DOMAIN/g" deploy/nginx-rider-os-web-bootstrap.conf > "$OUT/bootstrap.conf"
+render deploy/nginx-rider-os-web-bootstrap.conf > "$OUT/bootstrap.conf"
 scp -q "$OUT/bootstrap.conf" "$HOST:/opt/rider-os/nginx-rider-os-web-bootstrap.conf"
 
-ssh "$HOST" "WEB_DOMAIN='$WEB_DOMAIN' bash -s" <<'EOSSH'
+ssh "$HOST" "WEB_DOMAIN='$WEB_DOMAIN' WEB_ALIASES='$WEB_ALIASES' bash -s" <<'EOSSH'
 set -euo pipefail
 if [ ! -d "/etc/letsencrypt/live/$WEB_DOMAIN" ]; then
   install -m 644 /opt/rider-os/nginx-rider-os-web-bootstrap.conf /etc/nginx/sites-available/rider-os-web
   ln -sf /etc/nginx/sites-available/rider-os-web /etc/nginx/sites-enabled/rider-os-web
   nginx -t && systemctl reload nginx
-  certbot certonly --nginx -d "$WEB_DOMAIN" \
+  args=(-d "$WEB_DOMAIN")
+  for alias in $WEB_ALIASES; do args+=(-d "$alias"); done
+  certbot certonly --webroot -w /var/www/html "${args[@]}" \
     --agree-tos --register-unsafely-without-email --non-interactive \
     --deploy-hook "systemctl reload nginx"
 fi

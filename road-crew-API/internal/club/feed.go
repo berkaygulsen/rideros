@@ -75,6 +75,9 @@ func (s *Service) CreateChannel(ctx context.Context, userID, clubID uuid.UUID, n
 	if _, err := s.requireRank(ctx, clubID, userID, domain.ClubOwner); err != nil {
 		return sqlcdb.ClubChannel{}, err
 	}
+	if err := s.requireActive(ctx, clubID); err != nil {
+		return sqlcdb.ClubChannel{}, err
+	}
 	name = strings.TrimSpace(name)
 	if name == "" {
 		return sqlcdb.ClubChannel{}, domain.E(domain.ErrInvalid, domain.ReasonInvalidField, "name required")
@@ -218,6 +221,9 @@ func (s *Service) Post(ctx context.Context, userID, channelID uuid.UUID, in Post
 		domain.ClubRank(member.Role) < domain.ClubRank(domain.ClubModerator) {
 		return Post{}, errModeratorRequired
 	}
+	if err := s.requireActive(ctx, channel.ClubID); err != nil {
+		return Post{}, err
+	}
 
 	body := strings.TrimSpace(in.Body)
 	if len(body) > domain.MaxPostBody {
@@ -284,6 +290,9 @@ func (s *Service) EditPost(ctx context.Context, userID, postID uuid.UUID, body s
 	if _, err := s.membership(ctx, s.q, existing.ClubID, userID); err != nil {
 		return Post{}, err
 	}
+	if err := s.requireActive(ctx, existing.ClubID); err != nil {
+		return Post{}, err
+	}
 	body = strings.TrimSpace(body)
 	if len(body) > domain.MaxPostBody {
 		return Post{}, domain.E(domain.ErrInvalid, domain.ReasonInvalidField, "post is too long")
@@ -334,6 +343,9 @@ func (s *Service) SetPinned(ctx context.Context, userID, postID uuid.UUID, pinne
 	if _, err := s.requireRank(ctx, existing.ClubID, userID, domain.ClubModerator); err != nil {
 		return Post{}, err
 	}
+	if err := s.requireActive(ctx, existing.ClubID); err != nil {
+		return Post{}, err
+	}
 	updated, err := s.q.SetClubPostPinned(ctx, sqlcdb.SetClubPostPinnedParams{ID: postID, Pinned: pinned})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Post{}, errPostNotFound
@@ -349,6 +361,9 @@ func (s *Service) SetPinned(ctx context.Context, userID, postID uuid.UUID, pinne
 // announces it in the feed as a card members can join straight from.
 func (s *Service) ScheduleRide(ctx context.Context, userID, clubID, channelID uuid.UUID, in ride.CreateInput) (Post, error) {
 	if _, err := s.requireRank(ctx, clubID, userID, domain.ClubModerator); err != nil {
+		return Post{}, err
+	}
+	if err := s.requireActive(ctx, clubID); err != nil {
 		return Post{}, err
 	}
 	channel, err := s.getChannel(ctx, channelID)
@@ -374,6 +389,9 @@ func (s *Service) ScheduleRide(ctx context.Context, userID, clubID, channelID uu
 // announcing, rather than outliving their permission.
 func (s *Service) AnnounceRide(ctx context.Context, userID, clubID, channelID, rideID uuid.UUID) (Post, error) {
 	if _, err := s.requireRank(ctx, clubID, userID, domain.ClubModerator); err != nil {
+		return Post{}, err
+	}
+	if err := s.requireActive(ctx, clubID); err != nil {
 		return Post{}, err
 	}
 	channel, err := s.getChannel(ctx, channelID)

@@ -91,6 +91,9 @@ type Detail struct {
 	Role        string
 	MemberCount int
 	Channels    []sqlcdb.ClubChannel
+	// False when no owner is on Pro. The club is then read-only: it can still
+	// be read and administered, but not used.
+	Active bool
 }
 
 type Summary struct {
@@ -218,7 +221,33 @@ func (s *Service) Get(ctx context.Context, userID, clubID uuid.UUID) (Detail, er
 	if err != nil {
 		return Detail{}, err
 	}
-	return Detail{Club: club, Role: member.Role, MemberCount: int(count), Channels: channels}, nil
+	active, err := s.q.ClubHasEntitledOwner(ctx, clubID)
+	if err != nil {
+		return Detail{}, err
+	}
+	return Detail{
+		Club:        club,
+		Role:        member.Role,
+		MemberCount: int(count),
+		Channels:    channels,
+		Active:      active,
+	}, nil
+}
+
+// requireActive gates everything that *uses* a club. Administration -- roles,
+// removals, deleting a post, leaving, deleting the club -- stays open however
+// the plan stands, because promoting a member who has Pro is how a group gets
+// itself out of this.
+func (s *Service) requireActive(ctx context.Context, clubID uuid.UUID) error {
+	active, err := s.q.ClubHasEntitledOwner(ctx, clubID)
+	if err != nil {
+		return err
+	}
+	if !active {
+		return domain.E(domain.ErrForbidden, domain.ReasonClubPaused,
+			"this club is paused until one of its owners is on Pro")
+	}
+	return nil
 }
 
 func (s *Service) List(ctx context.Context, userID uuid.UUID) ([]Summary, error) {
@@ -376,6 +405,15 @@ func (s *Service) Join(ctx context.Context, userID, clubID uuid.UUID, in JoinInp
 		}
 		if found && existing.Status == domain.ClubMemberBanned {
 			return domain.E(domain.ErrForbidden, domain.ReasonBanned, "banned from club")
+		}
+
+		active, err := q.ClubHasEntitledOwner(ctx, clubID)
+		if err != nil {
+			return err
+		}
+		if !active {
+			return domain.E(domain.ErrForbidden, domain.ReasonClubPaused,
+				"this club is paused until one of its owners is on Pro")
 		}
 
 		if club.Visibility == domain.VisibilityPrivate {

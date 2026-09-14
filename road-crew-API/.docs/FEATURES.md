@@ -180,6 +180,11 @@ ayrıştırılmıyor. Webhook geldiğinde olay tipi yorumlanmıyor, RevenueCat'e
 abonenin gerçekte neye hak kazandığı soruluyor. `plan_expires_at` sayesinde
 kaçan bir yenileme Pro'yu sonsuza kadar açık bırakmıyor.
 
+Abonelik bitince: kulüp **salt-okunur** olur (veri durur, herkes okur, yazma ve
+yeni üye durur), tekrarlayan sürüşler atlanır, ride kapasitesi 6'ya döner,
+geçmiş 30 gün penceresine girer. Hiçbir şey silinmez. Pro'su olan bir üyeyi
+owner yapmak kulübü anında geri açar — grup tek kişiye bağlı kalmaz.
+
 RevenueCat anahtarı yoksa her kapı yerinde duruyor ve plan elle veriliyor —
 saha testi böyle koşacak.
 

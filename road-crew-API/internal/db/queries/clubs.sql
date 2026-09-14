@@ -54,6 +54,20 @@ SELECT count(*)::int AS count
 FROM club_members
 WHERE club_id = $1 AND status = 'joined' AND role = 'owner';
 
+-- name: ClubHasEntitledOwner :one
+-- A club runs while at least one of its owners is on Pro. Any owner counts, so
+-- a group whose founder lapses can hand the club to someone who has not.
+SELECT EXISTS (
+    SELECT 1
+    FROM club_members m
+    INNER JOIN users u ON u.id = m.user_id
+    WHERE m.club_id = $1
+      AND m.status = 'joined'
+      AND m.role = 'owner'
+      AND u.plan = 'pro'
+      AND (u.plan_expires_at IS NULL OR u.plan_expires_at > now())
+)::bool AS active;
+
 -- name: AddClubMember :one
 INSERT INTO club_members (club_id, user_id, role, status, joined_at)
 VALUES ($1, $2, $3, 'joined', now())

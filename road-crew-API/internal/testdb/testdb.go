@@ -82,6 +82,17 @@ func NewUser(t testing.TB, pool *pgxpool.Pool) uuid.UUID {
 	return id
 }
 
+// SetPlan moves a rider onto a plan with no expiry.
+func SetPlan(t testing.TB, pool *pgxpool.Pool, id uuid.UUID, plan string) {
+	t.Helper()
+	if _, err := sqlcdb.New(pool).SetUserPlan(context.Background(), sqlcdb.SetUserPlanParams{
+		ID:   id,
+		Plan: plan,
+	}); err != nil {
+		t.Fatalf("set plan: %v", err)
+	}
+}
+
 // Lapse puts a rider on a plan that says Pro but ran out, which is what a
 // finished trial looks like until the expiry webhook lands.
 func Lapse(t testing.TB, pool *pgxpool.Pool, id uuid.UUID) {
@@ -100,11 +111,6 @@ func Lapse(t testing.TB, pool *pgxpool.Pool, id uuid.UUID) {
 func NewProUser(t testing.TB, pool *pgxpool.Pool) uuid.UUID {
 	t.Helper()
 	id := NewUser(t, pool)
-	if _, err := sqlcdb.New(pool).SetUserPlan(context.Background(), sqlcdb.SetUserPlanParams{
-		ID:   id,
-		Plan: "pro",
-	}); err != nil {
-		t.Fatalf("set plan: %v", err)
-	}
+	SetPlan(t, pool, id, "pro")
 	return id
 }

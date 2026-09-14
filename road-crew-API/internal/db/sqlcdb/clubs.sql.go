@@ -64,6 +64,28 @@ func (q *Queries) BanClubMember(ctx context.Context, arg BanClubMemberParams) (C
 	return i, err
 }
 
+const clubHasEntitledOwner = `-- name: ClubHasEntitledOwner :one
+SELECT EXISTS (
+    SELECT 1
+    FROM club_members m
+    INNER JOIN users u ON u.id = m.user_id
+    WHERE m.club_id = $1
+      AND m.status = 'joined'
+      AND m.role = 'owner'
+      AND u.plan = 'pro'
+      AND (u.plan_expires_at IS NULL OR u.plan_expires_at > now())
+)::bool AS active
+`
+
+// A club runs while at least one of its owners is on Pro. Any owner counts, so
+// a group whose founder lapses can hand the club to someone who has not.
+func (q *Queries) ClubHasEntitledOwner(ctx context.Context, clubID uuid.UUID) (bool, error) {
+	row := q.db.QueryRow(ctx, clubHasEntitledOwner, clubID)
+	var active bool
+	err := row.Scan(&active)
+	return active, err
+}
+
 const countClubMembers = `-- name: CountClubMembers :one
 SELECT count(*)::int AS count
 FROM club_members

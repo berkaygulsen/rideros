@@ -418,3 +418,79 @@ func TestChannelsNeedAnOwnerAndTheLastOneStays(t *testing.T) {
 	wantReason(t, e.svc.DeleteChannel(ctx, owner, created.Channels[1].ID),
 		domain.ErrConflict, domain.ReasonLastChannel)
 }
+
+// A club outlives the subscription that opened it, but it stops running:
+// everything can still be read and administered, nothing can be used. That
+// last part is what lets a group hand the club to a member who has Pro.
+func TestAPausedClubReadsButDoesNotRun(t *testing.T) {
+	e := setup(t)
+	ctx := context.Background()
+	pool := testdb.Pool(t)
+
+	owner, rider, outsider := e.newPro(), e.newUser(), e.newUser()
+	created, err := e.svc.Create(ctx, owner, CreateInput{Name: "trial", Visibility: domain.VisibilityPublic})
+	if err != nil {
+		t.Fatal(err)
+	}
+	clubID := created.Club.ID
+	general := created.Channels[1].ID
+	if _, err := e.svc.Join(ctx, rider, clubID, JoinInput{}); err != nil {
+		t.Fatal(err)
+	}
+	post, err := e.svc.Post(ctx, rider, general, PostInput{Body: "sürüş var mı"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !created.Active {
+		t.Fatal("a club opened by a Pro owner is not active")
+	}
+
+	testdb.Lapse(t, pool, owner)
+
+	// Reading is untouched: nobody loses what they wrote.
+	detail, err := e.svc.Get(ctx, rider, clubID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if detail.Active {
+		t.Fatal("club still reports active with no entitled owner")
+	}
+	posts, err := e.svc.Posts(ctx, rider, general, nil, 0)
+	if err != nil || len(posts) != 1 {
+		t.Fatalf("posts = %d (%v), want the one that was written", len(posts), err)
+	}
+
+	// Using it stops.
+	_, err = e.svc.Post(ctx, rider, general, PostInput{Body: "kimse yok mu"})
+	wantReason(t, err, domain.ErrForbidden, domain.ReasonClubPaused)
+	_, err = e.svc.Join(ctx, outsider, clubID, JoinInput{})
+	wantReason(t, err, domain.ErrForbidden, domain.ReasonClubPaused)
+	_, err = e.svc.SetPinned(ctx, owner, post.ID, true)
+	wantReason(t, err, domain.ErrForbidden, domain.ReasonClubPaused)
+	_, err = e.svc.CreateChannel(ctx, owner, clubID, "gezi", domain.PostEveryone)
+	wantReason(t, err, domain.ErrForbidden, domain.ReasonClubPaused)
+	_, err = e.svc.ScheduleRide(ctx, owner, clubID, general, ride.CreateInput{Title: "nope"})
+	wantReason(t, err, domain.ErrForbidden, domain.ReasonClubPaused)
+
+	// Administration stays open, and removing a post always works: it only
+	// ever takes something away.
+	if err := e.svc.DeletePost(ctx, owner, post.ID); err != nil {
+		t.Fatalf("delete post in a paused club: %v", err)
+	}
+
+	// The way out does not depend on the founder resubscribing.
+	testdb.SetPlan(t, pool, rider, domain.PlanPro)
+	if _, err := e.svc.SetRole(ctx, owner, clubID, rider, domain.ClubOwner); err != nil {
+		t.Fatalf("promote a Pro member in a paused club: %v", err)
+	}
+	back, err := e.svc.Get(ctx, rider, clubID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !back.Active {
+		t.Fatal("club is still paused after a Pro member became an owner")
+	}
+	if _, err := e.svc.Post(ctx, rider, general, PostInput{Body: "döndük"}); err != nil {
+		t.Fatalf("post after the club came back: %v", err)
+	}
+}

@@ -26,6 +26,8 @@ type clubResponse struct {
 	Role        string            `json:"role,omitempty"`
 	MemberCount int               `json:"member_count,omitempty"`
 	Channels    []channelResponse `json:"channels,omitempty"`
+	// False when no owner is on Pro: the club reads, but does not run.
+	Active bool `json:"active"`
 }
 
 type channelResponse struct {
@@ -61,6 +63,7 @@ func clubDetail(d club.Detail) clubResponse {
 	out.Role = d.Role
 	out.MemberCount = d.MemberCount
 	out.Channels = channelList(d.Channels)
+	out.Active = d.Active
 	return out
 }
 

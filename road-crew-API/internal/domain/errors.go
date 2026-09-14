@@ -80,6 +80,7 @@ const (
 	ReasonAttachmentType     = "attachment_type"
 	ReasonMediaUnavailable   = "media_unavailable"
 	ReasonProRequired        = "pro_required"
+	ReasonClubPaused         = "club_paused"
 	ReasonScheduleNotFound   = "schedule_not_found"
 	ReasonHistoryTooOld      = "history_too_old"
 	// Distinct from ride_full so the app can offer the upgrade that lifts it

@@ -77,6 +77,7 @@ const (
 	ReasonAttachmentTooLarge = "attachment_too_large"
 	ReasonAttachmentType     = "attachment_type"
 	ReasonMediaUnavailable   = "media_unavailable"
+	ReasonProRequired        = "pro_required"
 )
 
 // Optional distinguishes an absent JSON field (Set=false) from an explicit
@@ -129,6 +130,9 @@ const (
 
 	PostEveryone   = "everyone"
 	PostModerators = "moderators"
+
+	PlanFree = "free"
+	PlanPro  = "pro"
 
 	// A club is a riding group, not a social network: big enough for the
 	// largest clubs we have seen, small enough that the feed stays readable.

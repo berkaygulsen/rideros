@@ -19,6 +19,13 @@ SET
 WHERE id = sqlc.arg('id')
 RETURNING *;
 
+-- name: SetUserPlan :one
+-- Until billing exists this is run by hand, to put the field-test group on Pro.
+UPDATE users
+SET plan = $2, updated_at = now()
+WHERE id = $1
+RETURNING *;
+
 -- name: ListLiveRidesOwnedBy :many
 SELECT id FROM rides
 WHERE owner_id = $1 AND status = 'live';

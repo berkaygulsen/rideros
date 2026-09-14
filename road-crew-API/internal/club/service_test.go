@@ -8,6 +8,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/road-crew/api/internal/bus"
+	"github.com/road-crew/api/internal/db/sqlcdb"
 	"github.com/road-crew/api/internal/domain"
 	"github.com/road-crew/api/internal/livekitx"
 	"github.com/road-crew/api/internal/ride"
@@ -28,6 +29,8 @@ type env struct {
 	svc     *Service
 	rides   *ride.Service
 	newUser func() uuid.UUID
+	// newPro is a rider who may keep a club; newUser is everyone else.
+	newPro func() uuid.UUID
 }
 
 func setup(t *testing.T) env {
@@ -44,10 +47,21 @@ func setup(t *testing.T) env {
 		Bus:         bus.New(testdb.Redis(t)),
 		JoinBaseURL: "https://app.test",
 	})
+	q := sqlcdb.New(pool)
 	return env{
 		svc:     svc,
 		rides:   rides,
 		newUser: func() uuid.UUID { return testdb.NewUser(t, pool) },
+		newPro: func() uuid.UUID {
+			id := testdb.NewUser(t, pool)
+			if _, err := q.SetUserPlan(context.Background(), sqlcdb.SetUserPlanParams{
+				ID:   id,
+				Plan: domain.PlanPro,
+			}); err != nil {
+				t.Fatalf("set plan: %v", err)
+			}
+			return id
+		},
 	}
 }
 
@@ -61,7 +75,7 @@ func wantReason(t *testing.T, err error, kind error, reason string) {
 func TestCreateSeedsOwnerAndChannels(t *testing.T) {
 	e := setup(t)
 	ctx := context.Background()
-	owner := e.newUser()
+	owner := e.newPro()
 
 	detail, err := e.svc.Create(ctx, owner, CreateInput{Name: "Bosphorus Riders"})
 	if err != nil {
@@ -83,10 +97,35 @@ func TestCreateSeedsOwnerAndChannels(t *testing.T) {
 	}
 }
 
+// Keeping a club is the Pro line. Everything else about it -- joining,
+// posting, riding -- stays free, so the owner who paid has a club to run.
+func TestOnlyProKeepsAClub(t *testing.T) {
+	e := setup(t)
+	ctx := context.Background()
+
+	_, err := e.svc.Create(ctx, e.newUser(), CreateInput{Name: "free club"})
+	wantReason(t, err, domain.ErrForbidden, domain.ReasonProRequired)
+
+	owner := e.newPro()
+	created, err := e.svc.Create(ctx, owner, CreateInput{Name: "paid club", Visibility: domain.VisibilityPublic})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// A free rider joins, posts and reads like anyone else.
+	rider := e.newUser()
+	if _, err := e.svc.Join(ctx, rider, created.Club.ID, JoinInput{}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.svc.Post(ctx, rider, created.Channels[1].ID, PostInput{Body: "geliyorum"}); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestJoinNeedsInviteAndRespectsBans(t *testing.T) {
 	e := setup(t)
 	ctx := context.Background()
-	owner, rider := e.newUser(), e.newUser()
+	owner, rider := e.newPro(), e.newUser()
 
 	created, err := e.svc.Create(ctx, owner, CreateInput{Name: "private"})
 	if err != nil {
@@ -115,7 +154,7 @@ func TestJoinNeedsInviteAndRespectsBans(t *testing.T) {
 func TestPostPolicyAndModeration(t *testing.T) {
 	e := setup(t)
 	ctx := context.Background()
-	owner, rider := e.newUser(), e.newUser()
+	owner, rider := e.newPro(), e.newUser()
 
 	created, err := e.svc.Create(ctx, owner, CreateInput{Name: "feed", Visibility: domain.VisibilityPublic})
 	if err != nil {
@@ -193,7 +232,7 @@ func TestPostPolicyAndModeration(t *testing.T) {
 func TestLastOwnerCannotWalkAway(t *testing.T) {
 	e := setup(t)
 	ctx := context.Background()
-	owner, rider := e.newUser(), e.newUser()
+	owner, rider := e.newPro(), e.newUser()
 
 	created, err := e.svc.Create(ctx, owner, CreateInput{Name: "solo", Visibility: domain.VisibilityPublic})
 	if err != nil {
@@ -223,7 +262,7 @@ func TestLastOwnerCannotWalkAway(t *testing.T) {
 func TestModeratorCannotOutrankTheOwner(t *testing.T) {
 	e := setup(t)
 	ctx := context.Background()
-	owner, mod, rider := e.newUser(), e.newUser(), e.newUser()
+	owner, mod, rider := e.newPro(), e.newUser(), e.newUser()
 
 	created, err := e.svc.Create(ctx, owner, CreateInput{Name: "ranks", Visibility: domain.VisibilityPublic})
 	if err != nil {
@@ -253,7 +292,7 @@ func TestModeratorCannotOutrankTheOwner(t *testing.T) {
 func TestScheduledRideLandsInTheFeedAndSkipsTheCode(t *testing.T) {
 	e := setup(t)
 	ctx := context.Background()
-	owner, rider, stranger := e.newUser(), e.newUser(), e.newUser()
+	owner, rider, stranger := e.newPro(), e.newUser(), e.newUser()
 
 	created, err := e.svc.Create(ctx, owner, CreateInput{Name: "rides", Visibility: domain.VisibilityPublic})
 	if err != nil {
@@ -311,7 +350,7 @@ func TestScheduledRideLandsInTheFeedAndSkipsTheCode(t *testing.T) {
 func TestFeedPagesFromTheOldestPostOnScreen(t *testing.T) {
 	e := setup(t)
 	ctx := context.Background()
-	owner := e.newUser()
+	owner := e.newPro()
 
 	created, err := e.svc.Create(ctx, owner, CreateInput{Name: "paging", Visibility: domain.VisibilityPublic})
 	if err != nil {
@@ -343,7 +382,7 @@ func TestFeedPagesFromTheOldestPostOnScreen(t *testing.T) {
 func TestChannelsNeedAnOwnerAndTheLastOneStays(t *testing.T) {
 	e := setup(t)
 	ctx := context.Background()
-	owner, rider := e.newUser(), e.newUser()
+	owner, rider := e.newPro(), e.newUser()
 
 	created, err := e.svc.Create(ctx, owner, CreateInput{Name: "channels", Visibility: domain.VisibilityPublic})
 	if err != nil {

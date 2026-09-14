@@ -481,6 +481,27 @@ Kulüp, ride'ın olmadığı şey: **kalıcı grup**. Aynı insanlar, hafta haft
 organize olacakları bir akışla. Sürüş duyurusu ayrı bir liste değil — akışta
 `ride_id` taşıyan bir post, kart olarak render edilip üstünden katılınıyor.
 
+### Plan
+
+Kulüp **kurmak** Pro ister. Kurmak dışında hiçbir şey plana bakmaz: katılmak,
+yazmak, fotoğraf atmak, planlı sürüşe katılmak free kalır — kimsenin katılamadığı
+kulüp, parasını ödeyen sahibine hiçbir işe yaramaz.
+
+`POST /v1/clubs` free kullanıcıda `403 forbidden`, reason `pro_required`.
+
+Mevcut kulüpler plandan bağımsız çalışmaya devam eder: insanların kullandığı
+grubu geri almak, kaçınılması gereken hikâyedir.
+
+`GET /v1/users/me` yanıtına `plan` alanı eklendi (`free` | `pro`). Uygulama bunu
+**ne teklif edeceğine** karar vermek için okur, **neye izin vereceğine** değil —
+onu yalnız sunucu belirler.
+
+Ödeme altyapısı gelene kadar plan elle veriliyor:
+
+```sql
+UPDATE users SET plan = 'pro' WHERE username = 'ada';
+```
+
 ### Roller
 
 `owner` > `moderator` > `member`. Her okuma ve yazma **joined üyelik** ister.

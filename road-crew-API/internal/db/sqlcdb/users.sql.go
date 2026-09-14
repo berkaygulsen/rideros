@@ -14,7 +14,7 @@ import (
 const createUser = `-- name: CreateUser :one
 INSERT INTO users (id, username, display_name, avatar_url, locale, unit_system)
 VALUES ($1, $2, $3, $4, $5, $6)
-RETURNING id, username, display_name, avatar_url, locale, unit_system, created_at, updated_at
+RETURNING id, username, display_name, avatar_url, locale, unit_system, created_at, updated_at, plan
 `
 
 type CreateUserParams struct {
@@ -45,6 +45,7 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 		&i.UnitSystem,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Plan,
 	)
 	return i, err
 }
@@ -97,7 +98,7 @@ func (q *Queries) DetachEventsOfUser(ctx context.Context, userID *uuid.UUID) err
 }
 
 const getUser = `-- name: GetUser :one
-SELECT id, username, display_name, avatar_url, locale, unit_system, created_at, updated_at FROM users
+SELECT id, username, display_name, avatar_url, locale, unit_system, created_at, updated_at, plan FROM users
 WHERE id = $1
 `
 
@@ -113,6 +114,7 @@ func (q *Queries) GetUser(ctx context.Context, id uuid.UUID) (User, error) {
 		&i.UnitSystem,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Plan,
 	)
 	return i, err
 }
@@ -142,6 +144,36 @@ func (q *Queries) ListLiveRidesOwnedBy(ctx context.Context, ownerID uuid.UUID) (
 	return items, nil
 }
 
+const setUserPlan = `-- name: SetUserPlan :one
+UPDATE users
+SET plan = $2, updated_at = now()
+WHERE id = $1
+RETURNING id, username, display_name, avatar_url, locale, unit_system, created_at, updated_at, plan
+`
+
+type SetUserPlanParams struct {
+	ID   uuid.UUID `json:"id"`
+	Plan string    `json:"plan"`
+}
+
+// Until billing exists this is run by hand, to put the field-test group on Pro.
+func (q *Queries) SetUserPlan(ctx context.Context, arg SetUserPlanParams) (User, error) {
+	row := q.db.QueryRow(ctx, setUserPlan, arg.ID, arg.Plan)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.Username,
+		&i.DisplayName,
+		&i.AvatarUrl,
+		&i.Locale,
+		&i.UnitSystem,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.Plan,
+	)
+	return i, err
+}
+
 const updateUser = `-- name: UpdateUser :one
 UPDATE users
 SET
@@ -152,7 +184,7 @@ SET
     unit_system = COALESCE($6, unit_system),
     updated_at = now()
 WHERE id = $7
-RETURNING id, username, display_name, avatar_url, locale, unit_system, created_at, updated_at
+RETURNING id, username, display_name, avatar_url, locale, unit_system, created_at, updated_at, plan
 `
 
 type UpdateUserParams struct {
@@ -185,6 +217,7 @@ func (q *Queries) UpdateUser(ctx context.Context, arg UpdateUserParams) (User, e
 		&i.UnitSystem,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Plan,
 	)
 	return i, err
 }

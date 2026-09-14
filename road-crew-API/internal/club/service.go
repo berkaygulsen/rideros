@@ -115,9 +115,19 @@ type Invite struct {
 
 // Create opens a club with the two channels every group turns out to need:
 // one anyone can post in, one only the people running it can.
+//
+// Creating is the only thing a plan gates. Joining, posting and riding stay
+// free: a club nobody may join is worth nothing to the owner who paid for it,
+// and a paywall that reaches into a running group would be felt by the people
+// who did not buy it.
 func (s *Service) Create(ctx context.Context, userID uuid.UUID, in CreateInput) (Detail, error) {
-	if _, err := s.users.Get(ctx, userID); err != nil {
+	creator, err := s.users.Get(ctx, userID)
+	if err != nil {
 		return Detail{}, err
+	}
+	if creator.Plan != domain.PlanPro {
+		return Detail{}, domain.E(domain.ErrForbidden, domain.ReasonProRequired,
+			"keeping a club is a Pro feature")
 	}
 	name := strings.TrimSpace(in.Name)
 	if name == "" {

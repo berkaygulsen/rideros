@@ -127,4 +127,5 @@ type User struct {
 	UnitSystem  string    `json:"unit_system"`
 	CreatedAt   time.Time `json:"created_at"`
 	UpdatedAt   time.Time `json:"updated_at"`
+	Plan        string    `json:"plan"`
 }

@@ -10,14 +10,17 @@ import (
 )
 
 type userResponse struct {
-	ID          string    `json:"id"`
-	Username    string    `json:"username"`
-	DisplayName string    `json:"display_name"`
-	AvatarURL   *string   `json:"avatar_url"`
-	Locale      string    `json:"locale"`
-	UnitSystem  string    `json:"unit_system"`
-	CreatedAt   time.Time `json:"created_at"`
-	UpdatedAt   time.Time `json:"updated_at"`
+	ID          string  `json:"id"`
+	Username    string  `json:"username"`
+	DisplayName string  `json:"display_name"`
+	AvatarURL   *string `json:"avatar_url"`
+	Locale      string  `json:"locale"`
+	UnitSystem  string  `json:"unit_system"`
+	// "free" or "pro". The app reads this to decide what to offer, never to
+	// decide what to allow: the server is the only thing that enforces it.
+	Plan      string    `json:"plan"`
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at"`
 }
 
 type userPayload struct {
@@ -37,6 +40,7 @@ func userFromRow(u sqlcdb.User) userResponse {
 		AvatarURL:   u.AvatarUrl,
 		Locale:      u.Locale,
 		UnitSystem:  u.UnitSystem,
+		Plan:        u.Plan,
 		CreatedAt:   u.CreatedAt,
 		UpdatedAt:   u.UpdatedAt,
 	}

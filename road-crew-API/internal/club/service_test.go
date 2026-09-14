@@ -8,7 +8,6 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/road-crew/api/internal/bus"
-	"github.com/road-crew/api/internal/db/sqlcdb"
 	"github.com/road-crew/api/internal/domain"
 	"github.com/road-crew/api/internal/livekitx"
 	"github.com/road-crew/api/internal/ride"
@@ -47,21 +46,11 @@ func setup(t *testing.T) env {
 		Bus:         bus.New(testdb.Redis(t)),
 		JoinBaseURL: "https://app.test",
 	})
-	q := sqlcdb.New(pool)
 	return env{
 		svc:     svc,
 		rides:   rides,
 		newUser: func() uuid.UUID { return testdb.NewUser(t, pool) },
-		newPro: func() uuid.UUID {
-			id := testdb.NewUser(t, pool)
-			if _, err := q.SetUserPlan(context.Background(), sqlcdb.SetUserPlanParams{
-				ID:   id,
-				Plan: domain.PlanPro,
-			}); err != nil {
-				t.Fatalf("set plan: %v", err)
-			}
-			return id
-		},
+		newPro:  func() uuid.UUID { return testdb.NewProUser(t, pool) },
 	}
 }
 

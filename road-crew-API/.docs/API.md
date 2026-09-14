@@ -475,6 +475,100 @@ Gönderilen bildirimler: SOS (`high` öncelik), ride başladı, ride bitti. Meti
 
 ---
 
+## Pro
+
+Free sürüm bir grup sürüşünün ihtiyacı olan her şeydir: ses, canlı harita, SOS,
+ride oluşturma ve katılma, son 30 günün geçmişi. Pro yalnız **organizatörün
+hissettiği** şeyleri açar ve sürüşün ortasına hiç dokunmaz.
+
+| Kapı | Free | Pro | Hata |
+|---|---|---|---|
+| Kulüp kurma | ✗ | ✓ | `403 pro_required` |
+| Ride kapasitesi | 6 | 20 | `409 ride_full_free` |
+| Geçmiş | son 30 gün | tümü | `403 history_too_old` |
+| Kişisel istatistik | ✗ | ✓ | `403 pro_required` |
+| GPX dışa aktarma | ✗ | ✓ | `403 pro_required` |
+| Tekrarlayan sürüş | ✗ | ✓ | `403 pro_required` |
+
+`ride_full_free`, `ride_full`'den ayrı: uygulama "dolu" demek yerine sınırı
+kaldıran şeyi teklif edebilsin diye.
+
+Kapasite **ride sahibinin** planına bakar, katılanın planına değil — kimse kendi
+koltuğunun parasını ödemez. `GET /v1/rides/{id}` yanıtında `capacity` alanı var.
+
+`GET /v1/users/me` → `plan` (`free` | `pro`). Uygulama bunu **ne teklif
+edeceğine** karar vermek için okur, **neye izin vereceğine** değil.
+
+### İstatistik ve dışa aktarma
+
+**`GET /v1/history/stats`** — Pro. Bitmiş sürüşlerin toplamı:
+
+```json
+{ "rides": 23, "distance_m": 1840000, "duration_s": 320400, "longest_m": 184000, "longest_s": 28800 }
+```
+
+**`GET /v1/history/{rideId}/gpx`** — Pro. `application/gpx+xml`, indirme olarak
+gelir. GPX 1.1 track; rota kaydı yoksa `404`.
+
+### Tekrarlayan sürüş
+
+**`POST /v1/schedules`** — Pro.
+
+```json
+{
+  "title": "Cumartesi sabah turu",
+  "visibility": "private",
+  "weekday": 6,
+  "minute_of_day": 480,
+  "timezone": "Europe/Istanbul",
+  "club_id": null,
+  "channel_id": null
+}
+```
+
+`weekday` 0=Pazar … 6=Cumartesi (Go `time.Weekday`). `minute_of_day` gece
+yarısından itibaren dakika, **kendi timezone'unda** — "her cumartesi 08:00" yaz
+saati değişiminde kaymasın diye. `club_id` ve `channel_id` birlikte verilir ya da
+hiç verilmez; verilirse sürüş o kanalda duyurulur.
+
+Sunucu her occurrence'ı başlangıcından **24 saat önce** gerçek bir ride'a
+dönüştürür, böylece grup bir gece önceden görüp katılabilir. Sürüş başlamadan
+**30 dakika önce** üyelere hatırlatma push'u gider (her ride için bir kez).
+
+| Method | Path | Not |
+|---|---|---|
+| GET | `/v1/schedules` | kendi planların |
+| POST | `/v1/schedules/{id}/active` | `{"active":false}` — durdur/başlat |
+| DELETE | `/v1/schedules/{id}` | |
+
+### Abonelik
+
+RevenueCat kullanılıyor; makbuz formatı ve yenileme durumu burada ayrıştırılmıyor.
+
+**`POST /v1/webhooks/revenuecat`** — auth middleware'i yok, kendi paylaşılan
+sırrını `Authorization` başlığında doğruluyor (`REVENUECAT_WEBHOOK_SECRET`).
+Olay tipini yorumlamak yerine, olay gelince RevenueCat'e abonenin **gerçekte neye
+hak kazandığı** soruluyor — olay eşlemesi zamanla kaymasın diye.
+
+**`POST /v1/billing/sync`** — authed. Uygulama satın almadan hemen sonra çağırır,
+böylece kilit webhook'u beklemez.
+
+```json
+{ "pro": true, "expires_at": "2027-03-01T00:00:00Z", "configured": true }
+```
+
+`configured: false` → sunucuda `REVENUECAT_API_KEY` yok. Bu durumda tüm Pro
+kapıları yerinde durur, plan elle veriliyordur:
+
+```sql
+UPDATE users SET plan = 'pro' WHERE username = 'ada';
+```
+
+`plan_expires_at` geçmişte kalırsa kullanıcı kendiliğinden free'ye düşer —
+kaçan bir yenileme webhook'u Pro'yu sonsuza kadar açık bırakmasın diye.
+
+---
+
 ## Kulüpler
 
 Kulüp, ride'ın olmadığı şey: **kalıcı grup**. Aynı insanlar, hafta hafta, arada
@@ -483,7 +577,7 @@ organize olacakları bir akışla. Sürüş duyurusu ayrı bir liste değil — 
 
 ### Plan
 
-Kulüp **kurmak** Pro ister. Kurmak dışında hiçbir şey plana bakmaz: katılmak,
+Kulüp **kurmak** Pro ister (yukarıdaki Pro bölümü). Kurmak dışında hiçbir şey plana bakmaz: katılmak,
 yazmak, fotoğraf atmak, planlı sürüşe katılmak free kalır — kimsenin katılamadığı
 kulüp, parasını ödeyen sahibine hiçbir işe yaramaz.
 

@@ -11,11 +11,13 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/joho/godotenv"
 	"github.com/redis/go-redis/v9"
 	"github.com/road-crew/api/internal/account"
 	"github.com/road-crew/api/internal/auth"
+	"github.com/road-crew/api/internal/billing"
 	"github.com/road-crew/api/internal/bus"
 	"github.com/road-crew/api/internal/club"
 	"github.com/road-crew/api/internal/config"
@@ -28,6 +30,7 @@ import (
 	"github.com/road-crew/api/internal/media"
 	"github.com/road-crew/api/internal/push"
 	"github.com/road-crew/api/internal/ride"
+	"github.com/road-crew/api/internal/schedule"
 	"github.com/road-crew/api/internal/user"
 )
 
@@ -114,6 +117,25 @@ func main() {
 		Log:         log,
 	})
 
+	pay := billing.New(pool, billing.Config{
+		APIBase:       cfg.RevenueCatAPIBase,
+		APIKey:        cfg.RevenueCatAPIKey,
+		WebhookSecret: cfg.RevenueCatWebhook,
+		Entitlement:   cfg.RevenueCatProduct,
+	}, log)
+	if pay == nil {
+		log.Warn("REVENUECAT_API_KEY not set: subscriptions are inert, grant Pro with SetUserPlan")
+	}
+	schedules := schedule.New(schedule.Deps{
+		Pool:  pool,
+		Users: users,
+		Rides: rides,
+		Clubs: clubAnnouncer{clubs},
+		Push:  pusher,
+		Log:   log,
+	})
+	go schedules.Run(ctx)
+
 	verifier := auth.NewVerifier(cfg.SupabaseJWTAud)
 	if cfg.SupabaseURL != "" {
 		jwksURL := cfg.SupabaseURL + "/auth/v1/.well-known/jwks.json"
@@ -139,6 +161,9 @@ func main() {
 		Clubs:    clubs,
 		Bus:      events,
 		Media:    store,
+
+		Schedules: schedules,
+		Billing:   pay,
 
 		WebOrigins: cfg.WebOrigins,
 	}
@@ -166,6 +191,15 @@ func main() {
 	if err := httpServer.Shutdown(shutdownCtx); err != nil {
 		log.Error("shutdown", "err", err)
 	}
+}
+
+// clubAnnouncer lets the scheduler announce a ride without the schedule
+// package needing to know what a club post looks like.
+type clubAnnouncer struct{ clubs *club.Service }
+
+func (c clubAnnouncer) AnnounceRide(ctx context.Context, userID, clubID, channelID, rideID uuid.UUID) error {
+	_, err := c.clubs.AnnounceRide(ctx, userID, clubID, channelID, rideID)
+	return err
 }
 
 func newLogger(format, level string) *slog.Logger {

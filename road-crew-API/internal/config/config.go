@@ -29,6 +29,10 @@ type Config struct {
 	ExpoPushURL        string
 	SupabaseServiceKey string
 	MediaBucket        string
+	RevenueCatAPIBase  string
+	RevenueCatAPIKey   string
+	RevenueCatWebhook  string
+	RevenueCatProduct  string
 }
 
 func Load() (Config, error) {
@@ -61,6 +65,12 @@ func Load() (Config, error) {
 		// hides the button. Everything else works.
 		SupabaseServiceKey: os.Getenv("SUPABASE_SERVICE_KEY"),
 		MediaBucket:        env("MEDIA_BUCKET", "club-media"),
+		// Optional: without the API key every Pro gate still holds and plans
+		// are granted by hand, which is how the field test runs.
+		RevenueCatAPIBase: os.Getenv("REVENUECAT_API_BASE"),
+		RevenueCatAPIKey:  os.Getenv("REVENUECAT_API_KEY"),
+		RevenueCatWebhook: os.Getenv("REVENUECAT_WEBHOOK_SECRET"),
+		RevenueCatProduct: env("REVENUECAT_ENTITLEMENT", "pro"),
 	}
 
 	if cfg.LiveKitHTTPURL == "" {

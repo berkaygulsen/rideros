@@ -50,6 +50,8 @@ type env struct {
 	svc     *Service
 	rooms   *fakeRooms
 	newUser func() uuid.UUID
+	// newPro owns the rides that test the full 20-rider capacity.
+	newPro func() uuid.UUID
 }
 
 func setup(t *testing.T) env {
@@ -60,6 +62,7 @@ func setup(t *testing.T) env {
 		svc:     New(Deps{Pool: pool, Users: user.New(pool), Rooms: rooms, JoinBaseURL: "https://app.test"}),
 		rooms:   rooms,
 		newUser: func() uuid.UUID { return testdb.NewUser(t, pool) },
+		newPro:  func() uuid.UUID { return testdb.NewProUser(t, pool) },
 	}
 }
 
@@ -134,7 +137,7 @@ func fillRide(t *testing.T, e env, rideID uuid.UUID, n int) []uuid.UUID {
 func TestRejoinRespectsCapacity(t *testing.T) {
 	e := setup(t)
 	ctx := context.Background()
-	owner := e.newUser()
+	owner := e.newPro()
 	d, err := e.svc.Create(ctx, owner, CreateInput{Title: "cap", Visibility: domain.VisibilityPublic})
 	if err != nil {
 		t.Fatal(err)
@@ -154,7 +157,7 @@ func TestRejoinRespectsCapacity(t *testing.T) {
 func TestConcurrentJoinsNeverExceedCapacity(t *testing.T) {
 	e := setup(t)
 	ctx := context.Background()
-	owner := e.newUser()
+	owner := e.newPro()
 	d, err := e.svc.Create(ctx, owner, CreateInput{Title: "race", Visibility: domain.VisibilityPublic})
 	if err != nil {
 		t.Fatal(err)

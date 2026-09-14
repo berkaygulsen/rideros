@@ -80,3 +80,16 @@ func NewUser(t testing.TB, pool *pgxpool.Pool) uuid.UUID {
 	}
 	return id
 }
+
+// NewProUser is NewUser on the paid plan, for the gates that only open there.
+func NewProUser(t testing.TB, pool *pgxpool.Pool) uuid.UUID {
+	t.Helper()
+	id := NewUser(t, pool)
+	if _, err := sqlcdb.New(pool).SetUserPlan(context.Background(), sqlcdb.SetUserPlanParams{
+		ID:   id,
+		Plan: "pro",
+	}); err != nil {
+		t.Fatalf("set plan: %v", err)
+	}
+	return id
+}

@@ -3,6 +3,7 @@ package domain
 import (
 	"encoding/json"
 	"errors"
+	"time"
 )
 
 var (
@@ -44,6 +45,7 @@ func ReasonOf(err error) string {
 // Reasons returned to clients in error.reason.
 const (
 	ReasonInvalidJSON        = "invalid_json"
+	ReasonInvalidToken       = "invalid_token"
 	ReasonInvalidField       = "invalid_field"
 	ReasonUserNotFound       = "user_not_found"
 	ReasonUsernameTaken      = "username_taken"
@@ -78,6 +80,11 @@ const (
 	ReasonAttachmentType     = "attachment_type"
 	ReasonMediaUnavailable   = "media_unavailable"
 	ReasonProRequired        = "pro_required"
+	ReasonScheduleNotFound   = "schedule_not_found"
+	ReasonHistoryTooOld      = "history_too_old"
+	// Distinct from ride_full so the app can offer the upgrade that lifts it
+	// instead of just saying no.
+	ReasonRideFullFree = "ride_full_free"
 )
 
 // Optional distinguishes an absent JSON field (Set=false) from an explicit
@@ -118,7 +125,11 @@ const (
 	MemberLeft   = "left"
 	MemberKicked = "kicked"
 
-	MaxRideMembers = 20
+	// Ride capacity is the plan line the organiser feels, before the engine
+	// starts: a small crew rides free, a real group ride needs someone on Pro.
+	// MaxRideMembers stays the ceiling LiveKit rooms are sized for.
+	MaxRideMembers     = 20
+	MaxRideMembersFree = 6
 
 	ClubOwner     = "owner"
 	ClubModerator = "moderator"
@@ -142,6 +153,26 @@ const (
 	MaxPostBody     = 4000
 	MaxAttachments  = 4
 )
+
+// IsPro reports whether a plan is currently entitled. An expiry in the past
+// means a renewal webhook never arrived: degrade rather than stay unlocked.
+func IsPro(plan string, expiresAt *time.Time) bool {
+	if plan != PlanPro {
+		return false
+	}
+	return expiresAt == nil || expiresAt.After(time.Now())
+}
+
+// RideCapacity is how many riders one ride may hold, by its owner's plan.
+func RideCapacity(plan string, expiresAt *time.Time) int {
+	if IsPro(plan, expiresAt) {
+		return MaxRideMembers
+	}
+	return MaxRideMembersFree
+}
+
+// FreeHistoryWindow is how far back a free rider can read their own rides.
+const FreeHistoryWindow = 30 * 24 * time.Hour
 
 // ClubRank orders roles so permission checks read as a comparison.
 func ClubRank(role string) int {

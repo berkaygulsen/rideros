@@ -55,6 +55,7 @@ const (
 	KindRideEnded   Kind = "ride_ended"
 	KindClubPost    Kind = "club_post"
 	KindClubRide    Kind = "club_ride"
+	KindRideSoon    Kind = "ride_soon"
 )
 
 type text struct{ Title, Body string }
@@ -80,6 +81,10 @@ var texts = map[Kind]map[string]text{
 	KindClubRide: {
 		"en": {"New ride", "%s — tap to join"},
 		"tr": {"Yeni sürüş", "%s — katılmak için dokun"},
+	},
+	KindRideSoon: {
+		"en": {"Ride starts soon", "%s starts in half an hour"},
+		"tr": {"Sürüş yaklaşıyor", "%s yarım saat sonra başlıyor"},
 	},
 }
 

@@ -12,6 +12,7 @@ import (
 	"github.com/redis/go-redis/v9"
 	"github.com/road-crew/api/internal/account"
 	"github.com/road-crew/api/internal/auth"
+	"github.com/road-crew/api/internal/billing"
 	"github.com/road-crew/api/internal/bus"
 	"github.com/road-crew/api/internal/club"
 	"github.com/road-crew/api/internal/history"
@@ -19,24 +20,28 @@ import (
 	"github.com/road-crew/api/internal/media"
 	"github.com/road-crew/api/internal/push"
 	"github.com/road-crew/api/internal/ride"
+	"github.com/road-crew/api/internal/schedule"
 	"github.com/road-crew/api/internal/user"
 )
 
 type Server struct {
-	Log      *slog.Logger
-	Pool     *pgxpool.Pool
-	Redis    *redis.Client
-	Auth     *auth.Verifier
-	Users    *user.Service
-	Rides    *ride.Service
-	Accounts *account.Service
-	Live     *location.Service
-	History  *history.Service
-	Push     *push.Service
-	Clubs    *club.Service
-	Bus      *bus.Bus
+	Log       *slog.Logger
+	Pool      *pgxpool.Pool
+	Redis     *redis.Client
+	Auth      *auth.Verifier
+	Users     *user.Service
+	Rides     *ride.Service
+	Accounts  *account.Service
+	Live      *location.Service
+	History   *history.Service
+	Push      *push.Service
+	Clubs     *club.Service
+	Bus       *bus.Bus
+	Schedules *schedule.Service
 	// Nil when photo uploads are not configured; the club still works.
 	Media *media.Service
+	// Nil until the store products exist; Pro is then granted by hand.
+	Billing *billing.Service
 	// Browser origins allowed to read the public ride preview.
 	WebOrigins []string
 }
@@ -54,6 +59,8 @@ func (s *Server) Router() http.Handler {
 
 	r.Get("/healthz", s.handleHealthz)
 	r.Get("/readyz", s.handleReadyz)
+	// RevenueCat authenticates with its own shared secret, not a rider's token.
+	r.Post("/v1/webhooks/revenuecat", s.handleBillingWebhook)
 	r.With(withCORS(s.WebOrigins)).
 		Get("/v1/join/{code}", s.handleJoinPreview)
 	r.With(withCORS(s.WebOrigins)).
@@ -91,7 +98,16 @@ func (s *Server) Router() http.Handler {
 		r.Post("/v1/rides/{id}/sos", s.handleSOS)
 
 		r.Get("/v1/history", s.handleListHistory)
+		r.Get("/v1/history/stats", s.handleRideStats)
 		r.Get("/v1/history/{id}", s.handleGetHistory)
+		r.Get("/v1/history/{id}/gpx", s.handleRideGPX)
+
+		r.Post("/v1/schedules", s.handleCreateSchedule)
+		r.Get("/v1/schedules", s.handleListSchedules)
+		r.Post("/v1/schedules/{id}/active", s.handleSetScheduleActive)
+		r.Delete("/v1/schedules/{id}", s.handleDeleteSchedule)
+
+		r.Post("/v1/billing/sync", s.handleBillingSync)
 
 		r.Post("/v1/push/tokens", s.handleRegisterPushToken)
 		r.Delete("/v1/push/tokens", s.handleDeletePushToken)

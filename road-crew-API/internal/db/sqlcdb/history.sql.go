@@ -31,9 +31,43 @@ func (q *Queries) GetRideRoute(ctx context.Context, rideID uuid.UUID) (RideRoute
 	return i, err
 }
 
+const getRideStats = `-- name: GetRideStats :one
+SELECT
+    count(*)::int AS rides,
+    COALESCE(sum(s.distance_m), 0)::bigint AS distance_m,
+    COALESCE(sum(s.duration_s), 0)::bigint AS duration_s,
+    COALESCE(max(s.distance_m), 0)::int AS longest_m,
+    COALESCE(max(s.duration_s), 0)::int AS longest_s
+FROM ride_sessions s
+INNER JOIN rides r ON r.id = s.ride_id
+WHERE s.user_id = $1 AND r.status = 'ended'
+`
+
+type GetRideStatsRow struct {
+	Rides     int32 `json:"rides"`
+	DistanceM int64 `json:"distance_m"`
+	DurationS int64 `json:"duration_s"`
+	LongestM  int32 `json:"longest_m"`
+	LongestS  int32 `json:"longest_s"`
+}
+
+// What a rider has actually done: only rides they were on, only ended ones.
+func (q *Queries) GetRideStats(ctx context.Context, userID uuid.UUID) (GetRideStatsRow, error) {
+	row := q.db.QueryRow(ctx, getRideStats, userID)
+	var i GetRideStatsRow
+	err := row.Scan(
+		&i.Rides,
+		&i.DistanceM,
+		&i.DurationS,
+		&i.LongestM,
+		&i.LongestS,
+	)
+	return i, err
+}
+
 const listEndedRidesForUser = `-- name: ListEndedRidesForUser :many
 SELECT
-    r.id, r.code, r.owner_id, r.title, r.visibility, r.status, r.starts_at, r.ends_at, r.started_at, r.ended_at, r.invite_token, r.created_at, r.club_id,
+    r.id, r.code, r.owner_id, r.title, r.visibility, r.status, r.starts_at, r.ends_at, r.started_at, r.ended_at, r.invite_token, r.created_at, r.club_id, r.reminder_sent_at,
     s.distance_m,
     s.duration_s
 FROM rides r
@@ -42,14 +76,17 @@ LEFT JOIN ride_sessions s ON s.ride_id = r.id AND s.user_id = m.user_id
 WHERE m.user_id = $1
   AND m.status IN ('joined', 'left')
   AND r.status = 'ended'
+  -- Free riders see a window; Pro passes NULL and sees everything.
+  AND ($4::timestamptz IS NULL OR r.ended_at >= $4)
 ORDER BY r.ended_at DESC NULLS LAST
 LIMIT $2 OFFSET $3
 `
 
 type ListEndedRidesForUserParams struct {
-	UserID uuid.UUID `json:"user_id"`
-	Limit  int32     `json:"limit"`
-	Offset int32     `json:"offset"`
+	UserID uuid.UUID  `json:"user_id"`
+	Limit  int32      `json:"limit"`
+	Offset int32      `json:"offset"`
+	Since  *time.Time `json:"since"`
 }
 
 type ListEndedRidesForUserRow struct {
@@ -60,7 +97,12 @@ type ListEndedRidesForUserRow struct {
 
 // Riders who left part-way still rode, so their history keeps the ride.
 func (q *Queries) ListEndedRidesForUser(ctx context.Context, arg ListEndedRidesForUserParams) ([]ListEndedRidesForUserRow, error) {
-	rows, err := q.db.Query(ctx, listEndedRidesForUser, arg.UserID, arg.Limit, arg.Offset)
+	rows, err := q.db.Query(ctx, listEndedRidesForUser,
+		arg.UserID,
+		arg.Limit,
+		arg.Offset,
+		arg.Since,
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -82,6 +124,7 @@ func (q *Queries) ListEndedRidesForUser(ctx context.Context, arg ListEndedRidesF
 			&i.Ride.InviteToken,
 			&i.Ride.CreatedAt,
 			&i.Ride.ClubID,
+			&i.Ride.ReminderSentAt,
 			&i.DistanceM,
 			&i.DurationS,
 		); err != nil {

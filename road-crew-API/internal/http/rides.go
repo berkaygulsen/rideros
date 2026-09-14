@@ -55,6 +55,8 @@ type rideResponse struct {
 	EndedAt    *time.Time       `json:"ended_at"`
 	CreatedAt  time.Time        `json:"created_at"`
 	Members    []memberResponse `json:"members,omitempty"`
+	// How many riders this ride may hold; the owner's plan sets it.
+	Capacity int `json:"capacity,omitempty"`
 }
 
 func rideSummary(r sqlcdb.Ride) rideResponse {
@@ -75,6 +77,7 @@ func rideSummary(r sqlcdb.Ride) rideResponse {
 
 func rideDetail(d ride.Detail) rideResponse {
 	resp := rideSummary(d.Ride)
+	resp.Capacity = d.Capacity
 	resp.Members = make([]memberResponse, 0, len(d.Members))
 	for _, m := range d.Members {
 		resp.Members = append(resp.Members, memberResponse{

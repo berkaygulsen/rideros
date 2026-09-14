@@ -46,5 +46,19 @@ LEFT JOIN ride_sessions s ON s.ride_id = r.id AND s.user_id = m.user_id
 WHERE m.user_id = $1
   AND m.status IN ('joined', 'left')
   AND r.status = 'ended'
+  -- Free riders see a window; Pro passes NULL and sees everything.
+  AND (sqlc.narg('since')::timestamptz IS NULL OR r.ended_at >= sqlc.narg('since'))
 ORDER BY r.ended_at DESC NULLS LAST
 LIMIT $2 OFFSET $3;
+
+-- name: GetRideStats :one
+-- What a rider has actually done: only rides they were on, only ended ones.
+SELECT
+    count(*)::int AS rides,
+    COALESCE(sum(s.distance_m), 0)::bigint AS distance_m,
+    COALESCE(sum(s.duration_s), 0)::bigint AS duration_s,
+    COALESCE(max(s.distance_m), 0)::int AS longest_m,
+    COALESCE(max(s.duration_s), 0)::int AS longest_s
+FROM ride_sessions s
+INNER JOIN rides r ON r.id = s.ride_id
+WHERE s.user_id = $1 AND r.status = 'ended';

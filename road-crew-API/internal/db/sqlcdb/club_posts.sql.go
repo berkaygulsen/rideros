@@ -203,7 +203,7 @@ func (q *Queries) ListClubPosts(ctx context.Context, arg ListClubPostsParams) ([
 }
 
 const listClubRides = `-- name: ListClubRides :many
-SELECT r.id, r.code, r.owner_id, r.title, r.visibility, r.status, r.starts_at, r.ends_at, r.started_at, r.ended_at, r.invite_token, r.created_at, r.club_id FROM rides r
+SELECT r.id, r.code, r.owner_id, r.title, r.visibility, r.status, r.starts_at, r.ends_at, r.started_at, r.ended_at, r.invite_token, r.created_at, r.club_id, r.reminder_sent_at FROM rides r
 WHERE r.club_id = $1
 ORDER BY COALESCE(r.starts_at, r.created_at) DESC
 LIMIT $2
@@ -237,6 +237,7 @@ func (q *Queries) ListClubRides(ctx context.Context, arg ListClubRidesParams) ([
 			&i.InviteToken,
 			&i.CreatedAt,
 			&i.ClubID,
+			&i.ReminderSentAt,
 		); err != nil {
 			return nil, err
 		}
@@ -367,7 +368,7 @@ const setRideClub = `-- name: SetRideClub :one
 UPDATE rides
 SET club_id = $2
 WHERE id = $1
-RETURNING id, code, owner_id, title, visibility, status, starts_at, ends_at, started_at, ended_at, invite_token, created_at, club_id
+RETURNING id, code, owner_id, title, visibility, status, starts_at, ends_at, started_at, ended_at, invite_token, created_at, club_id, reminder_sent_at
 `
 
 type SetRideClubParams struct {
@@ -392,6 +393,7 @@ func (q *Queries) SetRideClub(ctx context.Context, arg SetRideClubParams) (Ride,
 		&i.InviteToken,
 		&i.CreatedAt,
 		&i.ClubID,
+		&i.ReminderSentAt,
 	)
 	return i, err
 }

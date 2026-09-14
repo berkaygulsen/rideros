@@ -64,19 +64,20 @@ type PushToken struct {
 }
 
 type Ride struct {
-	ID          uuid.UUID  `json:"id"`
-	Code        string     `json:"code"`
-	OwnerID     uuid.UUID  `json:"owner_id"`
-	Title       string     `json:"title"`
-	Visibility  string     `json:"visibility"`
-	Status      string     `json:"status"`
-	StartsAt    *time.Time `json:"starts_at"`
-	EndsAt      *time.Time `json:"ends_at"`
-	StartedAt   *time.Time `json:"started_at"`
-	EndedAt     *time.Time `json:"ended_at"`
-	InviteToken string     `json:"invite_token"`
-	CreatedAt   time.Time  `json:"created_at"`
-	ClubID      *uuid.UUID `json:"club_id"`
+	ID             uuid.UUID  `json:"id"`
+	Code           string     `json:"code"`
+	OwnerID        uuid.UUID  `json:"owner_id"`
+	Title          string     `json:"title"`
+	Visibility     string     `json:"visibility"`
+	Status         string     `json:"status"`
+	StartsAt       *time.Time `json:"starts_at"`
+	EndsAt         *time.Time `json:"ends_at"`
+	StartedAt      *time.Time `json:"started_at"`
+	EndedAt        *time.Time `json:"ended_at"`
+	InviteToken    string     `json:"invite_token"`
+	CreatedAt      time.Time  `json:"created_at"`
+	ClubID         *uuid.UUID `json:"club_id"`
+	ReminderSentAt *time.Time `json:"reminder_sent_at"`
 }
 
 type RideEvent struct {
@@ -108,6 +109,23 @@ type RideRoute struct {
 	CreatedAt       time.Time `json:"created_at"`
 }
 
+type RideSchedule struct {
+	ID          uuid.UUID  `json:"id"`
+	OwnerID     uuid.UUID  `json:"owner_id"`
+	ClubID      *uuid.UUID `json:"club_id"`
+	ChannelID   *uuid.UUID `json:"channel_id"`
+	Title       string     `json:"title"`
+	Visibility  string     `json:"visibility"`
+	Weekday     int32      `json:"weekday"`
+	MinuteOfDay int32      `json:"minute_of_day"`
+	Timezone    string     `json:"timezone"`
+	Active      bool       `json:"active"`
+	NextStartAt time.Time  `json:"next_start_at"`
+	LastRideID  *uuid.UUID `json:"last_ride_id"`
+	CreatedAt   time.Time  `json:"created_at"`
+	UpdatedAt   time.Time  `json:"updated_at"`
+}
+
 type RideSession struct {
 	ID        uuid.UUID  `json:"id"`
 	RideID    uuid.UUID  `json:"ride_id"`
@@ -119,13 +137,14 @@ type RideSession struct {
 }
 
 type User struct {
-	ID          uuid.UUID `json:"id"`
-	Username    string    `json:"username"`
-	DisplayName string    `json:"display_name"`
-	AvatarUrl   *string   `json:"avatar_url"`
-	Locale      string    `json:"locale"`
-	UnitSystem  string    `json:"unit_system"`
-	CreatedAt   time.Time `json:"created_at"`
-	UpdatedAt   time.Time `json:"updated_at"`
-	Plan        string    `json:"plan"`
+	ID            uuid.UUID  `json:"id"`
+	Username      string     `json:"username"`
+	DisplayName   string     `json:"display_name"`
+	AvatarUrl     *string    `json:"avatar_url"`
+	Locale        string     `json:"locale"`
+	UnitSystem    string     `json:"unit_system"`
+	CreatedAt     time.Time  `json:"created_at"`
+	UpdatedAt     time.Time  `json:"updated_at"`
+	Plan          string     `json:"plan"`
+	PlanExpiresAt *time.Time `json:"plan_expires_at"`
 }

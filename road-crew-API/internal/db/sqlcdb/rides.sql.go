@@ -16,7 +16,7 @@ const cancelRide = `-- name: CancelRide :one
 UPDATE rides
 SET status = 'cancelled', ended_at = now()
 WHERE id = $1 AND status = 'draft'
-RETURNING id, code, owner_id, title, visibility, status, starts_at, ends_at, started_at, ended_at, invite_token, created_at, club_id
+RETURNING id, code, owner_id, title, visibility, status, starts_at, ends_at, started_at, ended_at, invite_token, created_at, club_id, reminder_sent_at
 `
 
 func (q *Queries) CancelRide(ctx context.Context, id uuid.UUID) (Ride, error) {
@@ -36,6 +36,7 @@ func (q *Queries) CancelRide(ctx context.Context, id uuid.UUID) (Ride, error) {
 		&i.InviteToken,
 		&i.CreatedAt,
 		&i.ClubID,
+		&i.ReminderSentAt,
 	)
 	return i, err
 }
@@ -45,7 +46,7 @@ INSERT INTO rides (
     id, code, owner_id, title, visibility, status, starts_at, ends_at, invite_token
 )
 VALUES ($1, $2, $3, $4, $5, 'draft', $6, $7, $8)
-RETURNING id, code, owner_id, title, visibility, status, starts_at, ends_at, started_at, ended_at, invite_token, created_at, club_id
+RETURNING id, code, owner_id, title, visibility, status, starts_at, ends_at, started_at, ended_at, invite_token, created_at, club_id, reminder_sent_at
 `
 
 type CreateRideParams struct {
@@ -85,6 +86,7 @@ func (q *Queries) CreateRide(ctx context.Context, arg CreateRideParams) (Ride, e
 		&i.InviteToken,
 		&i.CreatedAt,
 		&i.ClubID,
+		&i.ReminderSentAt,
 	)
 	return i, err
 }
@@ -93,7 +95,7 @@ const endRide = `-- name: EndRide :one
 UPDATE rides
 SET status = 'ended', ended_at = now()
 WHERE id = $1 AND status = 'live'
-RETURNING id, code, owner_id, title, visibility, status, starts_at, ends_at, started_at, ended_at, invite_token, created_at, club_id
+RETURNING id, code, owner_id, title, visibility, status, starts_at, ends_at, started_at, ended_at, invite_token, created_at, club_id, reminder_sent_at
 `
 
 func (q *Queries) EndRide(ctx context.Context, id uuid.UUID) (Ride, error) {
@@ -113,12 +115,13 @@ func (q *Queries) EndRide(ctx context.Context, id uuid.UUID) (Ride, error) {
 		&i.InviteToken,
 		&i.CreatedAt,
 		&i.ClubID,
+		&i.ReminderSentAt,
 	)
 	return i, err
 }
 
 const getRideByCode = `-- name: GetRideByCode :one
-SELECT id, code, owner_id, title, visibility, status, starts_at, ends_at, started_at, ended_at, invite_token, created_at, club_id FROM rides
+SELECT id, code, owner_id, title, visibility, status, starts_at, ends_at, started_at, ended_at, invite_token, created_at, club_id, reminder_sent_at FROM rides
 WHERE code = $1
 `
 
@@ -139,12 +142,13 @@ func (q *Queries) GetRideByCode(ctx context.Context, code string) (Ride, error) 
 		&i.InviteToken,
 		&i.CreatedAt,
 		&i.ClubID,
+		&i.ReminderSentAt,
 	)
 	return i, err
 }
 
 const getRideByID = `-- name: GetRideByID :one
-SELECT id, code, owner_id, title, visibility, status, starts_at, ends_at, started_at, ended_at, invite_token, created_at, club_id FROM rides
+SELECT id, code, owner_id, title, visibility, status, starts_at, ends_at, started_at, ended_at, invite_token, created_at, club_id, reminder_sent_at FROM rides
 WHERE id = $1
 `
 
@@ -165,12 +169,13 @@ func (q *Queries) GetRideByID(ctx context.Context, id uuid.UUID) (Ride, error) {
 		&i.InviteToken,
 		&i.CreatedAt,
 		&i.ClubID,
+		&i.ReminderSentAt,
 	)
 	return i, err
 }
 
 const getRideForUpdate = `-- name: GetRideForUpdate :one
-SELECT id, code, owner_id, title, visibility, status, starts_at, ends_at, started_at, ended_at, invite_token, created_at, club_id FROM rides
+SELECT id, code, owner_id, title, visibility, status, starts_at, ends_at, started_at, ended_at, invite_token, created_at, club_id, reminder_sent_at FROM rides
 WHERE id = $1
 FOR UPDATE
 `
@@ -193,12 +198,13 @@ func (q *Queries) GetRideForUpdate(ctx context.Context, id uuid.UUID) (Ride, err
 		&i.InviteToken,
 		&i.CreatedAt,
 		&i.ClubID,
+		&i.ReminderSentAt,
 	)
 	return i, err
 }
 
 const listRidesForUser = `-- name: ListRidesForUser :many
-SELECT r.id, r.code, r.owner_id, r.title, r.visibility, r.status, r.starts_at, r.ends_at, r.started_at, r.ended_at, r.invite_token, r.created_at, r.club_id FROM rides r
+SELECT r.id, r.code, r.owner_id, r.title, r.visibility, r.status, r.starts_at, r.ends_at, r.started_at, r.ended_at, r.invite_token, r.created_at, r.club_id, r.reminder_sent_at FROM rides r
 INNER JOIN ride_members m ON m.ride_id = r.id
 WHERE m.user_id = $1
   AND m.status = 'joined'
@@ -234,6 +240,7 @@ func (q *Queries) ListRidesForUser(ctx context.Context, arg ListRidesForUserPara
 			&i.InviteToken,
 			&i.CreatedAt,
 			&i.ClubID,
+			&i.ReminderSentAt,
 		); err != nil {
 			return nil, err
 		}
@@ -249,7 +256,7 @@ const rotateRideInvite = `-- name: RotateRideInvite :one
 UPDATE rides
 SET code = $2, invite_token = $3
 WHERE id = $1
-RETURNING id, code, owner_id, title, visibility, status, starts_at, ends_at, started_at, ended_at, invite_token, created_at, club_id
+RETURNING id, code, owner_id, title, visibility, status, starts_at, ends_at, started_at, ended_at, invite_token, created_at, club_id, reminder_sent_at
 `
 
 type RotateRideInviteParams struct {
@@ -277,6 +284,7 @@ func (q *Queries) RotateRideInvite(ctx context.Context, arg RotateRideInvitePara
 		&i.InviteToken,
 		&i.CreatedAt,
 		&i.ClubID,
+		&i.ReminderSentAt,
 	)
 	return i, err
 }
@@ -285,7 +293,7 @@ const startRide = `-- name: StartRide :one
 UPDATE rides
 SET status = 'live', started_at = now()
 WHERE id = $1 AND status = 'draft'
-RETURNING id, code, owner_id, title, visibility, status, starts_at, ends_at, started_at, ended_at, invite_token, created_at, club_id
+RETURNING id, code, owner_id, title, visibility, status, starts_at, ends_at, started_at, ended_at, invite_token, created_at, club_id, reminder_sent_at
 `
 
 func (q *Queries) StartRide(ctx context.Context, id uuid.UUID) (Ride, error) {
@@ -305,6 +313,7 @@ func (q *Queries) StartRide(ctx context.Context, id uuid.UUID) (Ride, error) {
 		&i.InviteToken,
 		&i.CreatedAt,
 		&i.ClubID,
+		&i.ReminderSentAt,
 	)
 	return i, err
 }
@@ -313,7 +322,7 @@ const transferRideOwner = `-- name: TransferRideOwner :one
 UPDATE rides
 SET owner_id = $2
 WHERE id = $1
-RETURNING id, code, owner_id, title, visibility, status, starts_at, ends_at, started_at, ended_at, invite_token, created_at, club_id
+RETURNING id, code, owner_id, title, visibility, status, starts_at, ends_at, started_at, ended_at, invite_token, created_at, club_id, reminder_sent_at
 `
 
 type TransferRideOwnerParams struct {
@@ -338,6 +347,7 @@ func (q *Queries) TransferRideOwner(ctx context.Context, arg TransferRideOwnerPa
 		&i.InviteToken,
 		&i.CreatedAt,
 		&i.ClubID,
+		&i.ReminderSentAt,
 	)
 	return i, err
 }
@@ -350,7 +360,7 @@ SET
     starts_at = CASE WHEN $3::bool THEN $4::timestamptz ELSE starts_at END,
     ends_at = CASE WHEN $5::bool THEN $6::timestamptz ELSE ends_at END
 WHERE id = $7
-RETURNING id, code, owner_id, title, visibility, status, starts_at, ends_at, started_at, ended_at, invite_token, created_at, club_id
+RETURNING id, code, owner_id, title, visibility, status, starts_at, ends_at, started_at, ended_at, invite_token, created_at, club_id, reminder_sent_at
 `
 
 type UpdateRideParams struct {
@@ -388,6 +398,7 @@ func (q *Queries) UpdateRide(ctx context.Context, arg UpdateRideParams) (Ride, e
 		&i.InviteToken,
 		&i.CreatedAt,
 		&i.ClubID,
+		&i.ReminderSentAt,
 	)
 	return i, err
 }

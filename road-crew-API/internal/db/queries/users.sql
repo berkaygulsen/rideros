@@ -20,9 +20,11 @@ WHERE id = sqlc.arg('id')
 RETURNING *;
 
 -- name: SetUserPlan :one
--- Until billing exists this is run by hand, to put the field-test group on Pro.
+-- Written by the billing webhook, and by hand to put the field-test group on Pro.
 UPDATE users
-SET plan = $2, updated_at = now()
+SET plan = $2,
+    plan_expires_at = sqlc.narg('plan_expires_at')::timestamptz,
+    updated_at = now()
 WHERE id = $1
 RETURNING *;
 

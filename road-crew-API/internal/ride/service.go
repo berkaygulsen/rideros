@@ -111,6 +111,8 @@ type JoinInput struct {
 type Detail struct {
 	Ride    sqlcdb.Ride
 	Members []sqlcdb.ListRideMembersRow
+	// How many riders this ride may hold, set by the owner's plan.
+	Capacity int
 }
 
 type Invite struct {
@@ -204,7 +206,21 @@ func (s *Service) Get(ctx context.Context, userID, rideID uuid.UUID) (Detail, er
 	if err != nil {
 		return Detail{}, err
 	}
-	return Detail{Ride: ride, Members: members}, nil
+	capacity, err := s.capacity(ctx, s.q, ride.OwnerID)
+	if err != nil {
+		return Detail{}, err
+	}
+	return Detail{Ride: ride, Members: members, Capacity: capacity}, nil
+}
+
+// capacity is the ride's size limit: the organiser's plan sets it, so a rider
+// never pays for a seat and the limit is felt before the engine starts.
+func (s *Service) capacity(ctx context.Context, q *sqlcdb.Queries, ownerID uuid.UUID) (int, error) {
+	owner, err := q.GetUser(ctx, ownerID)
+	if err != nil {
+		return 0, err
+	}
+	return domain.RideCapacity(owner.Plan, owner.PlanExpiresAt), nil
 }
 
 func (s *Service) List(ctx context.Context, userID uuid.UUID, status *string) ([]sqlcdb.Ride, error) {
@@ -357,7 +373,15 @@ func (s *Service) Join(ctx context.Context, userID, rideID uuid.UUID, in JoinInp
 		if err != nil {
 			return err
 		}
-		if int(count) >= domain.MaxRideMembers {
+		capacity, err := s.capacity(ctx, q, ride.OwnerID)
+		if err != nil {
+			return err
+		}
+		if int(count) >= capacity {
+			if capacity < domain.MaxRideMembers {
+				return domain.E(domain.ErrConflict, domain.ReasonRideFullFree,
+					"this ride is full; Pro raises the limit")
+			}
 			return domain.E(domain.ErrConflict, domain.ReasonRideFull, "ride is full")
 		}
 

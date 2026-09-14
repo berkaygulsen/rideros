@@ -7,6 +7,7 @@ package sqlcdb
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 )
@@ -14,7 +15,7 @@ import (
 const createUser = `-- name: CreateUser :one
 INSERT INTO users (id, username, display_name, avatar_url, locale, unit_system)
 VALUES ($1, $2, $3, $4, $5, $6)
-RETURNING id, username, display_name, avatar_url, locale, unit_system, created_at, updated_at, plan
+RETURNING id, username, display_name, avatar_url, locale, unit_system, created_at, updated_at, plan, plan_expires_at
 `
 
 type CreateUserParams struct {
@@ -46,6 +47,7 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.Plan,
+		&i.PlanExpiresAt,
 	)
 	return i, err
 }
@@ -98,7 +100,7 @@ func (q *Queries) DetachEventsOfUser(ctx context.Context, userID *uuid.UUID) err
 }
 
 const getUser = `-- name: GetUser :one
-SELECT id, username, display_name, avatar_url, locale, unit_system, created_at, updated_at, plan FROM users
+SELECT id, username, display_name, avatar_url, locale, unit_system, created_at, updated_at, plan, plan_expires_at FROM users
 WHERE id = $1
 `
 
@@ -115,6 +117,7 @@ func (q *Queries) GetUser(ctx context.Context, id uuid.UUID) (User, error) {
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.Plan,
+		&i.PlanExpiresAt,
 	)
 	return i, err
 }
@@ -146,19 +149,22 @@ func (q *Queries) ListLiveRidesOwnedBy(ctx context.Context, ownerID uuid.UUID) (
 
 const setUserPlan = `-- name: SetUserPlan :one
 UPDATE users
-SET plan = $2, updated_at = now()
+SET plan = $2,
+    plan_expires_at = $3::timestamptz,
+    updated_at = now()
 WHERE id = $1
-RETURNING id, username, display_name, avatar_url, locale, unit_system, created_at, updated_at, plan
+RETURNING id, username, display_name, avatar_url, locale, unit_system, created_at, updated_at, plan, plan_expires_at
 `
 
 type SetUserPlanParams struct {
-	ID   uuid.UUID `json:"id"`
-	Plan string    `json:"plan"`
+	ID            uuid.UUID  `json:"id"`
+	Plan          string     `json:"plan"`
+	PlanExpiresAt *time.Time `json:"plan_expires_at"`
 }
 
-// Until billing exists this is run by hand, to put the field-test group on Pro.
+// Written by the billing webhook, and by hand to put the field-test group on Pro.
 func (q *Queries) SetUserPlan(ctx context.Context, arg SetUserPlanParams) (User, error) {
-	row := q.db.QueryRow(ctx, setUserPlan, arg.ID, arg.Plan)
+	row := q.db.QueryRow(ctx, setUserPlan, arg.ID, arg.Plan, arg.PlanExpiresAt)
 	var i User
 	err := row.Scan(
 		&i.ID,
@@ -170,6 +176,7 @@ func (q *Queries) SetUserPlan(ctx context.Context, arg SetUserPlanParams) (User,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.Plan,
+		&i.PlanExpiresAt,
 	)
 	return i, err
 }
@@ -184,7 +191,7 @@ SET
     unit_system = COALESCE($6, unit_system),
     updated_at = now()
 WHERE id = $7
-RETURNING id, username, display_name, avatar_url, locale, unit_system, created_at, updated_at, plan
+RETURNING id, username, display_name, avatar_url, locale, unit_system, created_at, updated_at, plan, plan_expires_at
 `
 
 type UpdateUserParams struct {
@@ -218,6 +225,7 @@ func (q *Queries) UpdateUser(ctx context.Context, arg UpdateUserParams) (User, e
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.Plan,
+		&i.PlanExpiresAt,
 	)
 	return i, err
 }

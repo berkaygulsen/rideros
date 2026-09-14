@@ -366,11 +366,39 @@ func (s *Service) ScheduleRide(ctx context.Context, userID, clubID, channelID uu
 	if err != nil {
 		return Post{}, err
 	}
-	rideID := created.Ride.ID
-	if _, err := s.q.SetRideClub(ctx, sqlcdb.SetRideClubParams{ID: rideID, ClubID: &clubID}); err != nil {
+	return s.announce(ctx, userID, clubID, channelID, created.Ride)
+}
+
+// AnnounceRide posts a ride that already exists into the club feed. The rank
+// check runs here too: a schedule set up by someone since demoted stops
+// announcing, rather than outliving their permission.
+func (s *Service) AnnounceRide(ctx context.Context, userID, clubID, channelID, rideID uuid.UUID) (Post, error) {
+	if _, err := s.requireRank(ctx, clubID, userID, domain.ClubModerator); err != nil {
 		return Post{}, err
 	}
+	channel, err := s.getChannel(ctx, channelID)
+	if err != nil {
+		return Post{}, err
+	}
+	if channel.ClubID != clubID {
+		return Post{}, errChannelNotFound
+	}
+	r, err := s.q.GetRideByID(ctx, rideID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Post{}, domain.E(domain.ErrNotFound, domain.ReasonRideNotFound, "ride")
+	}
+	if err != nil {
+		return Post{}, err
+	}
+	return s.announce(ctx, userID, clubID, channelID, r)
+}
 
+// announce ties the ride to the club, drops a card in the feed and tells
+// everyone. Shared by the one-off and the recurring paths.
+func (s *Service) announce(ctx context.Context, userID, clubID, channelID uuid.UUID, r sqlcdb.Ride) (Post, error) {
+	if _, err := s.q.SetRideClub(ctx, sqlcdb.SetRideClubParams{ID: r.ID, ClubID: &clubID}); err != nil {
+		return Post{}, err
+	}
 	author, err := s.users.Get(ctx, userID)
 	if err != nil {
 		return Post{}, err
@@ -379,9 +407,9 @@ func (s *Service) ScheduleRide(ctx context.Context, userID, clubID, channelID uu
 		ChannelID:   channelID,
 		ClubID:      clubID,
 		UserID:      &userID,
-		Body:        strings.TrimSpace(in.Title),
+		Body:        strings.TrimSpace(r.Title),
 		Attachments: []byte("[]"),
-		RideID:      &rideID,
+		RideID:      &r.ID,
 	})
 	if err != nil {
 		return Post{}, err
@@ -393,22 +421,22 @@ func (s *Service) ScheduleRide(ctx context.Context, userID, clubID, channelID uu
 		Author:    authorOf(author),
 		Body:      post.Body,
 		Ride: &RideCard{
-			ID:       rideID,
-			Title:    created.Ride.Title,
-			Code:     created.Ride.Code,
-			Status:   created.Ride.Status,
-			StartsAt: created.Ride.StartsAt,
+			ID:       r.ID,
+			Title:    r.Title,
+			Code:     r.Code,
+			Status:   r.Status,
+			StartsAt: r.StartsAt,
 		},
 		CreatedAt: post.CreatedAt,
 	}
 	s.broadcast(ctx, clubID, "post", map[string]any{"post": out})
 	s.notify(ctx, clubID, userID, push.Notification{
 		Kind:    push.KindClubRide,
-		Subject: created.Ride.Title,
+		Subject: r.Title,
 		Data: map[string]any{
 			"type":    "club_ride",
 			"club_id": clubID.String(),
-			"ride_id": rideID.String(),
+			"ride_id": r.ID.String(),
 		},
 	})
 	return out, nil

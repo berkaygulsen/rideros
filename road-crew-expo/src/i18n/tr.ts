@@ -16,6 +16,7 @@ export const tr = {
     signUp: 'Kayıt ol',
   },
   signIn: {
+    forgotPassword: 'Şifreni mi unuttun?',
     title: 'Giriş yap',
     submit: 'Devam et',
     socialLater: 'Apple ve Google girişi sonraki fazda gelecek.',
@@ -30,6 +31,24 @@ export const tr = {
     checkEmailBody:
       'Hesabını doğrulamak için gönderdiğimiz bağlantıya tıkla, sonra giriş yap.',
     goToSignIn: 'Giriş ekranına dön',
+  },
+  forgotPassword: {
+    title: 'Şifreni sıfırla',
+    body: 'E-posta adresini yaz, yeni şifre belirlemen için bir bağlantı gönderelim.',
+    submit: 'Bağlantı gönder',
+    sentTitle: 'E-postanı kontrol et',
+    sentBody:
+      '{{email}} adresi kayıtlıysa, yeni şifre belirleme bağlantısını gönderdik. Bağlantı kısa süre sonra geçerliliğini yitirir.',
+    backToSignIn: 'Giriş ekranına dön',
+  },
+  resetPassword: {
+    title: 'Yeni şifre belirle',
+    body: 'En az 6 karakter. Kaydettiğinde oturumun açılır.',
+    newPassword: 'Yeni şifre',
+    submit: 'Şifreyi kaydet',
+    expiredTitle: 'Bağlantı geçersiz veya süresi dolmuş',
+    expiredBody: 'Sıfırlama bağlantıları bir süre sonra geçerliliğini yitirir. Yenisini isteyebilirsin.',
+    requestAgain: 'Yeni bağlantı iste',
   },
   auth: {
     email: 'E-posta',

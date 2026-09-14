@@ -31,6 +31,11 @@ type AuthState = {
     password: string,
   ) => Promise<{ needsEmailConfirm: boolean; alreadyRegistered: boolean }>;
   signOut: () => Promise<void>;
+  /** Sends the recovery mail. Resolves even for an unknown address. */
+  requestPasswordReset: (email: string) => Promise<void>;
+  /** Opens the session the recovery link carries, so the password can be set. */
+  startPasswordRecovery: (accessToken: string, refreshToken: string) => Promise<void>;
+  setPassword: (password: string) => Promise<void>;
   deleteAccount: () => Promise<void>;
   saveProfile: (body: UpsertMeBody) => Promise<void>;
   retryProfile: () => Promise<void>;
@@ -39,6 +44,16 @@ type AuthState = {
 };
 
 let bootstrapped = false;
+
+/**
+ * Where the recovery mail sends the rider back to. A custom scheme rather than
+ * a web page: the password has to be typed in the app, and the app is where
+ * the session it carries is useful. The same value must be on Supabase's
+ * redirect allow list.
+ */
+export function passwordResetRedirect(): string {
+  return 'rideros://reset-password';
+}
 
 function applyLocale(locale: string | undefined) {
   if (!locale) {
@@ -202,6 +217,45 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       await applySession(data.session, 'SIGNED_IN');
     }
     return { needsEmailConfirm: !alreadyRegistered && data.session == null, alreadyRegistered };
+  },
+
+  requestPasswordReset: async (email) => {
+    if (!supabase) {
+      throw new AuthConfigError('not_configured');
+    }
+    // Supabase answers the same way for an address it has never seen, so that
+    // nobody can use this screen to find out who has an account. The UI says
+    // "if that address is registered" for the same reason.
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+      redirectTo: passwordResetRedirect(),
+    });
+    if (error) {
+      throw error;
+    }
+  },
+
+  startPasswordRecovery: async (accessToken, refreshToken) => {
+    if (!supabase) {
+      throw new AuthConfigError('not_configured');
+    }
+    const { data, error } = await supabase.auth.setSession({
+      access_token: accessToken,
+      refresh_token: refreshToken,
+    });
+    if (error) {
+      throw error;
+    }
+    await applySession(data.session, 'SIGNED_IN');
+  },
+
+  setPassword: async (password) => {
+    if (!supabase) {
+      throw new AuthConfigError('not_configured');
+    }
+    const { error } = await supabase.auth.updateUser({ password });
+    if (error) {
+      throw error;
+    }
   },
 
   signOut: async () => {

@@ -80,6 +80,7 @@ export default function RootLayout() {
         <Stack.Screen name="index" />
         <Stack.Screen name="(auth)" />
         <Stack.Screen name="(app)" />
+        <Stack.Screen name="reset-password" />
         <Stack.Screen name="join/[code]" />
         <Stack.Screen name="club/[code]" />
       </Stack>

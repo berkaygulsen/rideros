@@ -60,6 +60,11 @@ export default function SignInScreen() {
           loading={loading}
           disabled={!email.trim() || !password}
         />
+        <Button
+          label={t('signIn.forgotPassword')}
+          variant="ghost"
+          onPress={() => router.push('/(auth)/forgot-password')}
+        />
         <Text style={styles.note}>{t('signIn.socialLater')}</Text>
         <Button
           label={t('signIn.noAccount')}

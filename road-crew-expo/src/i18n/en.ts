@@ -16,6 +16,7 @@ export const en = {
     signUp: 'Create account',
   },
   signIn: {
+    forgotPassword: 'Forgot your password?',
     title: 'Sign in',
     submit: 'Continue',
     socialLater: 'Apple and Google sign-in come in a later phase.',
@@ -29,6 +30,24 @@ export const en = {
     checkEmailTitle: 'Check your email',
     checkEmailBody: 'Tap the link we sent to confirm your account, then sign in.',
     goToSignIn: 'Back to sign in',
+  },
+  forgotPassword: {
+    title: 'Reset your password',
+    body: 'Type your email address and we will send you a link to set a new password.',
+    submit: 'Send the link',
+    sentTitle: 'Check your email',
+    sentBody:
+      'If {{email}} is registered, we have sent a link for setting a new password. It expires after a while.',
+    backToSignIn: 'Back to sign in',
+  },
+  resetPassword: {
+    title: 'Set a new password',
+    body: 'At least 6 characters. Saving it signs you in.',
+    newPassword: 'New password',
+    submit: 'Save password',
+    expiredTitle: 'Link invalid or expired',
+    expiredBody: 'Reset links expire after a while. You can ask for a new one.',
+    requestAgain: 'Request a new link',
   },
   auth: {
     email: 'Email',

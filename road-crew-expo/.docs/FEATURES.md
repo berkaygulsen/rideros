@@ -156,6 +156,37 @@ ya da kulübü siler.
 
 ---
 
+### F16 — Rider Pro ✅
+
+Free, bir grup sürüşünün ihtiyacı olan her şey ve öyle kalıyor: ses, canlı
+harita, SOS, ride oluşturma/katılma, son 30 günün geçmişi. Pro yalnız
+**organizatörün hissettiği** şeyleri açıyor, sürüşün ortasına hiç dokunmuyor.
+
+| Kapı | Free | Pro |
+|---|---|---|
+| Kulüp kurma | ✗ | ✓ |
+| Ride kapasitesi | 6 | 20 |
+| Geçmiş | 30 gün | tümü |
+| Kişisel istatistik, GPX | ✗ | ✓ |
+| Tekrarlayan sürüş | ✗ | ✓ |
+
+Kapasite **ride sahibinin** planına bakıyor: kimse kendi koltuğunun parasını
+ödemiyor. Yükseltmeyle açılacak retler (`ride_full_free`, `pro_required`,
+`history_too_old`) diğerlerinden ayrı, böylece uygulama "hayır" demek yerine
+sınırı kaldıran şeyi teklif edebiliyor.
+
+Ödeme RevenueCat üzerinden; makbuz formatı ve yenileme durumu sunucuda
+ayrıştırılmıyor. Webhook geldiğinde olay tipi yorumlanmıyor, RevenueCat'e
+abonenin gerçekte neye hak kazandığı soruluyor. `plan_expires_at` sayesinde
+kaçan bir yenileme Pro'yu sonsuza kadar açık bırakmıyor.
+
+RevenueCat anahtarı yoksa her kapı yerinde duruyor ve plan elle veriliyor —
+saha testi böyle koşacak.
+
+Çıkış listesi: [LAUNCH.md](./LAUNCH.md).
+
+---
+
 ## 3. Bilerek sonraya
 
 Rider Pro paywall, B2B, route planner, GPX import/export, offline maps,

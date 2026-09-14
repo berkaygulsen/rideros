@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
@@ -162,6 +162,16 @@ export default function PaywallScreen() {
           />
           <Button label={t('paywall.restore')} variant="ghost" onPress={onRestore} />
           <Text style={styles.legal}>{t('paywall.legal')}</Text>
+          {/* Apple requires both on the purchase screen itself. */}
+          <View style={styles.links}>
+            <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(t('paywall.termsUrl'))}>
+              <Text style={styles.link}>{t('paywall.terms')}</Text>
+            </Pressable>
+            <Text style={styles.legal}>·</Text>
+            <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(t('paywall.privacyUrl'))}>
+              <Text style={styles.link}>{t('paywall.privacy')}</Text>
+            </Pressable>
+          </View>
         </View>
       )}
     </Screen>
@@ -284,6 +294,17 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     textAlign: 'center',
     marginTop: space.sm,
+  },
+  links: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    gap: space.sm,
+    paddingBottom: space.lg,
+  },
+  link: {
+    color: colors.accent,
+    fontSize: type.caption,
+    fontWeight: '700',
   },
   error: {
     color: colors.danger,

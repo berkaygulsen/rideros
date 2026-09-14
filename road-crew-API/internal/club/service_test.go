@@ -111,6 +111,23 @@ func TestOnlyProKeepsAClub(t *testing.T) {
 	}
 }
 
+// A trial that ends is not a subscription that never was: the expiry has to be
+// read, not just the column, or a missed webhook keeps Pro open for ever.
+func TestALapsedTrialStopsOpeningClubs(t *testing.T) {
+	e := setup(t)
+	ctx := context.Background()
+	pool := testdb.Pool(t)
+
+	owner := e.newPro()
+	if _, err := e.svc.Create(ctx, owner, CreateInput{Name: "during the trial"}); err != nil {
+		t.Fatal(err)
+	}
+
+	testdb.Lapse(t, pool, owner)
+	_, err := e.svc.Create(ctx, owner, CreateInput{Name: "after the trial"})
+	wantReason(t, err, domain.ErrForbidden, domain.ReasonProRequired)
+}
+
 func TestJoinNeedsInviteAndRespectsBans(t *testing.T) {
 	e := setup(t)
 	ctx := context.Background()

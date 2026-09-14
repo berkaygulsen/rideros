@@ -5,7 +5,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
+	"github.com/road-crew/api/internal/db/sqlcdb"
 	"github.com/road-crew/api/internal/domain"
+	"github.com/road-crew/api/internal/ride"
 	"github.com/road-crew/api/internal/testdb"
 	"github.com/road-crew/api/internal/user"
 )
@@ -83,4 +86,44 @@ func TestScheduleRejectsHalfAClubTarget(t *testing.T) {
 	if err == nil || domain.ReasonOf(err) != domain.ReasonInvalidField {
 		t.Fatalf("accepted a club without a channel: %v", err)
 	}
+}
+
+// A schedule set up during a trial must stop recurring when the trial does.
+// It is skipped rather than switched off, so resubscribing needs no repair.
+func TestScheduleSkipsOccurrencesWhileTheOwnerIsNotPro(t *testing.T) {
+	pool := testdb.Pool(t)
+	users := user.New(pool)
+	rides := &countingRides{}
+	svc := New(Deps{Pool: pool, Users: users, Rides: rides})
+	ctx := context.Background()
+
+	owner := testdb.NewProUser(t, pool)
+	row, err := svc.Create(ctx, owner, CreateInput{
+		Title:       "weekly",
+		Weekday:     int(time.Now().Weekday()),
+		MinuteOfDay: 0,
+		Timezone:    "UTC",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Due now, and the owner still has Pro.
+	svc.createOccurrence(ctx, row, time.Now())
+	if rides.created != 1 {
+		t.Fatalf("created %d rides while on Pro, want 1", rides.created)
+	}
+
+	testdb.Lapse(t, pool, owner)
+	svc.createOccurrence(ctx, row, time.Now())
+	if rides.created != 1 {
+		t.Fatalf("created %d rides after the plan lapsed, want no more", rides.created)
+	}
+}
+
+type countingRides struct{ created int }
+
+func (c *countingRides) Create(ctx context.Context, ownerID uuid.UUID, in ride.CreateInput) (ride.Detail, error) {
+	c.created++
+	return ride.Detail{Ride: sqlcdb.Ride{ID: uuid.New(), Title: in.Title}}, nil
 }

@@ -14,6 +14,7 @@ import (
 	"os"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -79,6 +80,20 @@ func NewUser(t testing.TB, pool *pgxpool.Pool) uuid.UUID {
 		t.Fatalf("create user: %v", err)
 	}
 	return id
+}
+
+// Lapse puts a rider on a plan that says Pro but ran out, which is what a
+// finished trial looks like until the expiry webhook lands.
+func Lapse(t testing.TB, pool *pgxpool.Pool, id uuid.UUID) {
+	t.Helper()
+	past := time.Now().Add(-time.Hour)
+	if _, err := sqlcdb.New(pool).SetUserPlan(context.Background(), sqlcdb.SetUserPlanParams{
+		ID:            id,
+		Plan:          "pro",
+		PlanExpiresAt: &past,
+	}); err != nil {
+		t.Fatalf("lapse plan: %v", err)
+	}
 }
 
 // NewProUser is NewUser on the paid plan, for the gates that only open there.

@@ -231,6 +231,19 @@ func (s *Service) catchUp(ctx context.Context, row sqlcdb.RideSchedule) {
 }
 
 func (s *Service) createOccurrence(ctx context.Context, row sqlcdb.RideSchedule, startsAt time.Time) {
+	// Recurring rides are a Pro feature for as long as they recur, not just on
+	// the day they were set up.
+	owner, err := s.users.Get(ctx, row.OwnerID)
+	if err != nil {
+		s.log.WarnContext(ctx, "schedule owner", "schedule_id", row.ID, "err", err)
+		return
+	}
+	if !domain.IsPro(owner.Plan, owner.PlanExpiresAt) {
+		s.log.InfoContext(ctx, "schedule skipped: owner is not on Pro",
+			"schedule_id", row.ID, "user_id", row.OwnerID)
+		return
+	}
+
 	created, err := s.rides.Create(ctx, row.OwnerID, ride.CreateInput{
 		Title:      row.Title,
 		Visibility: row.Visibility,

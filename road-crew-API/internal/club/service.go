@@ -125,7 +125,7 @@ func (s *Service) Create(ctx context.Context, userID uuid.UUID, in CreateInput) 
 	if err != nil {
 		return Detail{}, err
 	}
-	if creator.Plan != domain.PlanPro {
+	if !domain.IsPro(creator.Plan, creator.PlanExpiresAt) {
 		return Detail{}, domain.E(domain.ErrForbidden, domain.ReasonProRequired,
 			"keeping a club is a Pro feature")
 	}

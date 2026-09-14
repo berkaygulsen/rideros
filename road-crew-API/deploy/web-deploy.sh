@@ -88,15 +88,22 @@ scp -q "$OUT/bootstrap.conf" "$HOST:/opt/rider-os/nginx-rider-os-web-bootstrap.c
 ssh "$HOST" "WEB_DOMAIN='$WEB_DOMAIN' WEB_ALIASES='$WEB_ALIASES' bash -s" <<'EOSSH'
 set -euo pipefail
 if [ ! -d "/etc/letsencrypt/live/$WEB_DOMAIN" ]; then
+  # No certificate yet: serve plain HTTP so the challenge can be answered.
   install -m 644 /opt/rider-os/nginx-rider-os-web-bootstrap.conf /etc/nginx/sites-available/rider-os-web
   ln -sf /etc/nginx/sites-available/rider-os-web /etc/nginx/sites-enabled/rider-os-web
   nginx -t && systemctl reload nginx
-  args=(-d "$WEB_DOMAIN")
-  for alias in $WEB_ALIASES; do args+=(-d "$alias"); done
-  certbot certonly --webroot -w /var/www/html "${args[@]}" \
-    --agree-tos --register-unsafely-without-email --non-interactive \
-    --deploy-hook "systemctl reload nginx"
 fi
+
+# Run on every deploy, because the set of names can grow: --cert-name keeps the
+# lineage named after the canonical host however the aliases change, --expand
+# lets a new alias join a certificate that already exists, and
+# --keep-until-expiring makes the whole thing a no-op when nothing changed.
+args=(-d "$WEB_DOMAIN")
+for alias in $WEB_ALIASES; do args+=(-d "$alias"); done
+certbot certonly --webroot -w /var/www/html "${args[@]}" \
+  --cert-name "$WEB_DOMAIN" --expand --keep-until-expiring \
+  --agree-tos --register-unsafely-without-email --non-interactive \
+  --deploy-hook "systemctl reload nginx"
 install -m 644 /opt/rider-os/nginx-rider-os-web.conf /etc/nginx/sites-available/rider-os-web
 ln -sf /etc/nginx/sites-available/rider-os-web /etc/nginx/sites-enabled/rider-os-web
 nginx -t

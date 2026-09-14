@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -736,6 +737,20 @@ type SOS struct {
 // SOS records an alert, fans it out to the ride and pushes to every other
 // rider. Location falls back to the rider's last known fix, because a rider
 // who has crashed may not be able to wait for a fresh one.
+// truncateRunes cuts on a character boundary. Slicing bytes would split a
+// two-byte letter in half — every Turkish ş, ğ and ı is two bytes — and leave
+// the note ending in a replacement character.
+func truncateRunes(s string, max int) string {
+	if len(s) <= max {
+		return s
+	}
+	cut := max
+	for cut > 0 && !utf8.RuneStart(s[cut]) {
+		cut--
+	}
+	return s[:cut]
+}
+
 func (s *Service) SOS(ctx context.Context, userID, rideID uuid.UUID, in SOSInput) (SOS, error) {
 	if err := s.AssertLiveMember(ctx, userID, rideID); err != nil {
 		return SOS{}, err
@@ -751,10 +766,7 @@ func (s *Service) SOS(ctx context.Context, userID, rideID uuid.UUID, in SOSInput
 			return SOS{}, err
 		}
 	}
-	note := strings.TrimSpace(in.Note)
-	if len(note) > maxSOSNote {
-		note = note[:maxSOSNote]
-	}
+	note := truncateRunes(strings.TrimSpace(in.Note), maxSOSNote)
 
 	if s.live != nil {
 		// Fail open: if the throttle itself is broken, an SOS still goes out.

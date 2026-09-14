@@ -25,6 +25,11 @@ const (
 	MinInterval = 400 * time.Millisecond
 	// OnlineWindow is how stale a fix may be before the rider reads as offline.
 	OnlineWindow = 30 * time.Second
+	// MaxClockSkew is how far a rider's own timestamp may sit from ours before
+	// we stop believing it. A fix can legitimately be a few seconds old by the
+	// time it arrives — queued while the phone had no signal — but a phone
+	// whose clock is wrong would otherwise decide its own freshness.
+	MaxClockSkew = 2 * time.Minute
 
 	// Track downsampling, applied on write instead of at ride end.
 	// ponytail: naive distance/time filter, swap for Douglas-Peucker if routes look jagged.
@@ -113,6 +118,19 @@ func (p Point) Validate() error {
 	return nil
 }
 
+// stampFor decides which clock a fix is filed under. Freshness is a
+// server-side notion: Online is computed from this stamp, so a phone running
+// fast would keep a rider who has stopped on the map, and one running slow
+// would grey out a rider who is still there. A fix can legitimately be a few
+// seconds old by the time it arrives, so the rider's own time is kept while it
+// is close enough to ours to be useful, and dropped when it is not.
+func stampFor(clientAt, now time.Time) time.Time {
+	if clientAt.IsZero() || clientAt.Sub(now).Abs() > MaxClockSkew {
+		return now
+	}
+	return clientAt
+}
+
 // Put records a fix and fans it out. It reports false when the rider is
 // writing faster than MinInterval, which is not an error: the client keeps its
 // own cadence and the server simply drops the extra points.
@@ -120,9 +138,7 @@ func (s *Service) Put(ctx context.Context, rideID, userID uuid.UUID, p Point) (b
 	if err := p.Validate(); err != nil {
 		return false, err
 	}
-	if p.At.IsZero() {
-		p.At = time.Now()
-	}
+	p.At = stampFor(p.At, time.Now())
 
 	ok, err := s.rdb.SetArgs(ctx, throttleKey(rideID, userID), 1, redis.SetArgs{
 		Mode: "NX",

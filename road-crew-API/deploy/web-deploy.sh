@@ -51,7 +51,9 @@ fi
 # Ship the tree in one go and swap it in, so the site is never half-updated and
 # a page deleted here disappears there. The previous build is kept one round as
 # .old, which is the fastest rollback there is.
-tar -C "$OUT/site" -czf "$OUT/site.tgz" .
+# --no-mac-metadata: macOS would otherwise ship ._ xattr files the server warns about.
+tar -C "$OUT/site" --no-mac-metadata -czf "$OUT/site.tgz" . 2>/dev/null \
+  || tar -C "$OUT/site" -czf "$OUT/site.tgz" .
 scp -q "$OUT/site.tgz" "$HOST:/tmp/rider-os-site.tgz"
 ssh "$HOST" bash -s <<'EOSSH'
 set -euo pipefail

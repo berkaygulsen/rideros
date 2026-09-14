@@ -1,16 +1,16 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import * as Location from 'expo-location';
-import * as TaskManager from 'expo-task-manager';
-import { Platform } from 'react-native';
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import * as Location from "expo-location";
+import * as TaskManager from "expo-task-manager";
+import { Platform } from "react-native";
 
-import i18n from '@/i18n';
-import { putLocation } from '@/lib/api';
-import { getAccessToken } from '@/lib/supabase';
+import i18n from "@/i18n";
+import { ApiError, putLocation } from "@/lib/api";
+import { getAccessToken } from "@/lib/supabase";
 
-const TASK = 'rider-os-ride-location';
-const RIDE_KEY = 'rider-os.tracking.ride-id';
+const TASK = "rider-os-ride-location";
+const RIDE_KEY = "rider-os.tracking.ride-id";
 
-export type TrackingMode = 'balanced' | 'high';
+export type TrackingMode = "balanced" | "high";
 
 /**
  * Balanced is the default: a group map does not need a fix per second, and a
@@ -41,38 +41,67 @@ export type PermissionOutcome = {
  * a mounted screen; this task keeps running with the screen off, which is the
  * normal state of a phone in a tank bag.
  */
-TaskManager.defineTask<{ locations: Location.LocationObject[] }>(TASK, async ({ data, error }) => {
-  if (error || !data?.locations?.length) {
-    return;
+TaskManager.defineTask<{ locations: Location.LocationObject[] }>(
+  TASK,
+  async ({ data, error }) => {
+    if (error || !data?.locations?.length) {
+      return;
+    }
+    const rideId = await AsyncStorage.getItem(RIDE_KEY);
+    if (!rideId) {
+      // The ride ended while a fix was in flight; stop rather than post to a
+      // ride the rider has left.
+      await stopRideTracking();
+      return;
+    }
+    const token = await getAccessToken();
+    if (!token) {
+      return;
+    }
+    // Only the newest fix matters: the map shows where the rider is now, and the
+    // server throttles anything faster than it wants anyway.
+    const fix = data.locations[data.locations.length - 1];
+    try {
+      await putLocation(token, rideId, {
+        lat: fix.coords.latitude,
+        lng: fix.coords.longitude,
+        heading: normalizeHeading(fix.coords.heading),
+        speed: normalizeSpeed(fix.coords.speed),
+        accuracy: fix.coords.accuracy ?? undefined,
+        ts: Math.round(fix.timestamp),
+      });
+    } catch (err) {
+      if (isRideOver(err)) {
+        // The ride finished while the app was not running, so nothing will ever
+        // accept another fix. Without this the task keeps GPS and the Android
+        // foreground service alive until the rider happens to open the app.
+        await stopRideTracking();
+        return;
+      }
+      // A dropped fix is not worth retrying: another one is seconds away.
+      console.warn("location post failed", err);
+    }
+  },
+);
+
+/** True when the server will not accept fixes for this ride again. */
+function isRideOver(error: unknown): boolean {
+  if (!(error instanceof ApiError)) {
+    return false; // Offline, or the server is having a moment: keep going.
   }
-  const rideId = await AsyncStorage.getItem(RIDE_KEY);
-  if (!rideId) {
-    // The ride ended while a fix was in flight; stop rather than post to a
-    // ride the rider has left.
-    await stopRideTracking();
-    return;
+  switch (error.reason) {
+    case "ride_closed":
+    case "ride_not_live":
+    case "ride_not_found":
+    case "not_member":
+    case "membership_not_found":
+    case "kicked":
+      return true;
+    default:
+      // A 401 is a token problem, not a finished ride; getAccessToken retries.
+      return error.status === 403 || error.status === 404;
   }
-  const token = await getAccessToken();
-  if (!token) {
-    return;
-  }
-  // Only the newest fix matters: the map shows where the rider is now, and the
-  // server throttles anything faster than it wants anyway.
-  const fix = data.locations[data.locations.length - 1];
-  try {
-    await putLocation(token, rideId, {
-      lat: fix.coords.latitude,
-      lng: fix.coords.longitude,
-      heading: normalizeHeading(fix.coords.heading),
-      speed: normalizeSpeed(fix.coords.speed),
-      accuracy: fix.coords.accuracy ?? undefined,
-      ts: Math.round(fix.timestamp),
-    });
-  } catch (err) {
-    // A dropped fix is not worth retrying: another one is seconds away.
-    console.warn('location post failed', err);
-  }
-});
+}
 
 /** The server rejects anything outside 0-359.99; -1 means "unknown" on iOS. */
 function normalizeHeading(heading: number | null): number | undefined {
@@ -101,7 +130,10 @@ export async function requestTrackingPermissions(): Promise<PermissionOutcome> {
   return { foreground: true, background: background.granted };
 }
 
-export async function startRideTracking(rideId: string, mode: TrackingMode): Promise<void> {
+export async function startRideTracking(
+  rideId: string,
+  mode: TrackingMode,
+): Promise<void> {
   await AsyncStorage.setItem(RIDE_KEY, rideId);
   if (await Location.hasStartedLocationUpdatesAsync(TASK)) {
     await Location.stopLocationUpdatesAsync(TASK);
@@ -113,11 +145,11 @@ export async function startRideTracking(rideId: string, mode: TrackingMode): Pro
     // Android runs location updates in their own foreground service; the voice
     // service cannot host them because expo-location owns this one.
     foregroundService:
-      Platform.OS === 'android'
+      Platform.OS === "android"
         ? {
-            notificationTitle: i18n.t('ride.tracking.title'),
-            notificationBody: i18n.t('ride.tracking.body'),
-            notificationColor: '#FF6A00',
+            notificationTitle: i18n.t("ride.tracking.title"),
+            notificationBody: i18n.t("ride.tracking.body"),
+            notificationColor: "#FF6A00",
           }
         : undefined,
   });

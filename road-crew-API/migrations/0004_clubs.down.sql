@@ -1,0 +1,6 @@
+DROP INDEX IF EXISTS rides_club_id_idx;
+ALTER TABLE rides DROP COLUMN IF EXISTS club_id;
+DROP TABLE IF EXISTS club_posts;
+DROP TABLE IF EXISTS club_channels;
+DROP TABLE IF EXISTS club_members;
+DROP TABLE IF EXISTS clubs;

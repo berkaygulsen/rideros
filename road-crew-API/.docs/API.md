@@ -475,6 +475,166 @@ Gönderilen bildirimler: SOS (`high` öncelik), ride başladı, ride bitti. Meti
 
 ---
 
+## Kulüpler
+
+Kulüp, ride'ın olmadığı şey: **kalıcı grup**. Aynı insanlar, hafta hafta, arada
+organize olacakları bir akışla. Sürüş duyurusu ayrı bir liste değil — akışta
+`ride_id` taşıyan bir post, kart olarak render edilip üstünden katılınıyor.
+
+### Roller
+
+`owner` > `moderator` > `member`. Her okuma ve yazma **joined üyelik** ister.
+
+| İşlem | Kim |
+|---|---|
+| Akışta post, fotoğraf | her üye (`post_policy: everyone` kanalda) |
+| Duyuru kanalına post | moderator+ |
+| Pin / unpin, başkasının postunu silme | moderator+ |
+| Kendi postunu düzenleme | yalnız yazan (moderator bile düzenleyemez, silebilir) |
+| Üye atma (ban) | moderator+, ama **kendi rütbesinden yukarısına dokunamaz** |
+| Rol verme/alma | yalnız owner |
+| Kanal açma/silme/düzenleme, kulüp ayarları, kulübü silme | owner |
+| Planlı sürüş açma | moderator+ |
+| Davet kodu rotate | moderator+ |
+
+Son owner kulüpten çıkamaz ve kendini düşüremez (`409 last_owner`) — önce başka
+birini owner yapmak, ya da kulübü silmek gerekir. Son kanal silinemez
+(`409 last_channel`).
+
+### Kulüp
+
+| Method | Path | Not |
+|---|---|---|
+| POST | `/v1/clubs` | `{name, description?, visibility?}`. Varsayılan `private`. Açılışta iki kanal gelir: `duyurular` (moderators) ve `genel` (everyone) |
+| GET | `/v1/clubs` | benim kulüplerim + kendi rolüm |
+| GET | `/v1/clubs/{id}` | detay: `role`, `member_count`, `channels` |
+| PATCH | `/v1/clubs/{id}` | owner. `name`, `description`, `visibility`, `avatar_url` (null temizler) |
+| DELETE | `/v1/clubs/{id}` | owner. Sürüşler silinmez, yalnız `club_id` düşer |
+| GET | `/v1/clubs/{id}/invite` | üye. `{code, invite_token, link}` |
+| POST | `/v1/clubs/{id}/invite/rotate` | moderator+. Eski link ve QR anında ölür |
+| POST | `/v1/clubs/{id}/join` | `{code}` veya `{invite_token}`. Public kulüpte gerekmez. Idempotent |
+| POST | `/v1/clubs/{id}/leave` | |
+| GET | `/v1/club/{code}` | **auth yok**, CORS açık: `{id, code, name, description, visibility, member_count}` |
+
+Kapasite 500 üye; join sırasında kulüp satırı kilitlenir, eşzamanlı katılım
+limiti aşamaz.
+
+### Üyeler
+
+| Method | Path | Not |
+|---|---|---|
+| GET | `/v1/clubs/{id}/members` | owner → moderator → member sırasıyla |
+| POST | `/v1/clubs/{id}/members/{userId}/role` | owner. `{"role":"owner\|moderator\|member"}` |
+| DELETE | `/v1/clubs/{id}/members/{userId}` | moderator+. Ban: bir daha katılamaz (`403 banned`) |
+
+### Kanallar
+
+| Method | Path | Not |
+|---|---|---|
+| GET | `/v1/clubs/{id}/channels` | |
+| POST | `/v1/clubs/{id}/channels` | owner. `{name, post_policy?}`. En fazla 10 |
+| PATCH | `/v1/channels/{channelId}` | owner. `name`, `post_policy`, `position` |
+| DELETE | `/v1/channels/{channelId}` | owner. Sonuncusu silinemez |
+
+Kanal ve post kendi UUID'lerini taşıdığı ve yetki oradan türetildiği için kulüp
+path'ine asılmıyorlar.
+
+### Akış
+
+**`GET /v1/channels/{channelId}/posts?limit=40&before=<RFC3339>`**
+
+Yeniden eskiye. `before`, ekrandaki **en eski** postun `created_at` değeri —
+keyset sayfalama, yani üstte yeni post gelmesi okuyucunun altındaki sayfayı
+kaydırmaz. `limit` 1–100, varsayılan 40.
+
+```json
+{
+  "posts": [
+    {
+      "id": "…",
+      "channel_id": "…",
+      "author": { "user_id": "…", "username": "ada", "display_name": "Ada", "avatar_url": null },
+      "body": "yarın 8'de Poyrazköy",
+      "attachments": [{ "url": "https://…", "width": 1200, "height": 900, "mime": "image/jpeg" }],
+      "ride": { "id": "…", "title": "Şile sabah turu", "code": "AB2CD3", "status": "draft", "starts_at": "…" },
+      "pinned_at": null,
+      "deleted": false,
+      "created_at": "…",
+      "edited_at": null
+    }
+  ]
+}
+```
+
+Silinen post akıştan kaybolmaz: `deleted: true` döner, `body` ve `attachments`
+boş gelir. Konuşmanın akışı bozulmasın diye yerinde durur.
+
+| Method | Path | Not |
+|---|---|---|
+| POST | `/v1/channels/{channelId}/posts` | `{body?, attachments?}`. İkisi de boşsa `400 post_empty`. Body 4000, ek 4 tane. `attachments[].url` **https** olmak zorunda |
+| PATCH | `/v1/posts/{postId}` | yalnız yazan. `{body}` |
+| DELETE | `/v1/posts/{postId}` | yazan veya moderator+ |
+| POST | `/v1/posts/{postId}/pin` | moderator+. `{"pinned":true\|false}` |
+| GET | `/v1/clubs/{id}/pinned` | kulüpteki tüm pinli postlar |
+
+### Fotoğraf
+
+**`POST /v1/clubs/{id}/media`** — `multipart/form-data`, alan adı `file`.
+
+Yükleme uygulamadan doğrudan depoya değil, **buradan** geçiyor: postu koruyan
+üyelik kontrolü ekini de korusun diye. `201`:
+
+```json
+{ "url": "https://….supabase.co/storage/v1/object/public/club-media/clubs/…/….jpg", "mime": "image/jpeg" }
+```
+
+En fazla 8 MB; `image/jpeg`, `png`, `webp`, `heic`. `SUPABASE_SERVICE_KEY`
+tanımlı değilse `409 media_unavailable` döner ve uygulama fotoğraf butonunu
+gizler — kulübün geri kalanı çalışmaya devam eder.
+
+### Planlı sürüş
+
+**`POST /v1/clubs/{id}/rides`** — moderator+.
+
+```json
+{ "channel_id": "…", "title": "Şile sabah turu", "visibility": "private", "starts_at": "…" }
+```
+
+Tek çağrıda: sürüş açılır (çağıran owner olur), kulübe bağlanır, ve akışa
+`ride` taşıyan bir post düşer. Yanıt o post. Kulübe push gider.
+
+**Kulüp üyesi bu sürüşe kod olmadan katılır** — kulüpte olmak zaten davettir.
+Kulüp dışından biri normal kuralla, kod veya token ile katılır.
+
+**`GET /v1/clubs/{id}/rides?limit=40`** — kulübün sürüşleri, yeniden eskiye.
+
+### Canlı akış
+
+**`GET /v1/clubs/{id}/ws`** — ride soketiyle aynı handshake (header ya da
+`?access_token=`). Yalnız **yazma yönünde**: akışın yukarı göndereceği bir şey
+yok, normal istek daha iyi yapar.
+
+```json
+{"type":"post","post":{ … }}
+{"type":"post_updated","id":"…","body":"…"}
+{"type":"post_deleted","id":"…"}
+{"type":"post_pinned","id":"…","pinned":true}
+{"type":"member","user_id":"…","action":"joined|left|banned|role","role":"moderator"}
+{"type":"channel","id":"…","action":"created|updated|deleted"}
+{"type":"club","id":"…"}
+{"type":"club_deleted","id":"…"}
+```
+
+`club_deleted` yayınlandıktan sonra sunucu soketi kapatır.
+
+### Push
+
+Duyuru kanalına atılan post ve planlı sürüş push gönderir. **Normal sohbet
+göndermez** — her mesaja bildirim, herkese kulübü sustururdu, o zaman duyurular
+da ulaşmazdı.
+
+---
+
 ## Implemente değil
 
 | Konu | Planlanan (yapma) |

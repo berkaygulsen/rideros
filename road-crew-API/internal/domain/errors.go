@@ -64,6 +64,19 @@ const (
 	ReasonCodeExhausted      = "code_exhausted"
 	ReasonSOSThrottled       = "sos_throttled"
 	ReasonRideNotStarted     = "ride_not_started"
+	ReasonClubNotFound       = "club_not_found"
+	ReasonNotClubMember      = "not_club_member"
+	ReasonClubRoleRequired   = "club_role_required"
+	ReasonBanned             = "banned"
+	ReasonClubFull           = "club_full"
+	ReasonLastOwner          = "last_owner"
+	ReasonChannelNotFound    = "channel_not_found"
+	ReasonPostNotFound       = "post_not_found"
+	ReasonLastChannel        = "last_channel"
+	ReasonPostEmpty          = "post_empty"
+	ReasonAttachmentTooLarge = "attachment_too_large"
+	ReasonAttachmentType     = "attachment_type"
+	ReasonMediaUnavailable   = "media_unavailable"
 )
 
 // Optional distinguishes an absent JSON field (Set=false) from an explicit
@@ -105,7 +118,38 @@ const (
 	MemberKicked = "kicked"
 
 	MaxRideMembers = 20
+
+	ClubOwner     = "owner"
+	ClubModerator = "moderator"
+	ClubMember    = "member"
+
+	ClubMemberJoined = "joined"
+	ClubMemberLeft   = "left"
+	ClubMemberBanned = "banned"
+
+	PostEveryone   = "everyone"
+	PostModerators = "moderators"
+
+	// A club is a riding group, not a social network: big enough for the
+	// largest clubs we have seen, small enough that the feed stays readable.
+	MaxClubMembers = 500
+	// Enough channels to separate announcements, rides and chatter.
+	MaxClubChannels = 10
+	MaxPostBody     = 4000
+	MaxAttachments  = 4
 )
+
+// ClubRank orders roles so permission checks read as a comparison.
+func ClubRank(role string) int {
+	switch role {
+	case ClubOwner:
+		return 2
+	case ClubModerator:
+		return 1
+	default:
+		return 0
+	}
+}
 
 // ride_events.type values.
 const (

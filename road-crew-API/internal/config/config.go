@@ -9,24 +9,26 @@ import (
 )
 
 type Config struct {
-	HTTPAddr          string
-	LogFormat         string
-	LogLevel          string
-	AutoMigrate       bool
-	JoinBaseURL       string
-	WebOrigins        []string
-	DatabaseURL       string
-	RedisURL          string
-	SupabaseURL       string
-	SupabaseJWTSecret string
-	SupabaseJWTAud    string
-	AuthAllowHS256    bool
-	LiveKitWSURL      string
-	LiveKitHTTPURL    string
-	LiveKitAPIKey     string
-	LiveKitAPISecret  string
-	LiveKitTokenTTL   time.Duration
-	ExpoPushURL       string
+	HTTPAddr           string
+	LogFormat          string
+	LogLevel           string
+	AutoMigrate        bool
+	JoinBaseURL        string
+	WebOrigins         []string
+	DatabaseURL        string
+	RedisURL           string
+	SupabaseURL        string
+	SupabaseJWTSecret  string
+	SupabaseJWTAud     string
+	AuthAllowHS256     bool
+	LiveKitWSURL       string
+	LiveKitHTTPURL     string
+	LiveKitAPIKey      string
+	LiveKitAPISecret   string
+	LiveKitTokenTTL    time.Duration
+	ExpoPushURL        string
+	SupabaseServiceKey string
+	MediaBucket        string
 }
 
 func Load() (Config, error) {
@@ -55,6 +57,10 @@ func Load() (Config, error) {
 		LiveKitAPISecret:  os.Getenv("LIVEKIT_API_SECRET"),
 		LiveKitTokenTTL:   ttl,
 		ExpoPushURL:       os.Getenv("EXPO_PUSH_URL"),
+		// Optional: without it club photo uploads are refused and the app
+		// hides the button. Everything else works.
+		SupabaseServiceKey: os.Getenv("SUPABASE_SERVICE_KEY"),
+		MediaBucket:        env("MEDIA_BUCKET", "club-media"),
 	}
 
 	if cfg.LiveKitHTTPURL == "" {

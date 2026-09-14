@@ -53,6 +53,8 @@ const (
 	KindSOS         Kind = "sos"
 	KindRideStarted Kind = "ride_started"
 	KindRideEnded   Kind = "ride_ended"
+	KindClubPost    Kind = "club_post"
+	KindClubRide    Kind = "club_ride"
 )
 
 type text struct{ Title, Body string }
@@ -70,6 +72,14 @@ var texts = map[Kind]map[string]text{
 	KindRideEnded: {
 		"en": {"Ride ended", "%s is over"},
 		"tr": {"Sürüş bitti", "%s sona erdi"},
+	},
+	KindClubPost: {
+		"en": {"Club announcement", "%s"},
+		"tr": {"Kulüp duyurusu", "%s"},
+	},
+	KindClubRide: {
+		"en": {"New ride", "%s — tap to join"},
+		"tr": {"Yeni sürüş", "%s — katılmak için dokun"},
 	},
 }
 
@@ -116,6 +126,26 @@ func (s *Service) Unregister(ctx context.Context, userID uuid.UUID, token string
 		Token:  strings.TrimSpace(token),
 		UserID: userID,
 	})
+}
+
+// NotifyClub sends to every joined club member except the one who triggered it.
+func (s *Service) NotifyClub(ctx context.Context, clubID, exceptUserID uuid.UUID, n Notification) {
+	rows, err := s.q.ListClubPushTokens(ctx, sqlcdb.ListClubPushTokensParams{
+		ClubID: clubID,
+		UserID: exceptUserID,
+	})
+	if err != nil {
+		s.log.WarnContext(ctx, "club push tokens", "club_id", clubID, "err", err)
+		return
+	}
+	byLocale := map[string][]string{}
+	for _, row := range rows {
+		byLocale[row.Locale] = append(byLocale[row.Locale], row.Token)
+	}
+	for locale, tokens := range byLocale {
+		title, body := n.render(locale)
+		s.send(ctx, tokens, title, body, n)
+	}
 }
 
 // NotifyRide sends to every joined member except the rider who triggered it.

@@ -5,7 +5,6 @@ package location
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"math"
@@ -14,6 +13,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/redis/go-redis/v9"
+	"github.com/road-crew/api/internal/bus"
 	"github.com/road-crew/api/internal/domain"
 )
 
@@ -71,15 +71,16 @@ type Track struct {
 
 type Service struct {
 	rdb *redis.Client
+	bus *bus.Bus
 	ttl time.Duration
 }
 
 func New(rdb *redis.Client) *Service {
-	return &Service{rdb: rdb, ttl: DefaultTTL}
+	return &Service{rdb: rdb, bus: bus.New(rdb), ttl: DefaultTTL}
 }
 
 // Channel is the pub/sub channel carrying one ride's locations and events.
-func Channel(rideID uuid.UUID) string { return "ride:" + rideID.String() }
+func Channel(rideID uuid.UUID) string { return bus.RideChannel(rideID) }
 
 func ridersKey(rideID uuid.UUID) string { return "ride:" + rideID.String() + ":riders" }
 
@@ -310,20 +311,12 @@ func (s *Service) Allow(ctx context.Context, key string, window time.Duration) (
 
 // PublishEvent broadcasts one message to everyone watching the ride.
 func (s *Service) PublishEvent(ctx context.Context, rideID uuid.UUID, kind string, payload map[string]any) error {
-	msg := map[string]any{"type": kind}
-	for k, v := range payload {
-		msg[k] = v
-	}
-	body, err := json.Marshal(msg)
-	if err != nil {
-		return err
-	}
-	return s.rdb.Publish(ctx, Channel(rideID), body).Err()
+	return s.bus.Publish(ctx, Channel(rideID), kind, payload)
 }
 
 // Subscribe opens a pub/sub subscription for one ride. The caller closes it.
 func (s *Service) Subscribe(ctx context.Context, rideID uuid.UUID) *redis.PubSub {
-	return s.rdb.Subscribe(ctx, Channel(rideID))
+	return s.bus.Subscribe(ctx, Channel(rideID))
 }
 
 func riderFromHash(uid uuid.UUID, h map[string]string, now time.Time) (RiderState, bool) {

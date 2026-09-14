@@ -8,6 +8,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/gorilla/websocket"
+	"github.com/road-crew/api/internal/bus"
 	"github.com/road-crew/api/internal/domain"
 	"github.com/road-crew/api/internal/location"
 	"github.com/road-crew/api/internal/ride"
@@ -192,6 +193,88 @@ func (s *Server) handleRideWS(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}
+}
+
+// handleClubWS streams one club's feed: new posts, edits, pins and membership.
+// Unlike the ride socket it only writes — a feed has nothing to send upwards
+// that a normal request would not do better.
+func (s *Server) handleClubWS(w http.ResponseWriter, r *http.Request) {
+	userID, _ := currentUser(r)
+	clubID, ok := parseUUIDParam(w, r, "id", "club id")
+	if !ok {
+		return
+	}
+	// Authorize before upgrading so a rejected client sees a real HTTP error.
+	if _, err := s.Clubs.Get(r.Context(), userID, clubID); err != nil {
+		writeDomainError(w, err)
+		return
+	}
+
+	conn, err := wsUpgrader.Upgrade(w, r, nil)
+	if err != nil {
+		return
+	}
+	defer func() { _ = conn.Close() }()
+
+	ctx, cancel := context.WithCancel(r.Context())
+	defer cancel()
+
+	sub := s.Bus.Subscribe(ctx, bus.ClubChannel(clubID))
+	defer func() { _ = sub.Close() }()
+
+	// Nothing is read from this socket, but pongs have to arrive or a dead
+	// connection would sit here until the process restarts.
+	go func() {
+		defer cancel()
+		conn.SetReadLimit(wsMaxMessage)
+		_ = conn.SetReadDeadline(time.Now().Add(wsPongWait))
+		conn.SetPongHandler(func(string) error {
+			return conn.SetReadDeadline(time.Now().Add(wsPongWait))
+		})
+		for {
+			if _, _, err := conn.ReadMessage(); err != nil {
+				return
+			}
+		}
+	}()
+
+	ticker := time.NewTicker(wsPingPeriod)
+	defer ticker.Stop()
+	events := sub.Channel()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case msg, open := <-events:
+			if !open {
+				return
+			}
+			_ = conn.SetWriteDeadline(time.Now().Add(wsWriteWait))
+			if err := conn.WriteMessage(websocket.TextMessage, []byte(msg.Payload)); err != nil {
+				return
+			}
+			if clubIsGone(msg.Payload) {
+				_ = conn.WriteControl(websocket.CloseMessage,
+					websocket.FormatCloseMessage(websocket.CloseNormalClosure, "club deleted"),
+					time.Now().Add(wsWriteWait))
+				return
+			}
+		case <-ticker.C:
+			if err := conn.WriteControl(websocket.PingMessage, nil, time.Now().Add(wsWriteWait)); err != nil {
+				return
+			}
+		}
+	}
+}
+
+func clubIsGone(payload string) bool {
+	var frame struct {
+		Type string `json:"type"`
+	}
+	if err := json.Unmarshal([]byte(payload), &frame); err != nil {
+		return false
+	}
+	return frame.Type == "club_deleted"
 }
 
 func (s *Server) readWS(ctx context.Context, cancel context.CancelFunc, conn *websocket.Conn, rideID, userID uuid.UUID) {

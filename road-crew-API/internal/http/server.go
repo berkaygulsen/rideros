@@ -12,8 +12,11 @@ import (
 	"github.com/redis/go-redis/v9"
 	"github.com/road-crew/api/internal/account"
 	"github.com/road-crew/api/internal/auth"
+	"github.com/road-crew/api/internal/bus"
+	"github.com/road-crew/api/internal/club"
 	"github.com/road-crew/api/internal/history"
 	"github.com/road-crew/api/internal/location"
+	"github.com/road-crew/api/internal/media"
 	"github.com/road-crew/api/internal/push"
 	"github.com/road-crew/api/internal/ride"
 	"github.com/road-crew/api/internal/user"
@@ -30,6 +33,10 @@ type Server struct {
 	Live     *location.Service
 	History  *history.Service
 	Push     *push.Service
+	Clubs    *club.Service
+	Bus      *bus.Bus
+	// Nil when photo uploads are not configured; the club still works.
+	Media *media.Service
 	// Browser origins allowed to read the public ride preview.
 	WebOrigins []string
 }
@@ -51,6 +58,10 @@ func (s *Server) Router() http.Handler {
 		Get("/v1/join/{code}", s.handleJoinPreview)
 	r.With(withCORS(s.WebOrigins)).
 		Options("/v1/join/{code}", s.handleJoinPreview)
+	r.With(withCORS(s.WebOrigins)).
+		Get("/v1/club/{code}", s.handleClubPreview)
+	r.With(withCORS(s.WebOrigins)).
+		Options("/v1/club/{code}", s.handleClubPreview)
 
 	r.Group(func(r chi.Router) {
 		r.Use(s.requireAuth)
@@ -84,6 +95,36 @@ func (s *Server) Router() http.Handler {
 
 		r.Post("/v1/push/tokens", s.handleRegisterPushToken)
 		r.Delete("/v1/push/tokens", s.handleDeletePushToken)
+
+		r.Post("/v1/clubs", s.handleCreateClub)
+		r.Get("/v1/clubs", s.handleListClubs)
+		r.Get("/v1/clubs/{id}", s.handleGetClub)
+		r.Patch("/v1/clubs/{id}", s.handleUpdateClub)
+		r.Delete("/v1/clubs/{id}", s.handleDeleteClub)
+		r.Get("/v1/clubs/{id}/invite", s.handleClubInvite)
+		r.Post("/v1/clubs/{id}/invite/rotate", s.handleRotateClubInvite)
+		r.Post("/v1/clubs/{id}/join", s.handleJoinClub)
+		r.Post("/v1/clubs/{id}/leave", s.handleLeaveClub)
+		r.Get("/v1/clubs/{id}/members", s.handleListClubMembers)
+		r.Post("/v1/clubs/{id}/members/{userId}/role", s.handleSetClubRole)
+		r.Delete("/v1/clubs/{id}/members/{userId}", s.handleBanClubMember)
+		r.Get("/v1/clubs/{id}/channels", s.handleListChannels)
+		r.Post("/v1/clubs/{id}/channels", s.handleCreateChannel)
+		r.Get("/v1/clubs/{id}/pinned", s.handleListPinned)
+		r.Get("/v1/clubs/{id}/rides", s.handleListClubRides)
+		r.Post("/v1/clubs/{id}/rides", s.handleScheduleClubRide)
+		r.Post("/v1/clubs/{id}/media", s.handleClubMedia)
+		r.Get("/v1/clubs/{id}/ws", s.handleClubWS)
+
+		// Channels and posts carry their own UUID, and authorisation is
+		// derived from it, so they do not hang off the club path.
+		r.Patch("/v1/channels/{channelId}", s.handleUpdateChannel)
+		r.Delete("/v1/channels/{channelId}", s.handleDeleteChannel)
+		r.Get("/v1/channels/{channelId}/posts", s.handleListPosts)
+		r.Post("/v1/channels/{channelId}/posts", s.handleCreatePost)
+		r.Patch("/v1/posts/{postId}", s.handleEditPost)
+		r.Delete("/v1/posts/{postId}", s.handleDeletePost)
+		r.Post("/v1/posts/{postId}/pin", s.handlePinPost)
 	})
 
 	return r

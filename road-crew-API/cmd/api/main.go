@@ -16,6 +16,8 @@ import (
 	"github.com/redis/go-redis/v9"
 	"github.com/road-crew/api/internal/account"
 	"github.com/road-crew/api/internal/auth"
+	"github.com/road-crew/api/internal/bus"
+	"github.com/road-crew/api/internal/club"
 	"github.com/road-crew/api/internal/config"
 	"github.com/road-crew/api/internal/db"
 	"github.com/road-crew/api/internal/domain"
@@ -23,6 +25,7 @@ import (
 	httpx "github.com/road-crew/api/internal/http"
 	"github.com/road-crew/api/internal/livekitx"
 	"github.com/road-crew/api/internal/location"
+	"github.com/road-crew/api/internal/media"
 	"github.com/road-crew/api/internal/push"
 	"github.com/road-crew/api/internal/ride"
 	"github.com/road-crew/api/internal/user"
@@ -96,6 +99,20 @@ func main() {
 		Log:         log,
 	})
 	accounts := account.New(pool, lk, log)
+	events := bus.New(rdb)
+	store := media.New(cfg.SupabaseURL, cfg.MediaBucket, cfg.SupabaseServiceKey)
+	if store == nil {
+		log.Warn("SUPABASE_SERVICE_KEY not set: club photo uploads are disabled")
+	}
+	clubs := club.New(club.Deps{
+		Pool:        pool,
+		Users:       users,
+		Rides:       rides,
+		Bus:         events,
+		Push:        pusher,
+		JoinBaseURL: cfg.JoinBaseURL,
+		Log:         log,
+	})
 
 	verifier := auth.NewVerifier(cfg.SupabaseJWTAud)
 	if cfg.SupabaseURL != "" {
@@ -119,6 +136,9 @@ func main() {
 		Live:     live,
 		History:  hist,
 		Push:     pusher,
+		Clubs:    clubs,
+		Bus:      events,
+		Media:    store,
 
 		WebOrigins: cfg.WebOrigins,
 	}

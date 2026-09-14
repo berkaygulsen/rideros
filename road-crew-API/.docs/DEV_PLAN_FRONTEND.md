@@ -118,11 +118,17 @@ Ride live
 
 LiveKit self-hosted. Local compose: `ws://localhost:7880`, API key `devkey` (secret yalnız Go’da). Mobil LiveKit API secret almaz; yalnızca join JWT. Token yanıtındaki `url` kullanılabilir; client env (`LIVEKIT_URL`) yedek.
 
-### Modlar (MVP)
-1. **Voice Activation / VAD (varsayılan):** açık mic. Rider eldivenle sürerken ekrana basamaz; intercom donanım tuşu MVP’de yok (Cardo/Sena SDK yok).
-2. **Push-to-talk:** yalnız UI seçeneği (lobby / parked / dururken). Varsayılan değil.
-3. Mute / unmute
-4. Active speaker list (LiveKit `activeSpeakers`)
+### Ses kanalı (MVP) — Discord modeli
+Mod seçici yok. VAD ile bas-konuş aynı `setMicrophoneEnabled` çağrısıydı,
+yalnız varsayılanları farklıydı; iki mod tek mikrofon toggle'ına indi.
+
+1. **Açık mic varsayılan.** Rider eldivenle sürerken ekrana basamaz; intercom
+   donanım tuşu MVP'de yok (Cardo/Sena SDK yok).
+2. **Tek mikrofon aç/kapa butonu** (88pt). Basılı tutma değil toggle — sürücü
+   tek dokunuşla kapatır, elini gidona geri koyar.
+3. **Kalıcı kanal listesi** (LiveKit `useParticipants`): kim *odada*, kim
+   konuşuyor (yeşil halka), kim sessiz. Sürüş üye listesinden (`MemberSheet`,
+   API `ride.members`) ayrı — o üyeliği gösterir, ses bağlantısını değil.
 
 ### WebRTC (ücretsiz; Krisp yok)
 `getUserMedia` / LiveKit audio capture:

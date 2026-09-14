@@ -33,7 +33,7 @@ func (q *Queries) GetRideRoute(ctx context.Context, rideID uuid.UUID) (RideRoute
 
 const listEndedRidesForUser = `-- name: ListEndedRidesForUser :many
 SELECT
-    r.id, r.code, r.owner_id, r.title, r.visibility, r.status, r.starts_at, r.ends_at, r.started_at, r.ended_at, r.invite_token, r.created_at,
+    r.id, r.code, r.owner_id, r.title, r.visibility, r.status, r.starts_at, r.ends_at, r.started_at, r.ended_at, r.invite_token, r.created_at, r.club_id,
     s.distance_m,
     s.duration_s
 FROM rides r
@@ -81,6 +81,7 @@ func (q *Queries) ListEndedRidesForUser(ctx context.Context, arg ListEndedRidesF
 			&i.Ride.EndedAt,
 			&i.Ride.InviteToken,
 			&i.Ride.CreatedAt,
+			&i.Ride.ClubID,
 			&i.DistanceM,
 			&i.DurationS,
 		); err != nil {

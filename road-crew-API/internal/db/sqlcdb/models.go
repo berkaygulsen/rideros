@@ -10,6 +10,51 @@ import (
 	"github.com/google/uuid"
 )
 
+type Club struct {
+	ID          uuid.UUID `json:"id"`
+	Code        string    `json:"code"`
+	Name        string    `json:"name"`
+	Description string    `json:"description"`
+	AvatarUrl   *string   `json:"avatar_url"`
+	Visibility  string    `json:"visibility"`
+	InviteToken string    `json:"invite_token"`
+	CreatedBy   uuid.UUID `json:"created_by"`
+	CreatedAt   time.Time `json:"created_at"`
+	UpdatedAt   time.Time `json:"updated_at"`
+}
+
+type ClubChannel struct {
+	ID         uuid.UUID `json:"id"`
+	ClubID     uuid.UUID `json:"club_id"`
+	Name       string    `json:"name"`
+	PostPolicy string    `json:"post_policy"`
+	Position   int32     `json:"position"`
+	CreatedAt  time.Time `json:"created_at"`
+}
+
+type ClubMember struct {
+	ClubID   uuid.UUID  `json:"club_id"`
+	UserID   uuid.UUID  `json:"user_id"`
+	Role     string     `json:"role"`
+	Status   string     `json:"status"`
+	JoinedAt *time.Time `json:"joined_at"`
+	LeftAt   *time.Time `json:"left_at"`
+}
+
+type ClubPost struct {
+	ID          uuid.UUID  `json:"id"`
+	ChannelID   uuid.UUID  `json:"channel_id"`
+	ClubID      uuid.UUID  `json:"club_id"`
+	UserID      *uuid.UUID `json:"user_id"`
+	Body        string     `json:"body"`
+	Attachments []byte     `json:"attachments"`
+	RideID      *uuid.UUID `json:"ride_id"`
+	PinnedAt    *time.Time `json:"pinned_at"`
+	DeletedAt   *time.Time `json:"deleted_at"`
+	CreatedAt   time.Time  `json:"created_at"`
+	EditedAt    *time.Time `json:"edited_at"`
+}
+
 type PushToken struct {
 	Token     string    `json:"token"`
 	UserID    uuid.UUID `json:"user_id"`
@@ -31,6 +76,7 @@ type Ride struct {
 	EndedAt     *time.Time `json:"ended_at"`
 	InviteToken string     `json:"invite_token"`
 	CreatedAt   time.Time  `json:"created_at"`
+	ClubID      *uuid.UUID `json:"club_id"`
 }
 
 type RideEvent struct {

@@ -340,7 +340,13 @@ func (s *Service) Join(ctx context.Context, userID, rideID uuid.UUID, in JoinInp
 		if ride.Visibility == domain.VisibilityPrivate {
 			codeOK := in.Code != "" && strings.EqualFold(in.Code, ride.Code)
 			tokenOK := in.InviteToken != "" && in.InviteToken == ride.InviteToken
-			if !codeOK && !tokenOK {
+			// A ride scheduled in a club is already invite-only by being in
+			// the club: making members type a code again buys nothing.
+			clubOK, err := inClub(ctx, q, ride.ClubID, userID)
+			if err != nil {
+				return err
+			}
+			if !codeOK && !tokenOK && !clubOK {
 				return domain.E(domain.ErrForbidden, domain.ReasonInviteRequired, "invite required")
 			}
 		}
@@ -861,6 +867,21 @@ var (
 
 // maxSOSNote caps the free-text note a rider can attach to an alert.
 const maxSOSNote = 200
+
+// inClub reports whether the rider is a joined member of the ride's club.
+func inClub(ctx context.Context, q *sqlcdb.Queries, clubID *uuid.UUID, userID uuid.UUID) (bool, error) {
+	if clubID == nil {
+		return false, nil
+	}
+	m, err := q.GetClubMember(ctx, sqlcdb.GetClubMemberParams{ClubID: *clubID, UserID: userID})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	return m.Status == domain.ClubMemberJoined, nil
+}
 
 func validateVisibility(v string) error {
 	if v != domain.VisibilityPublic && v != domain.VisibilityPrivate {

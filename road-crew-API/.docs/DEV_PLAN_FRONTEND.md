@@ -2,7 +2,7 @@
 
 Bu plan [PRD.md](./PRD.md) üzerine kuruludur. Mobil uygulama UI, GPS, Bluetooth, LiveKit ses, arka plan audio ve push katmanıdır. Ses trafiği Go’dan geçmez; token Go’dan alınır.
 
-**Repo:** Backend ve frontend **ayrı git repositorileri**. Bu dokümanların kanonik kopyası API reposundadır (`road-crew-API/.docs`); mobil repoya `npm run sync-docs` ile kopyalanır. Sözleşme: [API.md](./API.md) (implemente edilmiş yüzey). Backend Faz 0–3 bitmiş (health, JWT, users, ride, cancel, LiveKit token). Faz 4 (Redis location/WS) yok — POC 1–6 için token + membership yeter.
+**Repo:** Backend ve frontend **ayrı git repositorileri**. Bu dokümanların kanonik kopyası API reposundadır (`road-crew-API/.docs`); mobil repoya `npm run sync-docs` ile kopyalanır. Sözleşme: [API.md](./API.md) (implemente edilmiş yüzey). Backend Faz 0–7 bitmiş: health, JWT, users, ride, LiveKit token, Redis konum + WebSocket, SOS, history, push.
 
 **Kritik kural:** POC 1–7 (ses + Bluetooth + arka plan audio) başarılı olmadan zengin ride history, Pro/Club UI ve pazarlama ekranlarına yatırım yapılmaz. Ürünün kanıtı: kilitliyken Bluetooth intercom üzerinden grup sesi.
 
@@ -143,10 +143,11 @@ POC sırası ürün sırasıdır; UI cilası sonra.
 
 ## 6. Canlı Harita
 
-Backend Faz 4 (location WS / PUT) **henüz yok**. Bu bölüm Faz 5; POC 1–6 için gerekmez.
+Backend hazır (`PUT /location`, `GET /locations`, `GET /ws`).
 
 - Konum: 1–2 Hz hareket halinde; durunca throttle
-- Gönderim: Go WS (yoksa PUT poll) — API henüz implemente değil
+- Gönderim: `expo-location` arka plan task’ı → `PUT /location` (ekran kapalıyken de akar).
+  Soket yalnız alma yönünde: bir ekrana bağlı, konum ise ekransız da gitmeli.
 - Marker: rider, heading ok, hız, lider pin, SOS pin
 - Last seen: 15–30 sn’den eskiyse soluk / “son görülme”
 - Kendi konumu vs grup
@@ -312,15 +313,15 @@ Bilinen risk: bazı intercom’lar yalnızca HFP; ses kalitesi düşer. POC 2–
 
 ## 13. Backend ile Sözleşme
 
-Implemente yüzey: [API.md](./API.md). Backend Faz 0–3 **bitmiş** (token + ride). Faz 4+ planlandı, yok.
+Implemente yüzey: [API.md](./API.md). Backend Faz 0–7 **bitmiş**.
 
 | Frontend | Backend bugün |
 |---|---|
 | POC 1–6 | Token + membership (`POST .../voice/token`) — hazır |
 | Create/join | Ride API — hazır |
-| Live map | Location WS — **yok** (Go Faz 4) |
-| SOS | SOS + push — **yok** |
-| History | End persist + GET history — **yok** |
+| Live map | `PUT /location`, `GET /locations`, `GET /ws` — hazır |
+| SOS | `POST /sos` + Expo push — hazır |
+| History | End persist + `GET /history` — hazır |
 
 LiveKit URL: token yanıtındaki `url` veya client env. Secret asla client’ta değil.
 
@@ -333,15 +334,15 @@ LiveKit URL: token yanıtındaki `url` veya client env. Secret asla client’ta 
 - [x] LiveKit connect POC ekranı (reconnect + ride temizliği dahil)
 - [x] iOS AVAudioSession + background audio (config; saha testi bekliyor)
 - [x] Android FGS microphone (config + servis; cihazda doğrulanmadı)
-- [ ] Bluetooth route doğrulama (Cardo/Sena)
-- [ ] Lock screen POC
-- [ ] Ride create / invite / QR / join
-- [ ] Active ride: token + VAD (varsayılan) + opsiyonel PTT + speakers
-- [ ] Map + GPS + WS
-- [ ] SOS
-- [ ] History
-- [ ] Push
-- [ ] Deep links
+- [ ] Bluetooth route doğrulama (Cardo/Sena) — saha testi
+- [ ] Lock screen POC — saha testi
+- [x] Ride create / invite / QR / join
+- [x] Active ride: token + VAD (varsayılan) + opsiyonel PTT + speakers
+- [x] Map + GPS (arka plan task) + WS (alma yönü)
+- [x] SOS
+- [x] History
+- [x] Push (Expo push servisi)
+- [x] Deep links (`rideros://join/{code}`; https için .well-known eksik)
 - [ ] Sentry + voice/map analytics
 - [ ] 10 ve 20 kişilik grup testi
 - [ ] 2 saatlik saha sürüşü

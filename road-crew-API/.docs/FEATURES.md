@@ -15,7 +15,8 @@ Durum kodları: ✅ bitti · 🟡 kısmen · ❌ yok
 | Backend Faz 0–3 (iskele, auth, ride, LiveKit token) | ✅ |
 | Backend Faz 4–7 (location, SOS, history, sertleştirme) | ✅ |
 | Frontend Faz 0–2 (iskele, auth, voice POC) | ✅ |
-| Frontend Faz 3–8 (ride UI, map, SOS, history, push) | ❌ |
+| Frontend Faz 3–7 (ride UI, map, SOS, history, push) | ✅ |
+| Frontend Faz 8 (saha cilası) | ❌ |
 | Deploy (VPS, nginx TLS, LiveKit, Redis, systemd) | ✅ |
 | Web (landing, privacy, terms, invite) | ✅ |
 | Saha testi (POC 2–7) | ❌ |
@@ -65,36 +66,42 @@ Redis'te GPS, presence, last_seen; ride üyelerine fanout.
 Yazma sırasında seyreltilir (≥20 m veya ≥10 sn), mesafe haversine ile birikir.
 Ride bitince iz history'ye geçer ve Redis temizlenir.
 
-### F6 — Live map (mobil Faz 5) ❌
-`react-native-maps`, background location izni, WS'ten gelen marker'lar, heading oku,
-hız, lider pin'i, soluk "son görülme" marker'ı, follow-leader/follow-me kamera.
-Batarya için update sıklığı ayarı (high/balanced). **F5'e bağımlı.**
+### F6 — Live map (mobil Faz 5) ✅
+`react-native-maps`, `expo-location` arka plan task'ı, WS'ten gelen marker'lar, heading oku,
+hız, lider halkası, soluk "son görülme" marker'ı, follow-leader/follow-me kamera,
+batarya için iki kademe (batarya dostu / yüksek hassasiyet).
 
-### F7 — SOS (backend ✅ / mobil Faz 6 ❌)
+Konum **soketten değil HTTP'den** gönderilir: soket bir ekrana bağlıdır, konum ise
+telefon çantada kilitliyken de akmalıdır. Soket yalnız alma yönünde kullanılır.
+
+### F7 — SOS ✅
 - `POST /v1/rides/{id}/sos` → `ride_events` insert + Redis pubsub + push
 - Son bilinen konum fallback (Redis), spam koruması (1/30s), idempotency
 - Mobil: eldivenle basılabilir büyük buton, 1 sn hold onayı, haritada pin, grup bildirimi
 
-### F8 — Ride history (backend ✅ / mobil Faz 7 ❌)
+### F8 — Ride history ✅
 - End job: Redis rotasını downsample (5–15 sn veya Douglas-Peucker) → `ride_routes`,
   süre/mesafe → `ride_sessions`, üye snapshot'ı, Redis cleanup
 - `GET /v1/history`, `GET /v1/history/{rideId}`
 - Mobil: ride bitiş özeti + geçmiş liste/detay (süre, mesafe, polyline, katılımcılar)
 
-### F9 — Ride ekranları (mobil Faz 3–4) ❌
-`voice-poc` ekranındaki mantık gerçek ürün ekranlarına taşınacak:
-Home (upcoming/live liste) → Create → Lobby (üyeler, owner start) → Active ride
-(harita + voice bar + SOS) → Ended summary. Join hataları ayrı ayrı gösterilir.
+### F9 — Ride ekranları (mobil Faz 3–4) ✅
+Home (canlı/bekleyen liste) → Create → Lobby (kod, QR, üyeler, owner start) →
+Active ride (harita + voice dock + SOS + üye yönetimi) → Ended summary.
+`voice-poc` ekranı silindi: aynı akışı iki yerde tutmak borçtu.
 
-### F10 — Invite: deep link + QR ❌
-- Deep link `rideros://join/{code}` + universal link `https://rideros.com.tr/join/{code}`
-- QR üret (`react-native-qrcode-svg`) ve tara (`expo-camera`)
-- App yoksa store fallback
+### F10 — Invite: deep link + QR 🟡
+✅ `rideros://join/{code}`, QR üret (`react-native-qrcode-svg`) ve tara (`expo-camera`),
+kodu kopyala / linki paylaş, owner için kod rotate.
+❌ `https://rideros.com.tr/join/{code}` uygulamayı açmıyor: site henüz
+`.well-known/apple-app-site-association` ve `assetlinks.json` sunmuyor. O zamana kadar
+web davet sayfası açılıyor — kod orada yazıyor, kullanıcı elle girebiliyor.
 
-### F11 — Push (backend ✅ / mobil ❌)
+### F11 — Push ✅
 Expo push servisi (APNs/FCM anahtarı sunucuda yok). `push_tokens` tablosu,
 `POST/DELETE /v1/push/tokens`. Bildirimler alıcının `locale`'ine göre tr/en.
-Mobilde eksik: `expo-notifications`, izin akışı, token kaydı, bildirime tıklayınca ride'a git.
+Mobilde: `expo-notifications`, profil hazır olunca token kaydı, çıkışta ve hesap
+silmede token silme, bildirime dokununca ilgili ride'a gitme.
 
 ### F12 — Sertleştirme (backend Faz 7) 🟡
 ✅ Rate limit (Redis: konum 2.5 Hz, SOS 1/30 sn), idempotent history yazımı,
@@ -118,15 +125,14 @@ scheduled rides, duyurular, chat, event commission, Kubernetes, Go/LiveKit ayrı
 
 ---
 
-## 4. Kalan sıra (mobil)
+## 4. Kalan iş
 
-```
-F9 ride ekranları ─→ F6 live map ─→ F7 SOS UI ─→ F8 history UI
-F10 deep link/QR   ─→ F9 ile paralel
-F11 push kaydı     ─→ F7 ile birlikte
-F13 saha cilası    ─→ F14 POC 2–7
-```
-
-Backend tarafı hazır: mobilin ihtiyaç duyduğu her uç [API.md](./API.md) içinde.
+1. **F14 — POC 2–7 saha testi.** Kod tarafında blocker yok. Cardo/Sena route,
+   kilit ekranı, 10 ve 20 kişi, iki saatlik gerçek sürüş.
+2. **F13 — saha cilası.** Sentry, analytics event'leri, ilk sürüşte batarya/arka plan
+   checklist ekranı, güneş altında okunabilirlik.
+3. **F10 kalanı** — siteye `.well-known` dosyaları, universal link.
+4. **F3 kalanı** — Apple/Google sign-in, avatar yükleme.
+5. Android için `GOOGLE_MAPS_API_KEY` (iOS Apple Maps kullanıyor, anahtar istemiyor).
 
 **Kritik kural (PRD):** POC 1–7 kanıtlanmadan Pro/Club/B2B'ye yatırım yok.

@@ -88,7 +88,12 @@ export default function RideScreen() {
 
   const live = ride?.status === 'live';
   const isOwner = ride?.owner_id === selfId;
-  const leaderId = ride?.members.find((m) => m.role === 'leader')?.user_id ?? null;
+  // Nothing promotes a rider to 'leader' yet, so without the owner fallback the
+  // follow-the-leader chip is disabled on every ride there has ever been.
+  const leaderId =
+    ride?.members.find((m) => m.role === 'leader')?.user_id ??
+    ride?.members.find((m) => m.role === 'owner')?.user_id ??
+    null;
 
   const socket = useRideSocket(live ? id : null, live, {
     onMembershipChange: () => void reload(),

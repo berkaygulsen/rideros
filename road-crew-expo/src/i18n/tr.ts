@@ -399,7 +399,7 @@ export const tr = {
     trial: "{{days}} gün ücretsiz",
     alreadyPro: "Rider Pro kullanıyorsun.",
     comingSoon:
-      "Abonelik henüz açık değil. Destek sayfasından Pro iste, biz açalım.",
+      "Satın alma şu an kullanılamıyor. Bağlantını kontrol edip tekrar dene.",
     legal:
       "İptal edilene kadar otomatik yenilenir. Mağaza hesabından yönetebilir ya da iptal edebilirsin.",
     plan: {

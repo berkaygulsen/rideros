@@ -402,7 +402,7 @@ export const en = {
     trial: "{{days}} days free",
     alreadyPro: "You are on Rider Pro.",
     comingSoon:
-      "Subscriptions are not open yet. Ask for Pro on the support page and we will switch it on for you.",
+      "Purchases are unavailable right now. Check your connection and try again.",
     legal:
       "Renews automatically until cancelled. Manage or cancel it in your store account.",
     plan: {

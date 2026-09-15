@@ -1,6 +1,12 @@
 package httpx
 
-import "net/http"
+import (
+	"net/http"
+	"strconv"
+	"time"
+
+	"github.com/road-crew/api/internal/domain"
+)
 
 type pushTokenRequest struct {
 	Token    string `json:"token"`
@@ -33,4 +39,67 @@ func (s *Server) handleDeletePushToken(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]string{"status": "deleted"})
+}
+
+type notificationResponse struct {
+	ID        string  `json:"id"`
+	Kind      string  `json:"kind"`
+	Subject   string  `json:"subject"`
+	RideID    *string `json:"ride_id"`
+	ClubID    *string `json:"club_id"`
+	CreatedAt string  `json:"created_at"`
+	Read      bool    `json:"read"`
+}
+
+// handleListNotifications returns the rider's own list, newest first, with the
+// unread count so the client does not need a second call for the badge.
+func (s *Server) handleListNotifications(w http.ResponseWriter, r *http.Request) {
+	userID, _ := currentUser(r)
+
+	var before *time.Time
+	if raw := r.URL.Query().Get("before"); raw != "" {
+		at, err := time.Parse(time.RFC3339, raw)
+		if err != nil {
+			writeError(w, http.StatusBadRequest, "invalid", domain.ReasonInvalidField, "invalid before")
+			return
+		}
+		before = &at
+	}
+	limit, _ := strconv.Atoi(r.URL.Query().Get("limit"))
+
+	items, unread, err := s.Push.List(r.Context(), userID, before, limit)
+	if err != nil {
+		writeDomainError(w, err)
+		return
+	}
+
+	out := make([]notificationResponse, 0, len(items))
+	for _, item := range items {
+		row := notificationResponse{
+			ID:        item.ID.String(),
+			Kind:      item.Kind,
+			Subject:   item.Subject,
+			CreatedAt: item.CreatedAt.UTC().Format(time.RFC3339),
+			Read:      item.ReadAt != nil,
+		}
+		if item.RideID != nil {
+			id := item.RideID.String()
+			row.RideID = &id
+		}
+		if item.ClubID != nil {
+			id := item.ClubID.String()
+			row.ClubID = &id
+		}
+		out = append(out, row)
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"notifications": out, "unread": unread})
+}
+
+func (s *Server) handleReadNotifications(w http.ResponseWriter, r *http.Request) {
+	userID, _ := currentUser(r)
+	if err := s.Push.MarkRead(r.Context(), userID); err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]string{"status": "read"})
 }

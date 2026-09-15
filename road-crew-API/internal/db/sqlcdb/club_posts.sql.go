@@ -126,20 +126,42 @@ SELECT
     r.title AS ride_title,
     r.code AS ride_code,
     r.status AS ride_status,
-    r.starts_at AS ride_starts_at
+    r.starts_at AS ride_starts_at,
+    (SELECT count(*) FROM club_post_likes l WHERE l.post_id = p.id) AS like_count,
+    -- Counted the way the thread will read for this viewer: a comment from
+    -- an author they blocked is not in the thread, so it must not be in the
+    -- badge either.
+    (SELECT count(*) FROM club_post_comments cm
+        WHERE cm.post_id = p.id AND cm.deleted_at IS NULL
+          AND NOT EXISTS (
+              SELECT 1 FROM user_blocks b
+              WHERE b.blocker_id = $1 AND b.blocked_id = cm.user_id
+          )) AS comment_count,
+    EXISTS (
+        SELECT 1 FROM club_post_likes v
+        WHERE v.post_id = p.id AND v.user_id = $1
+    ) AS liked
 FROM club_posts p
 LEFT JOIN users u ON u.id = p.user_id
 LEFT JOIN rides r ON r.id = p.ride_id
-WHERE p.channel_id = $1
+WHERE p.channel_id = $2
   AND ($3::timestamptz IS NULL OR p.created_at < $3)
+  -- A blocked author's posts are simply not in the viewer's feed. p.user_id
+  -- is null for a post whose author deleted their account, and NOT EXISTS
+  -- keeps those.
+  AND NOT EXISTS (
+      SELECT 1 FROM user_blocks b
+      WHERE b.blocker_id = $1 AND b.blocked_id = p.user_id
+  )
 ORDER BY p.created_at DESC
-LIMIT $2
+LIMIT $4
 `
 
 type ListClubPostsParams struct {
+	Viewer    uuid.UUID  `json:"viewer"`
 	ChannelID uuid.UUID  `json:"channel_id"`
-	Limit     int32      `json:"limit"`
 	Before    *time.Time `json:"before"`
+	Limit     int32      `json:"limit"`
 }
 
 type ListClubPostsRow struct {
@@ -160,12 +182,20 @@ type ListClubPostsRow struct {
 	RideCode     *string    `json:"ride_code"`
 	RideStatus   *string    `json:"ride_status"`
 	RideStartsAt *time.Time `json:"ride_starts_at"`
+	LikeCount    int64      `json:"like_count"`
+	CommentCount int64      `json:"comment_count"`
+	Liked        bool       `json:"liked"`
 }
 
 // Newest first, keyset paginated: `before` is the created_at of the oldest row
 // already on screen, so inserts above never shift the page under the reader.
 func (q *Queries) ListClubPosts(ctx context.Context, arg ListClubPostsParams) ([]ListClubPostsRow, error) {
-	rows, err := q.db.Query(ctx, listClubPosts, arg.ChannelID, arg.Limit, arg.Before)
+	rows, err := q.db.Query(ctx, listClubPosts,
+		arg.Viewer,
+		arg.ChannelID,
+		arg.Before,
+		arg.Limit,
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -191,6 +221,9 @@ func (q *Queries) ListClubPosts(ctx context.Context, arg ListClubPostsParams) ([
 			&i.RideCode,
 			&i.RideStatus,
 			&i.RideStartsAt,
+			&i.LikeCount,
+			&i.CommentCount,
+			&i.Liked,
 		); err != nil {
 			return nil, err
 		}
@@ -267,13 +300,38 @@ SELECT
     r.title AS ride_title,
     r.code AS ride_code,
     r.status AS ride_status,
-    r.starts_at AS ride_starts_at
+    r.starts_at AS ride_starts_at,
+    (SELECT count(*) FROM club_post_likes l WHERE l.post_id = p.id) AS like_count,
+    -- Counted the way the thread will read for this viewer: a comment from
+    -- an author they blocked is not in the thread, so it must not be in the
+    -- badge either.
+    (SELECT count(*) FROM club_post_comments cm
+        WHERE cm.post_id = p.id AND cm.deleted_at IS NULL
+          AND NOT EXISTS (
+              SELECT 1 FROM user_blocks b
+              WHERE b.blocker_id = $1 AND b.blocked_id = cm.user_id
+          )) AS comment_count,
+    EXISTS (
+        SELECT 1 FROM club_post_likes v
+        WHERE v.post_id = p.id AND v.user_id = $1
+    ) AS liked
 FROM club_posts p
 LEFT JOIN users u ON u.id = p.user_id
 LEFT JOIN rides r ON r.id = p.ride_id
-WHERE p.club_id = $1 AND p.pinned_at IS NOT NULL AND p.deleted_at IS NULL
+WHERE p.club_id = $2 AND p.pinned_at IS NOT NULL AND p.deleted_at IS NULL
+  -- Pinning does not override a block: the pinned strip is read by the same
+  -- rider as the feed below it.
+  AND NOT EXISTS (
+      SELECT 1 FROM user_blocks b
+      WHERE b.blocker_id = $1 AND b.blocked_id = p.user_id
+  )
 ORDER BY p.pinned_at DESC
 `
+
+type ListPinnedClubPostsParams struct {
+	Viewer uuid.UUID `json:"viewer"`
+	ClubID uuid.UUID `json:"club_id"`
+}
 
 type ListPinnedClubPostsRow struct {
 	ID           uuid.UUID  `json:"id"`
@@ -293,10 +351,13 @@ type ListPinnedClubPostsRow struct {
 	RideCode     *string    `json:"ride_code"`
 	RideStatus   *string    `json:"ride_status"`
 	RideStartsAt *time.Time `json:"ride_starts_at"`
+	LikeCount    int64      `json:"like_count"`
+	CommentCount int64      `json:"comment_count"`
+	Liked        bool       `json:"liked"`
 }
 
-func (q *Queries) ListPinnedClubPosts(ctx context.Context, clubID uuid.UUID) ([]ListPinnedClubPostsRow, error) {
-	rows, err := q.db.Query(ctx, listPinnedClubPosts, clubID)
+func (q *Queries) ListPinnedClubPosts(ctx context.Context, arg ListPinnedClubPostsParams) ([]ListPinnedClubPostsRow, error) {
+	rows, err := q.db.Query(ctx, listPinnedClubPosts, arg.Viewer, arg.ClubID)
 	if err != nil {
 		return nil, err
 	}
@@ -322,6 +383,9 @@ func (q *Queries) ListPinnedClubPosts(ctx context.Context, clubID uuid.UUID) ([]
 			&i.RideCode,
 			&i.RideStatus,
 			&i.RideStartsAt,
+			&i.LikeCount,
+			&i.CommentCount,
+			&i.Liked,
 		); err != nil {
 			return nil, err
 		}

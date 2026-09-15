@@ -129,6 +129,11 @@ type Preview struct {
 	Visibility  string
 	Status      string
 	MemberCount int
+	// Enough for someone who followed a link from a group chat to recognise
+	// the ride before signing in: who is running it, when, and how many seats.
+	OwnerName string
+	StartsAt  *time.Time
+	Capacity  int
 }
 
 func (s *Service) Create(ctx context.Context, ownerID uuid.UUID, in CreateInput) (Detail, error) {
@@ -542,6 +547,10 @@ func (s *Service) PreviewByCode(ctx context.Context, code string) (Preview, erro
 	if err != nil {
 		return Preview{}, err
 	}
+	owner, err := s.q.GetUser(ctx, ride.OwnerID)
+	if err != nil {
+		return Preview{}, err
+	}
 	return Preview{
 		ID:          ride.ID,
 		Code:        ride.Code,
@@ -549,6 +558,9 @@ func (s *Service) PreviewByCode(ctx context.Context, code string) (Preview, erro
 		Visibility:  ride.Visibility,
 		Status:      ride.Status,
 		MemberCount: int(count),
+		OwnerName:   owner.DisplayName,
+		StartsAt:    ride.StartsAt,
+		Capacity:    domain.RideCapacity(owner.Plan, owner.PlanExpiresAt),
 	}, nil
 }
 

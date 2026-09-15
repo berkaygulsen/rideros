@@ -95,6 +95,10 @@ type Notification struct {
 	Subject  string
 	Data     map[string]any
 	Priority string // "high" for SOS, empty for the default
+	// Where tapping it should land. Stored with the row so the in-app list
+	// can open the same screen the push would have.
+	RideID *uuid.UUID
+	ClubID *uuid.UUID
 }
 
 func (n Notification) render(locale string) (string, string) {
@@ -133,8 +137,87 @@ func (s *Service) Unregister(ctx context.Context, userID uuid.UUID, token string
 	})
 }
 
+// rideFromData pulls the ride out of the push payload, so a caller that
+// already put it there does not have to repeat itself on the struct.
+func rideFromData(data map[string]any) *uuid.UUID {
+	raw, ok := data["ride_id"].(string)
+	if !ok {
+		return nil
+	}
+	id, err := uuid.Parse(raw)
+	if err != nil {
+		return nil
+	}
+	return &id
+}
+
+// record writes the notification into the rider's list.
+//
+// This is deliberately separate from delivery: push reaches whoever had a
+// token and the permission at that moment, and a rider who was out of signal
+// or had notifications off would otherwise never learn a ride had started.
+// Like delivery it is best effort — a failure here must not fail the action.
+func (s *Service) record(ctx context.Context, userIDs []uuid.UUID, n Notification) {
+	if len(userIDs) == 0 {
+		return
+	}
+	err := s.q.InsertNotifications(ctx, sqlcdb.InsertNotificationsParams{
+		UserIds: userIDs,
+		Kind:    string(n.Kind),
+		Subject: n.Subject,
+		RideID:  n.RideID,
+		ClubID:  n.ClubID,
+	})
+	if err != nil {
+		s.log.WarnContext(ctx, "record notifications", "kind", n.Kind, "err", err)
+	}
+}
+
+// List returns one rider's notifications, newest first.
+func (s *Service) List(ctx context.Context, userID uuid.UUID, before *time.Time, limit int) ([]sqlcdb.Notification, int64, error) {
+	if limit <= 0 || limit > 100 {
+		limit = 50
+	}
+	items, err := s.q.ListNotifications(ctx, sqlcdb.ListNotificationsParams{
+		UserID:    userID,
+		Before:    before,
+		PageLimit: int32(limit),
+	})
+	if err != nil {
+		return nil, 0, err
+	}
+	unread, err := s.q.CountUnreadNotifications(ctx, userID)
+	if err != nil {
+		return nil, 0, err
+	}
+	return items, unread, nil
+}
+
+// MarkRead clears the badge. Everything at once: a list a rider has scrolled
+// is a list they have seen, and per-row read state buys nothing here.
+func (s *Service) MarkRead(ctx context.Context, userID uuid.UUID) error {
+	return s.q.MarkNotificationsRead(ctx, userID)
+}
+
 // NotifyClub sends to every joined club member except the one who triggered it.
 func (s *Service) NotifyClub(ctx context.Context, clubID, exceptUserID uuid.UUID, n Notification) {
+	// The club is where this happened; a club ride announcement also carries
+	// the ride, and tapping it should open the ride rather than the feed.
+	if n.ClubID == nil {
+		n.ClubID = &clubID
+	}
+	if n.RideID == nil {
+		n.RideID = rideFromData(n.Data)
+	}
+	if members, err := s.q.ListClubMemberIDs(ctx, sqlcdb.ListClubMemberIDsParams{
+		ClubID: clubID,
+		UserID: exceptUserID,
+	}); err == nil {
+		s.record(ctx, members, n)
+	} else {
+		s.log.WarnContext(ctx, "club members", "club_id", clubID, "err", err)
+	}
+
 	rows, err := s.q.ListClubPushTokens(ctx, sqlcdb.ListClubPushTokensParams{
 		ClubID: clubID,
 		UserID: exceptUserID,
@@ -157,6 +240,18 @@ func (s *Service) NotifyClub(ctx context.Context, clubID, exceptUserID uuid.UUID
 // Delivery is best effort: a push that fails must never fail the ride action
 // that caused it, so callers ignore the error and this logs instead.
 func (s *Service) NotifyRide(ctx context.Context, rideID, exceptUserID uuid.UUID, n Notification) {
+	if n.RideID == nil {
+		n.RideID = &rideID
+	}
+	if members, err := s.q.ListRideMemberIDs(ctx, sqlcdb.ListRideMemberIDsParams{
+		RideID: rideID,
+		UserID: exceptUserID,
+	}); err == nil {
+		s.record(ctx, members, n)
+	} else {
+		s.log.WarnContext(ctx, "ride members", "ride_id", rideID, "err", err)
+	}
+
 	rows, err := s.q.ListRidePushTokens(ctx, sqlcdb.ListRidePushTokensParams{
 		RideID: rideID,
 		UserID: exceptUserID,

@@ -44,6 +44,10 @@ type clubMemberResponse struct {
 	AvatarURL   *string    `json:"avatar_url"`
 	Role        string     `json:"role"`
 	JoinedAt    *time.Time `json:"joined_at"`
+	// Whether the caller has blocked this member. Blocked members stay on the
+	// roster -- the list is who is in the club -- but the app can grey them
+	// out and offer to undo it from here.
+	Blocked bool `json:"blocked"`
 }
 
 func clubSummary(c sqlcdb.Club) clubResponse {
@@ -301,6 +305,7 @@ func (s *Server) handleListClubMembers(w http.ResponseWriter, r *http.Request) {
 			AvatarURL:   m.AvatarUrl,
 			Role:        m.Role,
 			JoinedAt:    m.JoinedAt,
+			Blocked:     m.Blocked,
 		})
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"members": out})
@@ -482,6 +487,20 @@ func (s *Server) handleCreatePost(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusCreated, post)
+}
+
+func (s *Server) handleGetPost(w http.ResponseWriter, r *http.Request) {
+	userID, _ := currentUser(r)
+	id, ok := parseUUIDParam(w, r, "postId", "post id")
+	if !ok {
+		return
+	}
+	post, err := s.Clubs.GetPost(r.Context(), userID, id)
+	if err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, post)
 }
 
 func (s *Server) handleEditPost(w http.ResponseWriter, r *http.Request) {

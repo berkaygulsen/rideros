@@ -102,6 +102,9 @@ WHERE club_id = $1 AND user_id = $2 AND status = 'joined'
 RETURNING *;
 
 -- name: ListClubMembers :many
+-- Blocked members stay on the roster and are flagged instead of hidden: the
+-- list is who is in the club, and a club whose member list quietly disagrees
+-- with its member count is worse than one that says "you blocked this rider".
 SELECT
     m.user_id,
     m.role,
@@ -109,10 +112,14 @@ SELECT
     m.joined_at,
     u.username,
     u.display_name,
-    u.avatar_url
+    u.avatar_url,
+    EXISTS (
+        SELECT 1 FROM user_blocks b
+        WHERE b.blocker_id = sqlc.arg('viewer') AND b.blocked_id = m.user_id
+    ) AS blocked
 FROM club_members m
 INNER JOIN users u ON u.id = m.user_id
-WHERE m.club_id = $1 AND m.status = 'joined'
+WHERE m.club_id = sqlc.arg('club_id') AND m.status = 'joined'
 ORDER BY
     CASE m.role WHEN 'owner' THEN 0 WHEN 'moderator' THEN 1 ELSE 2 END,
     u.username ASC;

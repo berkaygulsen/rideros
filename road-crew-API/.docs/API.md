@@ -656,7 +656,7 @@ limiti aşamaz.
 
 | Method | Path | Not |
 |---|---|---|
-| GET | `/v1/clubs/{id}/members` | owner → moderator → member sırasıyla |
+| GET | `/v1/clubs/{id}/members` | owner → moderator → member sırasıyla. Her satırda `blocked` |
 | POST | `/v1/clubs/{id}/members/{userId}/role` | owner. `{"role":"owner\|moderator\|member"}` |
 | DELETE | `/v1/clubs/{id}/members/{userId}` | moderator+. Ban: bir daha katılamaz (`403 banned`) |
 
@@ -693,11 +693,18 @@ kaydırmaz. `limit` 1–100, varsayılan 40.
       "pinned_at": null,
       "deleted": false,
       "created_at": "…",
-      "edited_at": null
+      "edited_at": null,
+      "like_count": 3,
+      "comment_count": 2,
+      "liked": true
     }
   ]
 }
 ```
+
+`like_count`, `comment_count` ve `liked` akış sorgusunun içinde sayılır: kart
+kendi beğenisini ayrıca sormaz, yani sayfa başına post sayısı kadar fazladan
+istek yok. `liked` **çağıranın** beğenisi, postun bir özelliği değil.
 
 Silinen post akıştan kaybolmaz: `deleted: true` döner, `body` ve `attachments`
 boş gelir. Konuşmanın akışı bozulmasın diye yerinde durur.
@@ -709,6 +716,44 @@ boş gelir. Konuşmanın akışı bozulmasın diye yerinde durur.
 | DELETE | `/v1/posts/{postId}` | yazan veya moderator+ |
 | POST | `/v1/posts/{postId}/pin` | moderator+. `{"pinned":true\|false}` |
 | GET | `/v1/clubs/{id}/pinned` | kulüpteki tüm pinli postlar |
+
+### Beğeni ve yorum
+
+Beğenmek ve yorum yazmak için **kulüp üyesi olmak yeterli**: duyuru kanalında
+yalnız moderator post atar ama cevabı herkes yazar.
+
+| Method | Path | Not |
+|---|---|---|
+| POST | `/v1/posts/{postId}/like` | üye. Tekrarı hata değil, aynı sonucu döner |
+| DELETE | `/v1/posts/{postId}/like` | üye. Olmayan beğeniyi kaldırmak da hata değil |
+| GET | `/v1/posts/{postId}/comments?limit=40&after=<RFC3339>` | eskiden yeniye; `after` ekrandaki **en yeni** yorumun `created_at` değeri |
+| POST | `/v1/posts/{postId}/comments` | `{body}`. Boşsa `400 comment_empty`, 1000 karakteri aşarsa `400 invalid_field` |
+| DELETE | `/v1/comments/{commentId}` | yazan, ya da başkasınınki için moderator+ |
+
+Like uçları postun sayaç bloğunu döner:
+
+```json
+{ "post_id": "…", "like_count": 3, "comment_count": 2, "liked": true }
+```
+
+Yorum listesi:
+
+```json
+{
+  "comments": [
+    {
+      "id": "…",
+      "post_id": "…",
+      "author": { "user_id": "…", "username": "ada", "display_name": "Ada", "avatar_url": null },
+      "body": "ben de varım",
+      "created_at": "…"
+    }
+  ]
+}
+```
+
+Silinen post beğeni ve yorum almaz: `404 post_not_found`. Silinen yorum
+listeden ve sayaçtan düşer; ikinci kez silmek `404 comment_not_found`.
 
 ### Fotoğraf
 
@@ -752,6 +797,9 @@ yok, normal istek daha iyi yapar.
 {"type":"post_updated","id":"…","body":"…"}
 {"type":"post_deleted","id":"…"}
 {"type":"post_pinned","id":"…","pinned":true}
+{"type":"post_liked","id":"…","user_id":"…","liked":true,"like_count":3}
+{"type":"comment","post_id":"…","comment":{ … },"comment_count":2}
+{"type":"comment_deleted","id":"…","post_id":"…","comment_count":1}
 {"type":"member","user_id":"…","action":"joined|left|banned|role","role":"moderator"}
 {"type":"channel","id":"…","action":"created|updated|deleted"}
 {"type":"club","id":"…"}
@@ -765,6 +813,57 @@ yok, normal istek daha iyi yapar.
 Duyuru kanalına atılan post ve planlı sürüş push gönderir. **Normal sohbet
 göndermez** — her mesaja bildirim, herkese kulübü sustururdu, o zaman duyurular
 da ulaşmazdı.
+
+---
+
+## Raporlama ve engelleme
+
+App Store Guideline 1.2: kullanıcı içeriği olan her uygulamada rapor ve engel
+şart. İkisi farklı iş yapar — rapor bize yazılır ve bir insan okur; engel
+uygulamaya yazılır, anında etki eder ve engellenene hiçbir şey söylenmez.
+
+### Rapor
+
+| Method | Path | Not |
+|---|---|---|
+| POST | `/v1/reports` | Kulüp üyeliği şart. `201` → rapor |
+
+```json
+{ "target_kind": "post", "target_id": "…", "reason": "spam", "note": "isteğe bağlı" }
+```
+
+`target_kind`: `post` \| `comment`. `reason` sabit liste:
+`spam`, `harassment`, `hate`, `sexual`, `violence`, `other` — client
+`REPORT_REASONS` üzerinden map'ler, sunucuda `internal/domain` sabitleri ve
+CHECK constraint aynı listeyi tutar.
+
+Aynı kişi aynı şeyi ikinci kez raporlayamaz: `409 already_reported`. Rapor bir
+durum değil bir ifade olduğu için sessizce yutulmaz; client bunu ilk raporla
+aynı onay ekranı olarak gösterebilir — kaybolan bir şey yok.
+
+### Engel
+
+| Method | Path | Not |
+|---|---|---|
+| POST | `/v1/users/{userId}/block` | Idempotent |
+| DELETE | `/v1/users/{userId}/block` | Idempotent; olmayan engeli kaldırmak hata değil |
+| GET | `/v1/blocks` | `{"blocks":[…]}` — kendi listesi, yeniden eskiye |
+
+Engel **tek yönlü** ve **okuyucu tarafında**: A, B'yi engellerse B'nin post ve
+yorumları A'nın akışından, sabitlenenlerden ve yorum sayılarından düşer; B'nin
+gördüğü hiçbir şey değişmez. Kendini engellemek `400 block_self`.
+
+Engellenen üye **üye listesinden düşmez**, `blocked: true` ile işaretlenir —
+liste kulüpte kimin olduğudur, üye sayısıyla çelişmemesi gerekir. **Canlı
+sürüş listesi ve haritası hiç filtrelenmez**: yoldaki bir sürücünün konumu ve
+SOS'u güvenlik verisidir.
+
+| `reason` | HTTP | Anlam |
+|---|---|---|
+| `report_target` | 400 | `target_kind` listede değil |
+| `report_reason` | 400 | `reason` listede değil |
+| `block_self` | 400 | Kendini engelleme/engel kaldırma |
+| `already_reported` | 409 | Aynı kişi aynı içeriği zaten raporladı |
 
 ---
 

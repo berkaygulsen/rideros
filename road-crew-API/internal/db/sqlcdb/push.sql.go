@@ -7,9 +7,21 @@ package sqlcdb
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 )
+
+const countUnreadNotifications = `-- name: CountUnreadNotifications :one
+SELECT count(*) FROM notifications WHERE user_id = $1 AND read_at IS NULL
+`
+
+func (q *Queries) CountUnreadNotifications(ctx context.Context, userID uuid.UUID) (int64, error) {
+	row := q.db.QueryRow(ctx, countUnreadNotifications, userID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
 
 const deletePushToken = `-- name: DeletePushToken :exec
 DELETE FROM push_tokens
@@ -34,6 +46,144 @@ WHERE token = ANY($1::text[])
 func (q *Queries) DeletePushTokens(ctx context.Context, dollar_1 []string) error {
 	_, err := q.db.Exec(ctx, deletePushTokens, dollar_1)
 	return err
+}
+
+const insertNotifications = `-- name: InsertNotifications :exec
+INSERT INTO notifications (user_id, kind, subject, ride_id, club_id)
+SELECT unnest($1::uuid[]), $2, $3, $4, $5
+`
+
+type InsertNotificationsParams struct {
+	UserIds []uuid.UUID `json:"user_ids"`
+	Kind    string      `json:"kind"`
+	Subject string      `json:"subject"`
+	RideID  *uuid.UUID  `json:"ride_id"`
+	ClubID  *uuid.UUID  `json:"club_id"`
+}
+
+// One row per recipient, written in a single statement.
+func (q *Queries) InsertNotifications(ctx context.Context, arg InsertNotificationsParams) error {
+	_, err := q.db.Exec(ctx, insertNotifications,
+		arg.UserIds,
+		arg.Kind,
+		arg.Subject,
+		arg.RideID,
+		arg.ClubID,
+	)
+	return err
+}
+
+const listClubMemberIDs = `-- name: ListClubMemberIDs :many
+SELECT m.user_id
+FROM club_members m
+WHERE m.club_id = $1
+  AND m.status = 'joined'
+  AND m.user_id <> $2
+`
+
+type ListClubMemberIDsParams struct {
+	ClubID uuid.UUID `json:"club_id"`
+	UserID uuid.UUID `json:"user_id"`
+}
+
+func (q *Queries) ListClubMemberIDs(ctx context.Context, arg ListClubMemberIDsParams) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, listClubMemberIDs, arg.ClubID, arg.UserID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var user_id uuid.UUID
+		if err := rows.Scan(&user_id); err != nil {
+			return nil, err
+		}
+		items = append(items, user_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listNotifications = `-- name: ListNotifications :many
+SELECT id, user_id, kind, subject, ride_id, club_id, created_at, read_at
+FROM notifications
+WHERE user_id = $1
+  AND ($2::timestamptz IS NULL OR created_at < $2)
+ORDER BY created_at DESC
+LIMIT $3
+`
+
+type ListNotificationsParams struct {
+	UserID    uuid.UUID  `json:"user_id"`
+	Before    *time.Time `json:"before"`
+	PageLimit int32      `json:"page_limit"`
+}
+
+func (q *Queries) ListNotifications(ctx context.Context, arg ListNotificationsParams) ([]Notification, error) {
+	rows, err := q.db.Query(ctx, listNotifications, arg.UserID, arg.Before, arg.PageLimit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []Notification{}
+	for rows.Next() {
+		var i Notification
+		if err := rows.Scan(
+			&i.ID,
+			&i.UserID,
+			&i.Kind,
+			&i.Subject,
+			&i.RideID,
+			&i.ClubID,
+			&i.CreatedAt,
+			&i.ReadAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listRideMemberIDs = `-- name: ListRideMemberIDs :many
+SELECT m.user_id
+FROM ride_members m
+WHERE m.ride_id = $1
+  AND m.status = 'joined'
+  AND m.user_id <> $2
+`
+
+type ListRideMemberIDsParams struct {
+	RideID uuid.UUID `json:"ride_id"`
+	UserID uuid.UUID `json:"user_id"`
+}
+
+// Everyone still in the ride except whoever triggered the notification. Unlike
+// ListRidePushTokens this includes riders with no push token: they still get
+// the notification in the app.
+func (q *Queries) ListRideMemberIDs(ctx context.Context, arg ListRideMemberIDsParams) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, listRideMemberIDs, arg.RideID, arg.UserID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var user_id uuid.UUID
+		if err := rows.Scan(&user_id); err != nil {
+			return nil, err
+		}
+		items = append(items, user_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listRidePushTokens = `-- name: ListRidePushTokens :many
@@ -76,6 +226,16 @@ func (q *Queries) ListRidePushTokens(ctx context.Context, arg ListRidePushTokens
 		return nil, err
 	}
 	return items, nil
+}
+
+const markNotificationsRead = `-- name: MarkNotificationsRead :exec
+UPDATE notifications SET read_at = now()
+WHERE user_id = $1 AND read_at IS NULL
+`
+
+func (q *Queries) MarkNotificationsRead(ctx context.Context, userID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, markNotificationsRead, userID)
+	return err
 }
 
 const upsertPushToken = `-- name: UpsertPushToken :exec

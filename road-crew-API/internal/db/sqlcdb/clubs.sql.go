@@ -293,14 +293,23 @@ SELECT
     m.joined_at,
     u.username,
     u.display_name,
-    u.avatar_url
+    u.avatar_url,
+    EXISTS (
+        SELECT 1 FROM user_blocks b
+        WHERE b.blocker_id = $1 AND b.blocked_id = m.user_id
+    ) AS blocked
 FROM club_members m
 INNER JOIN users u ON u.id = m.user_id
-WHERE m.club_id = $1 AND m.status = 'joined'
+WHERE m.club_id = $2 AND m.status = 'joined'
 ORDER BY
     CASE m.role WHEN 'owner' THEN 0 WHEN 'moderator' THEN 1 ELSE 2 END,
     u.username ASC
 `
+
+type ListClubMembersParams struct {
+	Viewer uuid.UUID `json:"viewer"`
+	ClubID uuid.UUID `json:"club_id"`
+}
 
 type ListClubMembersRow struct {
 	UserID      uuid.UUID  `json:"user_id"`
@@ -310,10 +319,14 @@ type ListClubMembersRow struct {
 	Username    string     `json:"username"`
 	DisplayName string     `json:"display_name"`
 	AvatarUrl   *string    `json:"avatar_url"`
+	Blocked     bool       `json:"blocked"`
 }
 
-func (q *Queries) ListClubMembers(ctx context.Context, clubID uuid.UUID) ([]ListClubMembersRow, error) {
-	rows, err := q.db.Query(ctx, listClubMembers, clubID)
+// Blocked members stay on the roster and are flagged instead of hidden: the
+// list is who is in the club, and a club whose member list quietly disagrees
+// with its member count is worse than one that says "you blocked this rider".
+func (q *Queries) ListClubMembers(ctx context.Context, arg ListClubMembersParams) ([]ListClubMembersRow, error) {
+	rows, err := q.db.Query(ctx, listClubMembers, arg.Viewer, arg.ClubID)
 	if err != nil {
 		return nil, err
 	}
@@ -329,6 +342,7 @@ func (q *Queries) ListClubMembers(ctx context.Context, clubID uuid.UUID) ([]List
 			&i.Username,
 			&i.DisplayName,
 			&i.AvatarUrl,
+			&i.Blocked,
 		); err != nil {
 			return nil, err
 		}

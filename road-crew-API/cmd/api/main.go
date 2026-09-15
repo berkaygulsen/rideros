@@ -28,6 +28,7 @@ import (
 	"github.com/road-crew/api/internal/livekitx"
 	"github.com/road-crew/api/internal/location"
 	"github.com/road-crew/api/internal/media"
+	"github.com/road-crew/api/internal/moderation"
 	"github.com/road-crew/api/internal/push"
 	"github.com/road-crew/api/internal/ride"
 	"github.com/road-crew/api/internal/schedule"
@@ -117,6 +118,8 @@ func main() {
 		Log:         log,
 	})
 
+	mod := moderation.New(moderation.Deps{Pool: pool, Log: log})
+
 	pay := billing.New(pool, billing.Config{
 		APIBase:       cfg.RevenueCatAPIBase,
 		APIKey:        cfg.RevenueCatAPIKey,
@@ -161,6 +164,8 @@ func main() {
 		Clubs:    clubs,
 		Bus:      events,
 		Media:    store,
+
+		Moderation: mod,
 
 		Schedules: schedules,
 		Billing:   pay,

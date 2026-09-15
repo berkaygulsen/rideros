@@ -565,7 +565,9 @@ func (s *Service) Members(ctx context.Context, userID, clubID uuid.UUID) ([]sqlc
 	if _, err := s.membership(ctx, s.q, clubID, userID); err != nil {
 		return nil, err
 	}
-	return s.q.ListClubMembers(ctx, clubID)
+	// The caller is the viewer: a member they have blocked is flagged rather
+	// than dropped, so the roster still matches the member count.
+	return s.q.ListClubMembers(ctx, sqlcdb.ListClubMembersParams{ClubID: clubID, Viewer: userID})
 }
 
 func (s *Service) guardLastOwner(ctx context.Context, q *sqlcdb.Queries, clubID uuid.UUID, member sqlcdb.ClubMember) error {

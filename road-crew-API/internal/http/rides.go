@@ -364,6 +364,11 @@ func (s *Server) handleJoinPreview(w http.ResponseWriter, r *http.Request) {
 		writeDomainError(w, err)
 		return
 	}
+	var startsAt *string
+	if p.StartsAt != nil {
+		at := p.StartsAt.UTC().Format(time.RFC3339)
+		startsAt = &at
+	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"id":           p.ID.String(),
 		"code":         p.Code,
@@ -371,6 +376,9 @@ func (s *Server) handleJoinPreview(w http.ResponseWriter, r *http.Request) {
 		"visibility":   p.Visibility,
 		"status":       p.Status,
 		"member_count": p.MemberCount,
+		"owner_name":   p.OwnerName,
+		"starts_at":    startsAt,
+		"capacity":     p.Capacity,
 	})
 }
 

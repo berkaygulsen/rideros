@@ -57,6 +57,12 @@ type Post struct {
 	Deleted   bool       `json:"deleted"`
 	CreatedAt time.Time  `json:"created_at"`
 	EditedAt  *time.Time `json:"edited_at"`
+	// Counted in the feed query itself: a card that had to ask for its own
+	// likes would cost one request per post on every page.
+	LikeCount    int `json:"like_count"`
+	CommentCount int `json:"comment_count"`
+	// Whether the caller -- not the author -- has liked this post.
+	Liked bool `json:"liked"`
 }
 
 type PostInput struct {
@@ -180,6 +186,7 @@ func (s *Service) Posts(ctx context.Context, userID, channelID uuid.UUID, before
 	}
 	rows, err := s.q.ListClubPosts(ctx, sqlcdb.ListClubPostsParams{
 		ChannelID: channelID,
+		Viewer:    userID,
 		Limit:     int32(limit),
 		Before:    before,
 	})
@@ -197,7 +204,10 @@ func (s *Service) Pinned(ctx context.Context, userID, clubID uuid.UUID) ([]Post,
 	if _, err := s.membership(ctx, s.q, clubID, userID); err != nil {
 		return nil, err
 	}
-	rows, err := s.q.ListPinnedClubPosts(ctx, clubID)
+	rows, err := s.q.ListPinnedClubPosts(ctx, sqlcdb.ListPinnedClubPostsParams{
+		ClubID: clubID,
+		Viewer: userID,
+	})
 	if err != nil {
 		return nil, err
 	}
@@ -308,7 +318,7 @@ func (s *Service) EditPost(ctx context.Context, userID, postID uuid.UUID, body s
 		return Post{}, err
 	}
 	s.broadcast(ctx, existing.ClubID, "post_updated", map[string]any{"id": postID, "body": body})
-	return s.hydrate(ctx, updated)
+	return s.hydrate(ctx, userID, updated)
 }
 
 // DeletePost is a soft delete, so moderation leaves a trace rather than a hole.
@@ -335,6 +345,23 @@ func (s *Service) DeletePost(ctx context.Context, userID, postID uuid.UUID) erro
 	return nil
 }
 
+// GetPost reads one post on its own, for the screen that opens a single
+// announcement from a notification or a pinned strip. Membership is what
+// authorises it: anyone who can read the feed can read a post in it.
+func (s *Service) GetPost(ctx context.Context, userID, postID uuid.UUID) (Post, error) {
+	row, err := s.getPost(ctx, postID)
+	if err != nil {
+		return Post{}, err
+	}
+	if _, err := s.membership(ctx, s.q, row.ClubID, userID); err != nil {
+		return Post{}, err
+	}
+	if row.DeletedAt != nil {
+		return Post{}, errPostNotFound
+	}
+	return s.hydrate(ctx, userID, row)
+}
+
 func (s *Service) SetPinned(ctx context.Context, userID, postID uuid.UUID, pinned bool) (Post, error) {
 	existing, err := s.getPost(ctx, postID)
 	if err != nil {
@@ -354,7 +381,7 @@ func (s *Service) SetPinned(ctx context.Context, userID, postID uuid.UUID, pinne
 		return Post{}, err
 	}
 	s.broadcast(ctx, existing.ClubID, "post_pinned", map[string]any{"id": postID, "pinned": pinned})
-	return s.hydrate(ctx, updated)
+	return s.hydrate(ctx, userID, updated)
 }
 
 // ScheduleRide creates a ride owned by the caller, ties it to the club, and
@@ -487,8 +514,8 @@ func (s *Service) getPost(ctx context.Context, postID uuid.UUID) (sqlcdb.ClubPos
 }
 
 // hydrate turns a written row back into the shape the feed renders, so a write
-// response and a page read never disagree.
-func (s *Service) hydrate(ctx context.Context, row sqlcdb.ClubPost) (Post, error) {
+// response and a page read never disagree. viewer is whose "liked" it reports.
+func (s *Service) hydrate(ctx context.Context, viewer uuid.UUID, row sqlcdb.ClubPost) (Post, error) {
 	post := Post{
 		ID:          row.ID,
 		ChannelID:   row.ChannelID,
@@ -513,6 +540,11 @@ func (s *Service) hydrate(ctx context.Context, row sqlcdb.ClubPost) (Post, error
 			}
 		}
 	}
+	if social, err := s.social(ctx, viewer, row.ID); err == nil {
+		post.LikeCount = social.LikeCount
+		post.CommentCount = social.CommentCount
+		post.Liked = social.Liked
+	}
 	return post, nil
 }
 
@@ -520,12 +552,15 @@ func (s *Service) hydrate(ctx context.Context, row sqlcdb.ClubPost) (Post, error
 // both: the pinned rows convert to this shape.
 func postFromRow(row sqlcdb.ListClubPostsRow) Post {
 	post := Post{
-		ID:        row.ID,
-		ChannelID: row.ChannelID,
-		PinnedAt:  row.PinnedAt,
-		Deleted:   row.DeletedAt != nil,
-		CreatedAt: row.CreatedAt,
-		EditedAt:  row.EditedAt,
+		ID:           row.ID,
+		ChannelID:    row.ChannelID,
+		PinnedAt:     row.PinnedAt,
+		Deleted:      row.DeletedAt != nil,
+		CreatedAt:    row.CreatedAt,
+		EditedAt:     row.EditedAt,
+		LikeCount:    int(row.LikeCount),
+		CommentCount: int(row.CommentCount),
+		Liked:        row.Liked,
 	}
 	if !post.Deleted {
 		post.Body = row.Body

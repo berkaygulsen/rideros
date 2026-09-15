@@ -76,6 +76,8 @@ const (
 	ReasonPostNotFound       = "post_not_found"
 	ReasonLastChannel        = "last_channel"
 	ReasonPostEmpty          = "post_empty"
+	ReasonCommentNotFound    = "comment_not_found"
+	ReasonCommentEmpty       = "comment_empty"
 	ReasonAttachmentTooLarge = "attachment_too_large"
 	ReasonAttachmentType     = "attachment_type"
 	ReasonMediaUnavailable   = "media_unavailable"
@@ -86,7 +88,64 @@ const (
 	// Distinct from ride_full so the app can offer the upgrade that lifts it
 	// instead of just saying no.
 	ReasonRideFullFree = "ride_full_free"
+	// Moderation. already_reported is a conflict the app may show as the same
+	// confirmation as a first report: the reporter's intent was honoured, the
+	// second row simply was not written.
+	ReasonAlreadyReported = "already_reported"
+	ReasonBlockSelf       = "block_self"
+	ReasonReportReason    = "report_reason"
+	ReasonReportTarget    = "report_target"
 )
+
+// What a rider can be reporting. The id in a report means a row in
+// club_posts or club_post_comments depending on which of these it carries.
+const (
+	ReportTargetPost    = "post"
+	ReportTargetComment = "comment"
+)
+
+// Why they are reporting it. Deliberately short: a list a rider reads in one
+// glance at a petrol station gets used, and a list of twenty gets "other".
+// These strings are also the CHECK constraint in 0009_moderation, and the
+// client mirrors them, so adding one is a migration.
+const (
+	ReportSpam       = "spam"
+	ReportHarassment = "harassment"
+	ReportHate       = "hate"
+	ReportSexual     = "sexual"
+	ReportViolence   = "violence"
+	ReportOther      = "other"
+)
+
+// MaxReportNote bounds the optional free text. A report is a pointer at
+// something, not an essay about it.
+const MaxReportNote = 1000
+
+// ReportReasons is the list in the order the app should offer it: the two
+// people actually pick first, then the rest, then the escape hatch.
+var ReportReasons = []string{
+	ReportSpam,
+	ReportHarassment,
+	ReportHate,
+	ReportSexual,
+	ReportViolence,
+	ReportOther,
+}
+
+// ValidReportReason reports whether v is one of ReportReasons.
+func ValidReportReason(v string) bool {
+	for _, r := range ReportReasons {
+		if v == r {
+			return true
+		}
+	}
+	return false
+}
+
+// ValidReportTarget reports whether v is a kind of thing that can be reported.
+func ValidReportTarget(v string) bool {
+	return v == ReportTargetPost || v == ReportTargetComment
+}
 
 // Optional distinguishes an absent JSON field (Set=false) from an explicit
 // null (Set=true, Value=nil) so PATCH endpoints can clear nullable columns.
@@ -153,6 +212,12 @@ const (
 	MaxClubChannels = 10
 	MaxPostBody     = 4000
 	MaxAttachments  = 4
+	// A comment is a reply, not a post: short enough that a thread stays
+	// readable on a phone held at a petrol station.
+	MaxCommentBody = 1000
+	// One page of a comment thread. Threads are read oldest-first and
+	// paged forward, so this is a ceiling, not a limit on the thread.
+	MaxCommentPage = 100
 )
 
 // IsPro reports whether a plan is currently entitled. An expiry in the past

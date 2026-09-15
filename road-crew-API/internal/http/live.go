@@ -195,7 +195,8 @@ func (s *Server) handleRideWS(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// handleClubWS streams one club's feed: new posts, edits, pins and membership.
+// handleClubWS streams one club's feed: new posts, edits, pins, likes,
+// comments and membership.
 // Unlike the ride socket it only writes — a feed has nothing to send upwards
 // that a normal request would not do better.
 func (s *Server) handleClubWS(w http.ResponseWriter, r *http.Request) {

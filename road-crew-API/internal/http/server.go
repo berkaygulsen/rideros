@@ -18,6 +18,7 @@ import (
 	"github.com/road-crew/api/internal/history"
 	"github.com/road-crew/api/internal/location"
 	"github.com/road-crew/api/internal/media"
+	"github.com/road-crew/api/internal/moderation"
 	"github.com/road-crew/api/internal/push"
 	"github.com/road-crew/api/internal/ride"
 	"github.com/road-crew/api/internal/schedule"
@@ -25,19 +26,22 @@ import (
 )
 
 type Server struct {
-	Log       *slog.Logger
-	Pool      *pgxpool.Pool
-	Redis     *redis.Client
-	Auth      *auth.Verifier
-	Users     *user.Service
-	Rides     *ride.Service
-	Accounts  *account.Service
-	Live      *location.Service
-	History   *history.Service
-	Push      *push.Service
-	Clubs     *club.Service
-	Bus       *bus.Bus
-	Schedules *schedule.Service
+	Log      *slog.Logger
+	Pool     *pgxpool.Pool
+	Redis    *redis.Client
+	Auth     *auth.Verifier
+	Users    *user.Service
+	Rides    *ride.Service
+	Accounts *account.Service
+	Live     *location.Service
+	History  *history.Service
+	Push     *push.Service
+	Clubs    *club.Service
+	Bus      *bus.Bus
+	// Reporting and blocking, which every screen with someone else's words on
+	// it needs a way into.
+	Moderation *moderation.Service
+	Schedules  *schedule.Service
 	// Nil when photo uploads are not configured; the club still works.
 	Media *media.Service
 	// Nil until the store products exist; Pro is then granted by hand.
@@ -111,6 +115,8 @@ func (s *Server) Router() http.Handler {
 
 		r.Post("/v1/push/tokens", s.handleRegisterPushToken)
 		r.Delete("/v1/push/tokens", s.handleDeletePushToken)
+		r.Get("/v1/notifications", s.handleListNotifications)
+		r.Post("/v1/notifications/read", s.handleReadNotifications)
 
 		r.Post("/v1/clubs", s.handleCreateClub)
 		r.Get("/v1/clubs", s.handleListClubs)
@@ -138,9 +144,22 @@ func (s *Server) Router() http.Handler {
 		r.Delete("/v1/channels/{channelId}", s.handleDeleteChannel)
 		r.Get("/v1/channels/{channelId}/posts", s.handleListPosts)
 		r.Post("/v1/channels/{channelId}/posts", s.handleCreatePost)
+		r.Get("/v1/posts/{postId}", s.handleGetPost)
 		r.Patch("/v1/posts/{postId}", s.handleEditPost)
 		r.Delete("/v1/posts/{postId}", s.handleDeletePost)
 		r.Post("/v1/posts/{postId}/pin", s.handlePinPost)
+		r.Post("/v1/posts/{postId}/like", s.handleLikePost)
+		r.Delete("/v1/posts/{postId}/like", s.handleUnlikePost)
+		r.Get("/v1/posts/{postId}/comments", s.handleListComments)
+		r.Post("/v1/posts/{postId}/comments", s.handleCreateComment)
+		r.Delete("/v1/comments/{commentId}", s.handleDeleteComment)
+
+		// Reporting and blocking. A report names the content; a block names
+		// the rider, so it hangs off the user rather than off a club.
+		r.Post("/v1/reports", s.handleCreateReport)
+		r.Post("/v1/users/{userId}/block", s.handleBlockUser)
+		r.Delete("/v1/users/{userId}/block", s.handleUnblockUser)
+		r.Get("/v1/blocks", s.handleListBlocks)
 	})
 
 	return r

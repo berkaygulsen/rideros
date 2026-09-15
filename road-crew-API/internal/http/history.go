@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/road-crew/api/internal/db/sqlcdb"
+	"github.com/road-crew/api/internal/location"
 )
 
 type historyItemResponse struct {
@@ -83,12 +84,19 @@ func (s *Server) handleGetHistory(w http.ResponseWriter, r *http.Request) {
 			DurationS:   int(row.DurationS),
 		})
 	}
+	// A ride nobody reported a position on has a nil route, and a nil slice
+	// marshals to null. Every client then has to guard a field that is only
+	// ever a list; send the empty list instead.
+	route := detail.Route
+	if route == nil {
+		route = []location.TrackPoint{}
+	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"ride":       rideSummary(detail.Ride),
 		"distance_m": detail.DistanceM,
 		"sessions":   sessions,
 		"events":     historyEvents(detail.Events),
-		"route":      detail.Route,
+		"route":      route,
 	})
 }
 

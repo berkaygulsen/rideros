@@ -8,6 +8,9 @@ sql:
       - "migrations/0004_clubs.up.sql"
       - "migrations/0005_plans.up.sql"
       - "migrations/0006_pro.up.sql"
+      - "migrations/0007_club_social.up.sql"
+      - "migrations/0008_notifications.up.sql"
+      - "migrations/0009_moderation.up.sql"
     gen:
       go:
         package: "sqlcdb"

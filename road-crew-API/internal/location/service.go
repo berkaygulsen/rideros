@@ -152,7 +152,7 @@ func (s *Service) Put(ctx context.Context, rideID, userID uuid.UUID, p Point) (b
 	}
 
 	key := riderKey(rideID, userID)
-	prev, err := s.rdb.HMGet(ctx, key, "lat", "lng", "t_lat", "t_lng", "t_ts").Result()
+	prev, err := s.rdb.HMGet(ctx, key, "lat", "lng", "t_lat", "t_lng", "t_ts", "dist").Result()
 	if err != nil {
 		return false, err
 	}
@@ -187,8 +187,10 @@ func (s *Service) Put(ctx context.Context, rideID, userID uuid.UUID, p Point) (b
 	pipe.SAdd(ctx, ridersKey(rideID), userID.String())
 	pipe.Expire(ctx, ridersKey(rideID), s.ttl)
 	pipe.HSet(ctx, key, fields...)
+	distance, _ := asFloat(prev[5])
 	if moved >= distanceFloorMeters {
 		pipe.HIncrByFloat(ctx, key, "dist", moved)
+		distance += moved
 	}
 	pipe.Expire(ctx, key, s.ttl)
 	if appendTrack {
@@ -209,6 +211,9 @@ func (s *Service) Put(ctx context.Context, rideID, userID uuid.UUID, p Point) (b
 		Speed:   p.Speed,
 		At:      p.At,
 		Online:  true,
+		// Without this every live update would reset the rider's odometer to
+		// zero on clients, which only the snapshot had ever filled in.
+		Distance: int(math.Round(distance)),
 	}
 	// Fan-out is best effort: the fix is already stored and snapshots will see it.
 	_ = s.PublishEvent(ctx, rideID, "location", map[string]any{"rider": state})

@@ -33,6 +33,12 @@ export const en = {
       "Tap the link we sent to confirm your account, then sign in.",
     goToSignIn: "Back to sign in",
   },
+  confirmEmail: {
+    working: "Confirming your address…",
+    doneTitle: "Address confirmed",
+    doneBody: "Your account is ready. Sign in with your email and password to continue.",
+    goToSignIn: "Go to sign in",
+  },
   forgotPassword: {
     title: "Reset your password",
     body: "Type your email address and we will send you a link to set a new password.",

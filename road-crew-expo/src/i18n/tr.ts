@@ -33,6 +33,13 @@ export const tr = {
       "Hesabını doğrulamak için gönderdiğimiz bağlantıya tıkla, sonra giriş yap.",
     goToSignIn: "Giriş ekranına dön",
   },
+  confirmEmail: {
+    working: "Adresin doğrulanıyor…",
+    doneTitle: "Adresin doğrulandı",
+    doneBody:
+      "Hesabın hazır. Giriş ekranından e-postan ve şifrenle devam edebilirsin.",
+    goToSignIn: "Giriş ekranına git",
+  },
   forgotPassword: {
     title: "Şifreni sıfırla",
     body: "E-posta adresini yaz, yeni şifre belirlemen için bir bağlantı gönderelim.",

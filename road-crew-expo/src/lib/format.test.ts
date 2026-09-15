@@ -44,4 +44,6 @@ test('duration speaks the rider language', () => {
   assert.equal(formatDuration(3840, 'tr'), '1s 04dk');
   assert.equal(formatDuration(3840, 'en'), '1h 04m');
   assert.equal(formatDuration(600, 'tr'), '10dk');
+  assert.equal(formatDuration(399840, 'tr'), '4g 15s');
+  assert.equal(formatDuration(399840, 'en'), '4d 15h');
 });

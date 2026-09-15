@@ -50,6 +50,12 @@ export function formatDuration(seconds: number, locale = 'en'): string {
   const hours = Math.floor(total / 3600);
   const minutes = Math.floor((total % 3600) / 60);
   const [h, m] = locale === 'tr' ? ['s', 'dk'] : ['h', 'm'];
+  // A ride scheduled for next weekend counts down in days, not in the "111s
+  // 04dk" a plain hour figure would give.
+  if (hours >= 24) {
+    const d = locale === 'tr' ? 'g' : 'd';
+    return `${Math.floor(hours / 24)}${d} ${hours % 24}${h}`;
+  }
   if (hours > 0) {
     return `${hours}${h} ${String(minutes).padStart(2, '0')}${m}`;
   }

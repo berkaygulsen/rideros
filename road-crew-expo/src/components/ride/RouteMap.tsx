@@ -1,6 +1,5 @@
-import { useEffect, useRef } from 'react';
 import { StyleSheet } from 'react-native';
-import MapView, { Marker, Polyline, PROVIDER_DEFAULT } from 'react-native-maps';
+import MapView, { Marker, Polyline, PROVIDER_DEFAULT, type Region } from 'react-native-maps';
 
 import type { HistoryEvent, TrackPoint } from '@/lib/api';
 import { colors } from '@/theme/tokens';
@@ -12,29 +11,12 @@ type RouteMapProps = {
 
 /** The finished ride: its line on the map, with whatever happened on it. */
 export function RouteMap({ route, events }: RouteMapProps) {
-  const map = useRef<MapView | null>(null);
   const coordinates = route.map((p) => ({ latitude: p.lat, longitude: p.lng }));
-
-  useEffect(() => {
-    if (coordinates.length < 2) {
-      return;
-    }
-    // Wait for layout: fitToCoordinates on an unmeasured map does nothing.
-    const timer = setTimeout(() => {
-      map.current?.fitToCoordinates(coordinates, {
-        edgePadding: { top: 48, right: 48, bottom: 48, left: 48 },
-        animated: false,
-      });
-    }, 300);
-    return () => clearTimeout(timer);
-    // Re-fitting on every render would fight the rider panning the map.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [route.length]);
 
   return (
     <MapView
-      ref={map}
       provider={PROVIDER_DEFAULT}
+      initialRegion={regionFor(route)}
       style={StyleSheet.absoluteFill}
       userInterfaceStyle="dark"
       toolbarEnabled={false}
@@ -61,4 +43,29 @@ export function RouteMap({ route, events }: RouteMapProps) {
         ))}
     </MapView>
   );
+}
+
+/**
+ * The region is computed rather than fitted: fitToCoordinates needs a measured,
+ * ready map, and losing that race left the whole city on screen instead of the
+ * ride.
+ */
+function regionFor(route: TrackPoint[]): Region | undefined {
+  if (route.length === 0) {
+    return undefined;
+  }
+  const lats = route.map((p) => p.lat);
+  const lngs = route.map((p) => p.lng);
+  const minLat = Math.min(...lats);
+  const maxLat = Math.max(...lats);
+  const minLng = Math.min(...lngs);
+  const maxLng = Math.max(...lngs);
+  return {
+    latitude: (minLat + maxLat) / 2,
+    longitude: (minLng + maxLng) / 2,
+    // A little air around the line, and a floor so a ride that went nowhere
+    // does not zoom to the pavement.
+    latitudeDelta: Math.max((maxLat - minLat) * 1.4, 0.01),
+    longitudeDelta: Math.max((maxLng - minLng) * 1.4, 0.01),
+  };
 }

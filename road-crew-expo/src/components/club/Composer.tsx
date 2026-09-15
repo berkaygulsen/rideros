@@ -1,5 +1,13 @@
 import { useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Image,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { useTranslation } from 'react-i18next';
 
@@ -88,6 +96,13 @@ export function Composer({ clubId, canPost, closedReason, onSend }: ComposerProp
     <View style={styles.composer}>
       {errorKey ? <Text style={styles.error}>{t(errorKey)}</Text> : null}
 
+      {busy ? (
+        <View style={styles.uploading}>
+          <ActivityIndicator color={colors.accent} size="small" />
+          <Text style={styles.uploadingLabel}>{t('club.composer.uploading')}</Text>
+        </View>
+      ) : null}
+
       {attachments.length > 0 ? (
         <View style={styles.previews}>
           {attachments.map((attachment) => (
@@ -149,6 +164,16 @@ export function Composer({ clubId, canPost, closedReason, onSend }: ComposerProp
 }
 
 const styles = StyleSheet.create({
+  uploading: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
+    paddingBottom: space.sm,
+  },
+  uploadingLabel: {
+    color: colors.muted,
+    fontSize: type.caption,
+  },
   composer: {
     borderTopWidth: 1,
     borderColor: colors.border,

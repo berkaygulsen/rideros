@@ -3,13 +3,13 @@ import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'rea
 import { router, useFocusEffect } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
-import { Button } from '@/components/ui/Button';
 import { Screen } from '@/components/ui/Screen';
+import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { listClubs, type ClubSummary } from '@/lib/api';
 import { rideErrorKey } from '@/lib/ride-errors';
 import { requireToken } from '@/lib/session';
 import { useAuthStore } from '@/store/auth';
-import { colors, radius, space, type } from '@/theme/tokens';
+import { colors, fonts, radius, space, type } from '@/theme/tokens';
 
 export default function ClubsScreen() {
   const { t } = useTranslation();
@@ -36,8 +36,7 @@ export default function ClubsScreen() {
 
   return (
     <Screen>
-      <Button label={t('common.back')} variant="ghost" onPress={() => router.back()} />
-      <Text style={styles.title}>{t('club.list.title')}</Text>
+      <ScreenHeader title={t('club.list.title')} onBack={null} />
 
       {errorKey ? <Text style={styles.error}>{t(errorKey)}</Text> : null}
 
@@ -45,6 +44,7 @@ export default function ClubsScreen() {
         data={clubs}
         keyExtractor={(item) => item.id}
         contentContainerStyle={styles.list}
+        showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -67,48 +67,108 @@ export default function ClubsScreen() {
             onPress={() => router.push(`/(app)/clubs/${item.id}`)}
             style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
           >
-            <View style={styles.avatar}>
-              <Text style={styles.avatarLabel}>{item.name.slice(0, 2).toUpperCase()}</Text>
+            <View style={styles.logo}>
+              <Text style={styles.logoLabel}>
+                {item.name.slice(0, 2).toLocaleUpperCase('tr')}
+              </Text>
             </View>
             <View style={styles.cardText}>
               <Text style={styles.cardTitle} numberOfLines={1}>
                 {item.name}
               </Text>
               <Text style={styles.cardMeta} numberOfLines={1}>
-                {t(`club.role.${item.role ?? 'member'}`)} · {item.code}
+                {item.code}
               </Text>
             </View>
+            <Text style={styles.role}>
+              {t(`club.role.${item.role ?? 'member'}`).toLocaleUpperCase('tr')}
+            </Text>
           </Pressable>
         )}
       />
 
       <View style={styles.actions}>
-        <Button
-          label={isPro ? t('club.list.create') : t('club.list.createPro')}
+        <Pressable
+          accessibilityRole="button"
           onPress={() => router.push(isPro ? '/(app)/clubs/create' : '/(app)/paywall')}
-        />
-        <Button
-          label={t('club.list.join')}
-          variant="secondary"
+          style={({ pressed }) => [styles.action, styles.primary, pressed && styles.primaryPressed]}
+        >
+          <Text style={styles.primaryLabel} numberOfLines={2}>
+            {isPro ? t('club.list.create') : t('club.list.createPro')}
+          </Text>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
           onPress={() => router.push('/(app)/clubs/join')}
-        />
+          style={({ pressed }) => [styles.action, styles.secondary, pressed && styles.secondaryPressed]}
+        >
+          <Text style={styles.secondaryLabel}>{t('club.list.join')}</Text>
+        </Pressable>
       </View>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  title: {
-    color: colors.text,
-    fontSize: type.title,
-    fontWeight: '800',
-    marginTop: space.sm,
-    marginBottom: space.md,
-  },
   list: {
     flexGrow: 1,
     gap: space.sm,
-    paddingBottom: space.md,
+  },
+  card: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+    minHeight: 56,
+    paddingVertical: 12,
+    paddingHorizontal: space.md,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.md,
+  },
+  cardPressed: {
+    borderColor: colors.muted,
+  },
+  logo: {
+    width: 44,
+    height: 44,
+    borderRadius: radius.sm,
+    backgroundColor: colors.surfaceRaised,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  logoLabel: {
+    color: colors.text,
+    fontFamily: fonts.sansBold,
+    fontSize: type.caption,
+  },
+  cardText: {
+    flex: 1,
+    minWidth: 0,
+    gap: space.xs,
+  },
+  cardTitle: {
+    color: colors.text,
+    fontFamily: fonts.sansBold,
+    fontSize: 16,
+  },
+  cardMeta: {
+    color: colors.muted,
+    fontFamily: fonts.mono,
+    fontSize: 13,
+  },
+  role: {
+    paddingVertical: 4,
+    paddingHorizontal: space.sm,
+    borderRadius: 4,
+    backgroundColor: colors.surfaceRaised,
+    color: colors.muted,
+    fontFamily: fonts.mono,
+    fontSize: 10,
+    letterSpacing: 0.8,
+    overflow: 'hidden',
   },
   empty: {
     flex: 1,
@@ -122,59 +182,57 @@ const styles = StyleSheet.create({
   },
   emptyTitle: {
     color: colors.text,
+    fontFamily: fonts.sansBold,
     fontSize: type.body,
-    fontWeight: '700',
   },
   emptyBody: {
     color: colors.muted,
+    fontFamily: fonts.sans,
     fontSize: type.body,
     lineHeight: 26,
   },
-  card: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.md,
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: space.md,
-  },
-  cardPressed: {
-    backgroundColor: colors.surfaceRaised,
-  },
-  avatar: {
-    width: 44,
-    height: 44,
-    borderRadius: radius.md,
-    backgroundColor: colors.surfaceRaised,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  avatarLabel: {
-    color: colors.text,
-    fontSize: type.caption,
-    fontWeight: '800',
-  },
-  cardText: {
-    flex: 1,
-    gap: 2,
-  },
-  cardTitle: {
-    color: colors.text,
-    fontSize: type.body,
-    fontWeight: '700',
-  },
-  cardMeta: {
-    color: colors.muted,
-    fontSize: type.caption,
-  },
   actions: {
+    flexDirection: 'row',
     gap: space.sm,
     paddingTop: space.md,
   },
+  action: {
+    flex: 1,
+    minHeight: 64,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: space.sm,
+    borderRadius: radius.md,
+  },
+  primary: {
+    backgroundColor: colors.accent,
+  },
+  primaryPressed: {
+    backgroundColor: colors.accentPressed,
+  },
+  primaryLabel: {
+    color: colors.bg,
+    fontFamily: fonts.sansBold,
+    fontSize: 16,
+    textAlign: 'center',
+  },
+  secondary: {
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  secondaryPressed: {
+    borderColor: colors.accent,
+  },
+  secondaryLabel: {
+    color: colors.text,
+    fontFamily: fonts.sansBold,
+    fontSize: 16,
+    textAlign: 'center',
+  },
   error: {
     color: colors.danger,
+    fontFamily: fonts.sans,
     fontSize: type.caption,
     marginBottom: space.sm,
   },

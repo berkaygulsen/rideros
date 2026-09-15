@@ -25,6 +25,12 @@ type MemberSheetProps = {
   selfId: string;
   unit: UnitSystem;
   onChanged: (ride: RideDetail) => void;
+  /**
+   * Ending or leaving a running ride. The live map has no room for a control
+   * this consequential, and the sheet is already where a ride is administered.
+   */
+  onEnd?: () => void;
+  onLeave?: () => void;
 };
 
 export function MemberSheet({
@@ -35,6 +41,8 @@ export function MemberSheet({
   selfId,
   unit,
   onChanged,
+  onEnd,
+  onLeave,
 }: MemberSheetProps) {
   const { t } = useTranslation();
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -88,6 +96,12 @@ export function MemberSheet({
           )}
         />
 
+        {isOwner && onEnd ? (
+          <Button label={t('ride.end')} variant="secondary" onPress={onEnd} />
+        ) : null}
+        {!isOwner && onLeave ? (
+          <Button label={t('ride.leave')} variant="ghost" onPress={onLeave} />
+        ) : null}
         <Button label={t('common.close')} variant="secondary" onPress={onClose} />
       </View>
     </Modal>

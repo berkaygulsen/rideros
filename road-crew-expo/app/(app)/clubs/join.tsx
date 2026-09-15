@@ -1,57 +1,67 @@
-import { useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/Button';
 import { Screen } from '@/components/ui/Screen';
-import { TextField } from '@/components/ui/TextField';
+import { Overline, ScreenHeader } from '@/components/ui/ScreenHeader';
 import { getClubPreview, joinClub, type ClubPreview } from '@/lib/api';
-import { CODE_LENGTH, normalizeCode, parseJoinPayload } from '@/lib/join';
+import { inviteHost } from '@/lib/env';
+import { CODE_LENGTH, normalizeCode } from '@/lib/join';
 import { rideErrorKey } from '@/lib/ride-errors';
 import { requireToken } from '@/lib/session';
-import { colors, radius, space, type } from '@/theme/tokens';
+import { colors, fonts, radius, space, type } from '@/theme/tokens';
+
+/** A club QR carries the club link, not the ride one. */
+function parseClubPayload(value: string): string | null {
+  const trimmed = value.trim();
+  const fromLink = /\/club\/([^/?#\s]+)/i.exec(trimmed);
+  const candidate = fromLink ? fromLink[1] : /[:/]/.test(trimmed) ? '' : trimmed;
+  const code = normalizeCode(candidate);
+  return code.length === CODE_LENGTH ? code : null;
+}
 
 export default function JoinClubScreen() {
   const { t } = useTranslation();
   const params = useLocalSearchParams<{ code?: string }>();
   const [code, setCode] = useState(() => normalizeCode(params.code ?? ''));
   const [preview, setPreview] = useState<ClubPreview | null>(null);
-  const [scanning, setScanning] = useState(false);
   const [busy, setBusy] = useState(false);
   const [errorKey, setErrorKey] = useState<string | null>(null);
   const [permission, requestPermission] = useCameraPermissions();
-  // A QR code fires onBarcodeScanned many times a second.
   const handled = useRef(false);
 
-  const lookUp = (value: string) => {
-    setErrorKey(null);
-    setBusy(true);
+  useEffect(() => {
+    if (code.length < CODE_LENGTH) {
+      return;
+    }
+    let cancelled = false;
+    // Nothing is set before the first await: a synchronous setState in an
+    // effect body cascades a second render for every keystroke.
     void (async () => {
       try {
-        setPreview(await getClubPreview(value));
+        const found = await getClubPreview(code);
+        if (!cancelled) {
+          setPreview(found);
+          setErrorKey(null);
+        }
       } catch (error) {
-        setPreview(null);
-        setErrorKey(rideErrorKey(error));
+        if (!cancelled) {
+          setPreview(null);
+          setErrorKey(rideErrorKey(error));
+        }
       } finally {
-        setBusy(false);
+        if (!cancelled) {
+          setBusy(false);
+        }
       }
     })();
-  };
-
-  const onScanPress = () => {
-    void (async () => {
-      const granted = permission?.granted ? permission : await requestPermission();
-      if (!granted?.granted) {
-        setErrorKey('join.errors.cameraDenied');
-        return;
-      }
-      handled.current = false;
-      setErrorKey(null);
-      setScanning(true);
-    })();
-  };
+    return () => {
+      cancelled = true;
+    };
+  }, [code]);
 
   const onJoin = () => {
     if (!preview) {
@@ -70,149 +80,175 @@ export default function JoinClubScreen() {
     })();
   };
 
-  if (scanning) {
-    return (
-      <View style={styles.scanner}>
-        <CameraView
-          style={StyleSheet.absoluteFill}
-          facing="back"
-          barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
-          onBarcodeScanned={({ data }) => {
-            if (handled.current) {
-              return;
-            }
-            const scanned = parseJoinPayload(data);
-            if (!scanned) {
-              return;
-            }
-            handled.current = true;
-            setScanning(false);
-            setCode(scanned);
-            lookUp(scanned);
-          }}
-        />
-        <View style={styles.scannerOverlay}>
-          <Text style={styles.scannerHint}>{t('club.join.scanHint')}</Text>
-          <Button
-            label={t('common.cancel')}
-            variant="secondary"
-            onPress={() => setScanning(false)}
-          />
-        </View>
-      </View>
-    );
-  }
-
   return (
     <Screen scroll>
-      <Button label={t('common.back')} variant="ghost" onPress={() => router.back()} />
-      <Text style={styles.title}>{t('club.join.title')}</Text>
-      <Text style={styles.body}>{t('club.join.body')}</Text>
+      <ScreenHeader title={t('club.join.title')} subtitle={t('club.join.body')} />
 
-      <View style={styles.form}>
-        <TextField
-          label={t('club.join.code')}
-          value={code}
-          onChangeText={(value) => {
-            setCode(normalizeCode(value));
-            setPreview(null);
-          }}
-          placeholder={t('join.codePlaceholder')}
-          autoCapitalize="characters"
-          autoComplete="off"
-        />
-        <Button
-          label={t('join.lookUp')}
-          variant="secondary"
-          onPress={() => lookUp(code)}
-          loading={busy && !preview}
-          disabled={code.length < CODE_LENGTH}
-        />
-        <Button label={t('join.scan')} variant="ghost" onPress={onScanPress} />
+      <Overline>{t('club.join.code')}</Overline>
+      <TextInput
+        value={code}
+        onChangeText={(value) => {
+          const next = normalizeCode(value);
+          setCode(next);
+          setPreview(null);
+          setErrorKey(null);
+          setBusy(next.length === CODE_LENGTH);
+        }}
+        placeholder="WHRDTX"
+        placeholderTextColor={colors.disabled}
+        autoCapitalize="characters"
+        autoComplete="off"
+        autoCorrect={false}
+        maxLength={CODE_LENGTH}
+        style={[styles.codeInput, errorKey != null && styles.codeInvalid]}
+      />
+      <Text style={styles.link} numberOfLines={1}>
+        {inviteHost()}/club/{code || '······'}
+      </Text>
 
-        {errorKey ? <Text style={styles.error}>{t(errorKey)}</Text> : null}
+      {errorKey ? <Text style={styles.error}>{t(errorKey)}</Text> : null}
 
-        {preview ? (
-          <View style={styles.card}>
-            <Text style={styles.cardTitle}>{preview.name}</Text>
-            {preview.description ? (
-              <Text style={styles.cardBody}>{preview.description}</Text>
-            ) : null}
-            <Text style={styles.cardMeta}>
-              {t('club.join.members', { n: preview.member_count })}
-            </Text>
-            <Button label={t('club.join.submit')} onPress={onJoin} loading={busy} />
-          </View>
-        ) : null}
+      {preview ? (
+        <View style={styles.card}>
+          <Text style={styles.cardTitle} numberOfLines={1}>
+            {preview.name}
+          </Text>
+          <Text style={styles.cardMeta}>{t('club.members', { n: preview.member_count })}</Text>
+        </View>
+      ) : null}
+
+      <View style={styles.submit}>
+        <Button label={t('club.join.submit')} onPress={onJoin} loading={busy} disabled={!preview} />
       </View>
+
+      {permission?.granted ? (
+        <View style={styles.camera}>
+          <CameraView
+            style={StyleSheet.absoluteFill}
+            facing="back"
+            barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
+            onBarcodeScanned={({ data }) => {
+              if (handled.current) {
+                return;
+              }
+              const scanned = parseClubPayload(data);
+              if (!scanned) {
+                return;
+              }
+              handled.current = true;
+              setCode(scanned);
+              setPreview(null);
+              setErrorKey(null);
+              setBusy(true);
+            }}
+          />
+          <Text style={styles.cameraTag}>{t('join.camera')}</Text>
+          <View style={styles.reticle} />
+        </View>
+      ) : (
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => void requestPermission()}
+          style={styles.cameraOff}
+        >
+          <Text style={styles.cameraTag}>{t('join.camera')}</Text>
+          <Text style={styles.cameraOffLabel}>{t('join.enableCamera')}</Text>
+        </Pressable>
+      )}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  title: {
-    color: colors.text,
-    fontSize: type.title,
-    fontWeight: '800',
+  codeInput: {
+    minHeight: 72,
     marginTop: space.sm,
-  },
-  body: {
-    color: colors.muted,
-    fontSize: type.body,
-    lineHeight: 26,
-    marginTop: space.sm,
-    marginBottom: space.lg,
-  },
-  form: {
-    gap: space.md,
-  },
-  error: {
-    color: colors.danger,
-    fontSize: type.caption,
-    textAlign: 'center',
-  },
-  card: {
+    paddingHorizontal: 20,
+    borderRadius: radius.md,
     backgroundColor: colors.surface,
-    borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: colors.border,
-    padding: space.lg,
-    gap: space.sm,
+    color: colors.text,
+    fontFamily: fonts.monoMedium,
+    fontSize: 32,
+    letterSpacing: 7,
+  },
+  codeInvalid: {
+    borderColor: colors.danger,
+  },
+  link: {
+    color: colors.muted,
+    fontFamily: fonts.mono,
+    fontSize: 12,
+    marginTop: space.sm,
+  },
+  card: {
+    marginTop: space.md,
+    backgroundColor: colors.surface,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.accent,
+    padding: space.md,
+    gap: space.xs,
   },
   cardTitle: {
     color: colors.text,
+    fontFamily: fonts.sansBold,
     fontSize: type.body,
-    fontWeight: '800',
-  },
-  cardBody: {
-    color: colors.text,
-    fontSize: type.caption,
-    lineHeight: 22,
   },
   cardMeta: {
     color: colors.muted,
+    fontFamily: fonts.sans,
     fontSize: type.caption,
-    marginBottom: space.sm,
   },
-  scanner: {
-    flex: 1,
-    backgroundColor: colors.bg,
+  submit: {
+    marginVertical: space.lg,
   },
-  scannerOverlay: {
-    position: 'absolute',
-    left: space.lg,
-    right: space.lg,
-    bottom: space.xxl,
-    gap: space.md,
-  },
-  scannerHint: {
-    color: colors.text,
-    fontSize: type.body,
-    fontWeight: '700',
-    textAlign: 'center',
-    backgroundColor: 'rgba(11,13,16,0.8)',
-    borderRadius: radius.md,
-    padding: space.md,
+  camera: {
+    height: 200,
+    borderRadius: radius.lg,
     overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  cameraOff: {
+    height: 200,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: space.sm,
+  },
+  cameraOffLabel: {
+    color: colors.accent,
+    fontFamily: fonts.sansBold,
+    fontSize: 16,
+  },
+  cameraTag: {
+    position: 'absolute',
+    top: space.md,
+    left: space.md,
+    color: colors.muted,
+    fontFamily: fonts.monoMedium,
+    fontSize: 11,
+    letterSpacing: 1.5,
+  },
+  reticle: {
+    width: 130,
+    height: 130,
+    borderRadius: radius.md,
+    borderWidth: 2,
+    borderColor: colors.accent,
+  },
+  error: {
+    color: colors.danger,
+    fontFamily: fonts.sans,
+    fontSize: type.caption,
+    marginTop: space.sm,
   },
 });

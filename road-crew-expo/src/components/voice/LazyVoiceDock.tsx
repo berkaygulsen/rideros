@@ -1,4 +1,4 @@
-import { type ComponentType } from 'react';
+import { type ComponentType, type ReactNode } from 'react';
 import { StyleSheet, Text } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
@@ -9,6 +9,8 @@ type VoiceDockProps = {
   rideId: string;
   live: boolean;
   onRideClosed?: () => void;
+  layout?: 'panel' | 'dock';
+  trailing?: ReactNode;
 };
 
 /**
@@ -20,7 +22,13 @@ export function LazyVoiceDock(props: VoiceDockProps) {
   const { t } = useTranslation();
 
   if (!isLiveKitNativeAvailable()) {
-    return <Text style={styles.note}>{t('voice.needsDevBuildHint')}</Text>;
+    // No voice in this build, but SOS still has to be on the screen.
+    return (
+      <>
+        <Text style={styles.note}>{t('voice.needsDevBuildHint')}</Text>
+        {props.trailing}
+      </>
+    );
   }
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { VoiceDock } = require('./VoiceDock') as { VoiceDock: ComponentType<VoiceDockProps> };

@@ -3,8 +3,8 @@ import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
-import { Button } from '@/components/ui/Button';
 import { Screen } from '@/components/ui/Screen';
+import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import {
   isBillingAvailable,
   listPackages,
@@ -13,14 +13,20 @@ import {
   restore,
   type Package,
 } from '@/lib/billing';
+import { syncBilling, type BillingState } from '@/lib/api';
+import { formatDateTime } from '@/lib/format';
+import { requireToken } from '@/lib/session';
 import { useAuthStore } from '@/store/auth';
-import { colors, radius, space, type } from '@/theme/tokens';
+import { colors, fonts, radius, space, type } from '@/theme/tokens';
 
 /** Everything Pro opens, in the order a rider cares about it. */
 const FEATURES = ['clubs', 'rideSize', 'history', 'stats', 'gpx', 'recurring'] as const;
 
+/** Where a subscription is actually cancelled, which is never inside the app. */
+const MANAGE_URL = 'https://apps.apple.com/account/subscriptions';
+
 export default function PaywallScreen() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const refreshProfile = useAuthStore((state) => state.refreshProfile);
   const isPro = useAuthStore((state) => state.profile?.plan === 'pro');
 
@@ -28,6 +34,7 @@ export default function PaywallScreen() {
   const [selected, setSelected] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [errorKey, setErrorKey] = useState<string | null>(null);
+  const [billing, setBilling] = useState<BillingState | null>(null);
 
   const available = isBillingAvailable();
 
@@ -39,9 +46,7 @@ export default function PaywallScreen() {
       const items = await listPackages();
       setPackages(items);
       // The annual plan is the one worth taking, so it starts selected.
-      setSelected(
-        (items.find((p) => p.kind === 'ANNUAL') ?? items[0])?.id ?? null,
-      );
+      setSelected((items.find((p) => p.kind === 'ANNUAL') ?? items[0])?.id ?? null);
     } catch (error) {
       console.warn('offerings failed', error);
       setErrorKey('paywall.errors.offerings');
@@ -51,6 +56,10 @@ export default function PaywallScreen() {
   useFocusEffect(
     useCallback(() => {
       void load();
+      // The renewal date is the only thing a subscriber comes here to read.
+      void (async () => {
+        setBilling(await syncBilling(await requireToken()).catch(() => null));
+      })();
     }, [load]),
   );
 
@@ -100,16 +109,44 @@ export default function PaywallScreen() {
     })();
   };
 
+  // --- already subscribed ----------------------------------------------------
+  if (isPro) {
+    return (
+      <Screen scroll>
+        <ScreenHeader overline={t('paywall.activeOverline')} title={t('paywall.activeTitle')} />
+
+        <View style={styles.activeCard}>
+          {billing?.expires_at ? (
+            <ActiveRow
+              label={t('paywall.renewsOn')}
+              value={formatDateTime(billing.expires_at, i18n.language)}
+            />
+          ) : null}
+          <ActiveRow label={t('paywall.payment')} value="App Store" />
+        </View>
+
+        <View style={styles.actions}>
+          <Secondary
+            label={t('paywall.manage')}
+            onPress={() => void Linking.openURL(MANAGE_URL)}
+          />
+          <Secondary label={t('paywall.restore')} onPress={onRestore} />
+        </View>
+
+        {errorKey ? <Text style={styles.error}>{t(errorKey)}</Text> : null}
+      </Screen>
+    );
+  }
+
+  // --- offer -----------------------------------------------------------------
   return (
     <Screen scroll>
-      <Button label={t('common.back')} variant="ghost" onPress={() => router.back()} />
-      <Text style={styles.title}>{t('paywall.title')}</Text>
-      <Text style={styles.body}>{t('paywall.body')}</Text>
+      <ScreenHeader overline={t('paywall.overline')} title={t('paywall.title')} />
 
       <View style={styles.features}>
         {FEATURES.map((key) => (
           <View key={key} style={styles.feature}>
-            <Text style={styles.tick}>✓</Text>
+            <View style={styles.dot} />
             <View style={styles.featureText}>
               <Text style={styles.featureTitle}>{t(`paywall.features.${key}.title`)}</Text>
               <Text style={styles.featureBody}>{t(`paywall.features.${key}.body`)}</Text>
@@ -120,147 +157,228 @@ export default function PaywallScreen() {
 
       <Text style={styles.freeNote}>{t('paywall.freeNote')}</Text>
 
-      {isPro ? (
-        <View style={styles.active}>
-          <Text style={styles.activeLabel}>{t('paywall.alreadyPro')}</Text>
-        </View>
-      ) : !available ? (
+      {!available ? (
         <View style={styles.soon}>
           <Text style={styles.soonLabel}>{t('paywall.comingSoon')}</Text>
         </View>
       ) : (
-        <View style={styles.plans}>
-          {packages.map((pkg) => (
-            <Pressable
-              key={pkg.id}
-              accessibilityRole="button"
-              accessibilityState={{ selected: pkg.id === selected }}
-              onPress={() => setSelected(pkg.id)}
-              style={[styles.plan, pkg.id === selected && styles.planSelected]}
-            >
-              <View style={styles.planText}>
-                <Text style={styles.planTitle}>
-                  {t(`paywall.plan.${pkg.kind === 'ANNUAL' ? 'annual' : 'monthly'}`)}
-                </Text>
-                {pkg.trialDays ? (
-                  <Text style={styles.planTrial}>
-                    {t('paywall.trial', { days: pkg.trialDays })}
+        <>
+          <View style={styles.plans}>
+            {packages.map((pkg) => {
+              const annual = pkg.kind === 'ANNUAL';
+              const picked = pkg.id === selected;
+              return (
+                <Pressable
+                  key={pkg.id}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: picked }}
+                  onPress={() => setSelected(pkg.id)}
+                  style={[styles.plan, picked && styles.planSelected]}
+                >
+                  <Text style={[styles.planLabel, annual && styles.planLabelAnnual]}>
+                    {t(`paywall.plan.${annual ? 'annual' : 'monthly'}`).toLocaleUpperCase('tr')}
                   </Text>
-                ) : null}
-              </View>
-              <Text style={styles.planPrice}>{pkg.priceString}</Text>
-            </Pressable>
-          ))}
+                  <Text style={styles.planPrice}>{pkg.priceString}</Text>
+                  <Text style={styles.planRenew}>
+                    {t(`paywall.renews.${annual ? 'annual' : 'monthly'}`)}
+                  </Text>
+                  {pkg.trialDays ? (
+                    <Text style={styles.planTrial}>
+                      {t('paywall.trial', { days: pkg.trialDays })}
+                    </Text>
+                  ) : null}
+                </Pressable>
+              );
+            })}
+          </View>
 
           {errorKey ? <Text style={styles.error}>{t(errorKey)}</Text> : null}
 
-          <Button
-            label={t('paywall.subscribe')}
+          <Pressable
+            accessibilityRole="button"
+            disabled={!selected || busy}
             onPress={onBuy}
-            loading={busy}
-            disabled={!selected}
-          />
-          <Button label={t('paywall.restore')} variant="ghost" onPress={onRestore} />
-          <Text style={styles.legal}>{t('paywall.legal')}</Text>
-          {/* Apple requires both on the purchase screen itself. */}
+            style={({ pressed }) => [
+              styles.cta,
+              pressed && styles.ctaPressed,
+              (!selected || busy) && styles.ctaDisabled,
+            ]}
+          >
+            <Text style={styles.ctaLabel}>{t('paywall.subscribe')}</Text>
+          </Pressable>
+
           <View style={styles.links}>
-            <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(t('paywall.termsUrl'))}>
+            <Pressable accessibilityRole="button" onPress={onRestore} style={styles.linkHit}>
+              <Text style={styles.link}>{t('paywall.restore')}</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="link"
+              onPress={() => void Linking.openURL(t('paywall.termsUrl'))}
+              style={styles.linkHit}
+            >
               <Text style={styles.link}>{t('paywall.terms')}</Text>
             </Pressable>
-            <Text style={styles.legal}>·</Text>
-            <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(t('paywall.privacyUrl'))}>
+            <Pressable
+              accessibilityRole="link"
+              onPress={() => void Linking.openURL(t('paywall.privacyUrl'))}
+              style={styles.linkHit}
+            >
               <Text style={styles.link}>{t('paywall.privacy')}</Text>
             </Pressable>
           </View>
-        </View>
+
+          <Text style={styles.legal}>{t('paywall.legal')}</Text>
+        </>
       )}
     </Screen>
   );
 }
 
+function ActiveRow({ label, value }: { label: string; value: string }) {
+  return (
+    <View style={styles.activeRow}>
+      <Text style={styles.activeLabel}>{label}</Text>
+      <Text style={styles.activeValue}>{value}</Text>
+    </View>
+  );
+}
+
+function Secondary({ label, onPress }: { label: string; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => [styles.secondary, pressed && styles.secondaryPressed]}
+    >
+      <Text style={styles.secondaryLabel}>{label}</Text>
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
-  title: {
-    color: colors.text,
-    fontSize: type.display,
-    fontWeight: '800',
-    marginTop: space.sm,
-  },
-  body: {
-    color: colors.muted,
-    fontSize: type.body,
-    lineHeight: 26,
-    marginTop: space.sm,
-    marginBottom: space.lg,
-  },
   features: {
-    gap: space.md,
+    gap: space.sm,
   },
   feature: {
     flexDirection: 'row',
     gap: space.md,
+    padding: space.md,
+    borderRadius: radius.md,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
-  tick: {
-    color: colors.accent,
-    fontSize: type.body,
-    fontWeight: '800',
+  dot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: colors.success,
+    marginTop: 6,
   },
   featureText: {
     flex: 1,
-    gap: 2,
+    minWidth: 0,
+    gap: space.xs,
   },
   featureTitle: {
     color: colors.text,
-    fontSize: type.body,
-    fontWeight: '700',
+    fontFamily: fonts.sansBold,
+    fontSize: 15,
   },
   featureBody: {
     color: colors.muted,
-    fontSize: type.caption,
-    lineHeight: 22,
+    fontFamily: fonts.sans,
+    fontSize: 13,
+    lineHeight: 19,
   },
   freeNote: {
     color: colors.muted,
-    fontSize: type.caption,
-    lineHeight: 22,
-    marginTop: space.lg,
-    marginBottom: space.lg,
+    fontFamily: fonts.sans,
+    fontSize: 13,
+    lineHeight: 20,
+    marginVertical: space.lg,
   },
   plans: {
+    flexDirection: 'row',
     gap: space.sm,
   },
   plan: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: space.md,
-    minHeight: 72,
-    paddingHorizontal: space.lg,
-    borderRadius: radius.lg,
+    flex: 1,
+    minHeight: 88,
+    padding: 12,
+    borderRadius: radius.md,
+    backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
-    backgroundColor: colors.surface,
+    gap: 6,
   },
   planSelected: {
     borderColor: colors.accent,
-    backgroundColor: colors.surfaceRaised,
   },
-  planText: {
-    gap: 2,
+  planLabel: {
+    color: colors.muted,
+    fontFamily: fonts.monoMedium,
+    fontSize: 11,
+    letterSpacing: 1,
   },
-  planTitle: {
-    color: colors.text,
-    fontSize: type.body,
-    fontWeight: '700',
-  },
-  planTrial: {
+  planLabelAnnual: {
     color: colors.accent,
-    fontSize: type.caption,
-    fontWeight: '700',
   },
   planPrice: {
     color: colors.text,
+    fontFamily: fonts.monoMedium,
+    fontSize: 20,
+  },
+  planRenew: {
+    color: colors.muted,
+    fontFamily: fonts.sans,
+    fontSize: 11,
+  },
+  planTrial: {
+    color: colors.success,
+    fontFamily: fonts.sansBold,
+    fontSize: 11,
+  },
+  cta: {
+    minHeight: 64,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius.md,
+    backgroundColor: colors.accent,
+    marginTop: space.md,
+  },
+  ctaPressed: {
+    backgroundColor: colors.accentPressed,
+  },
+  ctaDisabled: {
+    backgroundColor: colors.disabled,
+  },
+  ctaLabel: {
+    color: colors.bg,
+    fontFamily: fonts.sansBold,
     fontSize: type.body,
-    fontWeight: '800',
+  },
+  links: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    gap: space.lg,
+    marginTop: space.md,
+  },
+  linkHit: {
+    minHeight: 44,
+    justifyContent: 'center',
+  },
+  link: {
+    color: colors.muted,
+    fontFamily: fonts.sans,
+    fontSize: 13,
+  },
+  legal: {
+    color: colors.muted,
+    fontFamily: fonts.sans,
+    fontSize: 11,
+    lineHeight: 17,
+    marginTop: space.sm,
   },
   soon: {
     backgroundColor: colors.surface,
@@ -271,44 +389,61 @@ const styles = StyleSheet.create({
   },
   soonLabel: {
     color: colors.muted,
+    fontFamily: fonts.sans,
     fontSize: type.body,
     textAlign: 'center',
     lineHeight: 26,
   },
-  active: {
-    backgroundColor: colors.surfaceRaised,
+  activeCard: {
+    padding: space.md,
     borderRadius: radius.lg,
+    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: colors.success,
-    padding: space.lg,
+    borderColor: colors.border,
+    gap: space.md,
+  },
+  activeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
   },
   activeLabel: {
-    color: colors.success,
-    fontSize: type.body,
-    fontWeight: '800',
-    textAlign: 'center',
-  },
-  legal: {
+    flex: 1,
     color: colors.muted,
-    fontSize: type.caption,
-    lineHeight: 20,
-    textAlign: 'center',
-    marginTop: space.sm,
+    fontFamily: fonts.sans,
+    fontSize: 14,
   },
-  links: {
-    flexDirection: 'row',
-    justifyContent: 'center',
+  activeValue: {
+    color: colors.text,
+    fontFamily: fonts.monoMedium,
+    fontSize: 14,
+  },
+  actions: {
     gap: space.sm,
-    paddingBottom: space.lg,
+    marginTop: space.lg,
   },
-  link: {
-    color: colors.accent,
-    fontSize: type.caption,
-    fontWeight: '700',
+  secondary: {
+    minHeight: 56,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius.md,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  secondaryPressed: {
+    borderColor: colors.accent,
+  },
+  secondaryLabel: {
+    color: colors.text,
+    fontFamily: fonts.sansMedium,
+    fontSize: 16,
   },
   error: {
     color: colors.danger,
+    fontFamily: fonts.sans,
     fontSize: type.caption,
     textAlign: 'center',
+    marginTop: space.sm,
   },
 });

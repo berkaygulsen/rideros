@@ -28,6 +28,20 @@ export const radius = {
   pill: 999,
 } as const;
 
+/**
+ * Space Grotesk carries the interface. IBM Plex Mono carries anything read as a
+ * figure — join codes, distances, speeds, clocks — because fixed-width digits
+ * stop a number jittering sideways every time it ticks over, which is the
+ * difference between glanceable and unreadable at 90 km/h.
+ */
+export const fonts = {
+  sans: 'SpaceGrotesk_400Regular',
+  sansMedium: 'SpaceGrotesk_500Medium',
+  sansBold: 'SpaceGrotesk_700Bold',
+  mono: 'IBMPlexMono_400Regular',
+  monoMedium: 'IBMPlexMono_500Medium',
+} as const;
+
 export const type = {
   display: 32,
   title: 24,

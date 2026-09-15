@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Linking, Platform, StyleSheet, Text, View } from "react-native";
+import { Platform, StyleSheet, Text, View } from "react-native";
+import { router } from "expo-router";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useTranslation } from "react-i18next";
 
@@ -59,9 +60,9 @@ export function ReadinessCard() {
           first ride. */}
       <Text style={styles.warning}>{t("readiness.sosNotEmergency")}</Text>
       <Button
-        label={t("readiness.openSettings")}
+        label={t("readiness.checkPermissions")}
         variant="secondary"
-        onPress={() => void Linking.openSettings()}
+        onPress={() => router.push("/(app)/permissions")}
       />
       <Button
         label={t("readiness.done")}

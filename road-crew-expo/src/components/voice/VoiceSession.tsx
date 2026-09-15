@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useEffect, useRef, type ReactNode } from 'react';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import {
   LiveKitRoom,
@@ -8,6 +8,7 @@ import {
   useIsSpeaking,
   useLocalParticipant,
   useParticipants,
+  useSpeakingParticipants,
 } from '@livekit/react-native';
 import {
   ConnectionState,
@@ -18,7 +19,7 @@ import {
 } from 'livekit-client';
 
 import { Button } from '@/components/ui/Button';
-import { colors, radius, space, type } from '@/theme/tokens';
+import { colors, fonts, radius, space, type } from '@/theme/tokens';
 
 const AUDIO_CAPTURE: AudioCaptureOptions = {
   echoCancellation: true,
@@ -43,6 +44,10 @@ type VoiceSessionProps = {
    * whether to fetch a fresh token and remount, or to stop.
    */
   onConnectionLost: () => void;
+  /** 'dock' is the one-line form that sits over the live map. */
+  layout?: 'panel' | 'dock';
+  /** Rendered beside the mic button in dock layout — the SOS button. */
+  trailing?: ReactNode;
 };
 
 /**
@@ -57,6 +62,8 @@ export function VoiceSession({
   onMutedChange,
   onDisconnect,
   onConnectionLost,
+  layout = 'panel',
+  trailing,
 }: VoiceSessionProps) {
   const leaving = useRef(false);
   // Read through a ref so the handlers below never change identity.
@@ -97,6 +104,8 @@ export function VoiceSession({
       <VoiceControls
         muted={muted}
         onMutedChange={onMutedChange}
+        layout={layout}
+        trailing={trailing}
         onDisconnect={() => {
           leaving.current = true;
           onDisconnect();
@@ -114,15 +123,20 @@ function VoiceControls({
   muted,
   onMutedChange,
   onDisconnect,
+  layout,
+  trailing,
 }: {
   muted: boolean;
   onMutedChange: (muted: boolean) => void;
   onDisconnect: () => void;
+  layout: 'panel' | 'dock';
+  trailing?: ReactNode;
 }) {
   const { t } = useTranslation();
   const connectionState = useConnectionState();
   const { localParticipant } = useLocalParticipant();
   const participants = useParticipants();
+  const speaking = useSpeakingParticipants();
 
   // One effect owns the publish call, so a reconnect restores the rider's last
   // choice instead of silently dropping the mic.
@@ -149,13 +163,69 @@ function VoiceControls({
     displayName(a).localeCompare(displayName(b)),
   );
 
+  // Whoever has the channel right now, named in the one line a rider can read
+  // at a glance. Someone else speaking beats your own voice: hearing yourself
+  // is not news, and on a shared channel the question is always who is talking.
+  const talker = speaking.find((p) => !p.isLocal) ?? speaking[0];
+  const speakingLabel = talker
+    ? talker.isLocal
+      ? t('voice.youSpeaking')
+      : t('voice.speaking', { name: displayName(talker) })
+    : null;
+
+  if (layout === 'dock') {
+    return (
+      <View style={styles.dock}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityHint={t('voice.disconnect')}
+          // The only way out of the channel on this screen; a plain tap would
+          // drop a rider mid-sentence, so it asks first.
+          onPress={() =>
+            Alert.alert(t('voice.disconnect'), t('voice.disconnectBody'), [
+              { text: t('common.cancel'), style: 'cancel' },
+              { text: t('voice.disconnect'), style: 'destructive', onPress: onDisconnect },
+            ])
+          }
+          style={styles.dockLine}
+        >
+          <View
+            style={[
+              styles.dot,
+              connectionState === ConnectionState.Connected && styles.dotLive,
+            ]}
+          />
+          <Text style={styles.dockLabel} numberOfLines={1}>
+            {speakingLabel ?? statusLabel}
+          </Text>
+          <Text style={styles.dockCount}>{t('voice.inChannel', { n: roster.length })}</Text>
+        </Pressable>
+        <View style={styles.dockRow}>
+          <Pressable
+            accessibilityRole="switch"
+            accessibilityState={{ checked: !muted }}
+            onPress={() => onMutedChange(!muted)}
+            style={[styles.dockMic, !muted && styles.dockMicOn]}
+          >
+            <Text style={[styles.dockMicLabel, !muted && styles.dockMicLabelOn]}>
+              {muted ? t('voice.unmute') : t('voice.mute')}
+            </Text>
+          </Pressable>
+          {trailing}
+        </View>
+      </View>
+    );
+  }
+
   return (
     <View style={styles.session}>
       <View style={styles.statusRow}>
         <View
           style={[styles.dot, connectionState === ConnectionState.Connected && styles.dotLive]}
         />
-        <Text style={styles.status}>{statusLabel}</Text>
+        <Text style={[styles.status, speakingLabel != null && styles.statusSpeaking]} numberOfLines={1}>
+          {speakingLabel ?? statusLabel}
+        </Text>
         <Text style={styles.count}>{t('voice.inChannel', { n: roster.length })}</Text>
       </View>
 
@@ -209,9 +279,66 @@ function RiderRow({ participant }: { participant: Participant }) {
   );
 }
 
+const GLASS = 'rgba(20,24,31,0.92)';
+
 const styles = StyleSheet.create({
   session: {
     gap: space.md,
+  },
+  dock: {
+    gap: space.sm,
+  },
+  dockLine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    minHeight: 44,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    borderRadius: radius.md,
+    backgroundColor: GLASS,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  dockLabel: {
+    flex: 1,
+    minWidth: 0,
+    color: colors.text,
+    fontFamily: fonts.sans,
+    fontSize: 13,
+  },
+  dockCount: {
+    color: colors.muted,
+    fontFamily: fonts.mono,
+    fontSize: 11,
+  },
+  dockRow: {
+    flexDirection: 'row',
+    gap: space.sm,
+  },
+  dockMic: {
+    flex: 1,
+    minHeight: 64,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius.md,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  dockMicOn: {
+    backgroundColor: colors.success,
+    borderColor: colors.success,
+  },
+  dockMicLabel: {
+    color: colors.text,
+    fontFamily: fonts.sansBold,
+    fontSize: 16,
+  },
+  dockMicLabelOn: {
+    color: colors.bg,
+    fontFamily: fonts.sansBold,
+    fontSize: 16,
   },
   statusRow: {
     flexDirection: 'row',
@@ -228,9 +355,14 @@ const styles = StyleSheet.create({
     backgroundColor: colors.success,
   },
   status: {
+    flexShrink: 1,
     color: colors.text,
     fontSize: type.body,
     fontWeight: '700',
+  },
+  statusSpeaking: {
+    color: colors.success,
+    fontWeight: '800',
   },
   count: {
     marginLeft: 'auto',

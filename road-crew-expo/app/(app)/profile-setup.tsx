@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/Button';
 import { Screen } from '@/components/ui/Screen';
+import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { TextField } from '@/components/ui/TextField';
 import { ApiError } from '@/lib/api';
 import { useAuthStore } from '@/store/auth';
@@ -59,8 +60,12 @@ export default function ProfileSetupScreen() {
 
   return (
     <Screen scroll>
-      <Text style={styles.title}>{t('profile.title')}</Text>
-      <Text style={styles.body}>{t('profile.body')}</Text>
+      <ScreenHeader
+        overline={t('profile.step')}
+        title={t('profile.title')}
+        subtitle={t('profile.body')}
+        onBack={null}
+      />
       <View style={styles.form}>
         <TextField
           label={t('profile.username')}

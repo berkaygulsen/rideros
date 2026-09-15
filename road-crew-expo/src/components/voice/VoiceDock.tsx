@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
@@ -22,6 +22,10 @@ type VoiceDockProps = {
   live: boolean;
   /** The ride ended under the rider; the screen shows the reason. */
   onRideClosed?: () => void;
+  /** 'dock' is the one-line form that floats over the live map. */
+  layout?: 'panel' | 'dock';
+  /** Rendered beside the mic button in dock layout — the SOS button. */
+  trailing?: ReactNode;
 };
 
 /**
@@ -32,7 +36,13 @@ type VoiceDockProps = {
  * should not have to find a button — and keeps running while the app is in
  * the background, which is what the whole product is for.
  */
-export function VoiceDock({ rideId, live, onRideClosed }: VoiceDockProps) {
+export function VoiceDock({
+  rideId,
+  live,
+  onRideClosed,
+  layout = 'panel',
+  trailing,
+}: VoiceDockProps) {
   const { t } = useTranslation();
 
   // voiceSessionId is the rider's intent (non-null while they want voice);
@@ -203,6 +213,8 @@ export function VoiceDock({ rideId, live, onRideClosed }: VoiceDockProps) {
           onMutedChange={setMuted}
           onDisconnect={stopVoice}
           onConnectionLost={() => void reconnect()}
+          layout={layout}
+          trailing={trailing}
         />
       ) : null}
 
@@ -223,6 +235,11 @@ export function VoiceDock({ rideId, live, onRideClosed }: VoiceDockProps) {
       {runtime.status === 'idle' ? (
         <Button label={t('voice.connect')} onPress={() => void connect()} />
       ) : null}
+
+      {/* Voice can be down for a dozen reasons; SOS may not go down with it. */}
+      {layout === 'dock' && !(runtime.status === 'ready' && connection) ? (
+        <View style={styles.fallbackRow}>{trailing}</View>
+      ) : null}
     </View>
   );
 }
@@ -230,6 +247,10 @@ export function VoiceDock({ rideId, live, onRideClosed }: VoiceDockProps) {
 const styles = StyleSheet.create({
   dock: {
     gap: space.sm,
+  },
+  fallbackRow: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
   },
   error: {
     color: colors.danger,

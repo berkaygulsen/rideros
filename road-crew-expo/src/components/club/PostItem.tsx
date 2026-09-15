@@ -4,13 +4,15 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/Button';
 import type { ClubPost } from '@/lib/api';
 import { formatDateTime } from '@/lib/format';
-import { colors, radius, space, type } from '@/theme/tokens';
+import { colors, fonts, radius, space, type } from '@/theme/tokens';
 
 type PostItemProps = {
   post: ClubPost;
   selfId: string;
   canModerate: boolean;
   onOpenRide: (rideId: string) => void;
+  /** Opens the post on its own, where the comments live. */
+  onOpen: (post: ClubPost) => void;
   onPin: (post: ClubPost) => void;
   onDelete: (post: ClubPost) => void;
 };
@@ -20,6 +22,7 @@ export function PostItem({
   selfId,
   canModerate,
   onOpenRide,
+  onOpen,
   onPin,
   onDelete,
 }: PostItemProps) {
@@ -59,126 +62,161 @@ export function PostItem({
   };
 
   return (
-    <Pressable onLongPress={actions} style={styles.post}>
-      <View style={styles.header}>
-        <View style={styles.avatar}>
-          <Text style={styles.avatarLabel}>{name.slice(0, 2).toUpperCase()}</Text>
-        </View>
-        <Text style={styles.name} numberOfLines={1}>
-          {name}
-        </Text>
-        {post.pinned_at ? <Text style={styles.pin}>{t('club.post.pinned')}</Text> : null}
-        <Text style={styles.time}>{formatDateTime(post.created_at, i18n.language)}</Text>
+    <Pressable onPress={() => onOpen(post)} onLongPress={actions} style={styles.post}>
+      <View style={styles.avatar}>
+        <Text style={styles.avatarLabel}>{name.slice(0, 2).toLocaleUpperCase('tr')}</Text>
       </View>
 
-      {post.body ? (
-        <Text style={styles.body}>
-          {post.body}
-          {post.edited_at ? <Text style={styles.edited}> · {t('club.post.edited')}</Text> : null}
-        </Text>
-      ) : null}
-
-      {(post.attachments ?? []).map((attachment) => (
-        <Image
-          key={attachment.url}
-          source={{ uri: attachment.url }}
-          style={styles.photo}
-          resizeMode="cover"
-          accessibilityIgnoresInvertColors
-        />
-      ))}
-
-      {post.ride ? (
-        <View style={styles.ride}>
-          <Text style={styles.rideLabel}>{t('club.post.rideLabel')}</Text>
-          <Text style={styles.rideTitle}>{post.ride.title}</Text>
-          <Text style={styles.rideMeta}>
-            {post.ride.starts_at
-              ? formatDateTime(post.ride.starts_at, i18n.language)
-              : t('createRide.noTime')}
-            {' · '}
-            {t(`ride.status.${post.ride.status}`)}
+      <View style={styles.column}>
+        <View style={styles.header}>
+          <Text style={styles.name} numberOfLines={1}>
+            {name}
           </Text>
-          <Button
-            label={
-              post.ride.status === 'ended' || post.ride.status === 'cancelled'
-                ? t('club.post.rideClosed')
-                : t('club.post.joinRide')
-            }
-            variant="secondary"
-            disabled={post.ride.status === 'ended' || post.ride.status === 'cancelled'}
-            onPress={() => post.ride && onOpenRide(post.ride.id)}
-          />
+          {post.pinned_at ? <Text style={styles.pin}>{t('club.post.pinned')}</Text> : null}
+          <Text style={styles.time}>{formatDateTime(post.created_at, i18n.language)}</Text>
         </View>
-      ) : null}
+
+        {post.body ? (
+          <Text style={styles.body}>
+            {post.body}
+            {post.edited_at ? <Text style={styles.edited}> · {t('club.post.edited')}</Text> : null}
+          </Text>
+        ) : null}
+
+        {(post.attachments ?? []).map((attachment) => (
+          <Image
+            key={attachment.url}
+            source={{ uri: attachment.url }}
+            style={styles.photo}
+            resizeMode="cover"
+            accessibilityIgnoresInvertColors
+          />
+        ))}
+
+        {post.like_count > 0 || post.comment_count > 0 ? (
+          <Text style={styles.stats}>
+            {t('club.post.stats', { likes: post.like_count, comments: post.comment_count })}
+          </Text>
+        ) : null}
+
+        {post.ride ? (
+          <View style={styles.ride}>
+            <Text style={styles.rideLabel}>{t('club.post.rideLabel')}</Text>
+            <Text style={styles.rideTitle}>{post.ride.title}</Text>
+            <Text style={styles.rideMeta}>
+              {post.ride.starts_at
+                ? formatDateTime(post.ride.starts_at, i18n.language)
+                : t('createRide.noTime')}
+              {' · '}
+              {t(`ride.status.${post.ride.status}`)}
+            </Text>
+            <Button
+              label={
+                post.ride.status === 'ended' || post.ride.status === 'cancelled'
+                  ? t('club.post.rideClosed')
+                  : t('club.post.joinRide')
+              }
+              variant="secondary"
+              disabled={post.ride.status === 'ended' || post.ride.status === 'cancelled'}
+              onPress={() => post.ride && onOpenRide(post.ride.id)}
+            />
+          </View>
+        ) : null}
+      </View>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   post: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: space.md,
-    gap: space.sm,
+    flexDirection: 'row',
+    gap: space.md,
   },
   removed: {
-    backgroundColor: 'transparent',
-    borderStyle: 'dashed',
+    paddingVertical: space.sm,
   },
   removedLabel: {
     color: colors.muted,
+    fontFamily: fonts.sans,
     fontSize: type.caption,
     fontStyle: 'italic',
   },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.sm,
-  },
   avatar: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     backgroundColor: colors.surfaceRaised,
+    borderWidth: 1,
+    borderColor: colors.border,
     alignItems: 'center',
     justifyContent: 'center',
   },
   avatarLabel: {
-    color: colors.text,
+    color: colors.muted,
+    fontFamily: fonts.monoMedium,
     fontSize: 12,
-    fontWeight: '800',
+  },
+  column: {
+    flex: 1,
+    minWidth: 0,
+    gap: 6,
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: space.sm,
   },
   name: {
-    flex: 1,
     color: colors.text,
-    fontSize: type.caption,
-    fontWeight: '700',
+    fontFamily: fonts.sansBold,
+    fontSize: 14,
   },
   pin: {
+    paddingVertical: 3,
+    paddingHorizontal: 6,
+    borderRadius: 4,
+    backgroundColor: colors.surfaceRaised,
     color: colors.accent,
-    fontSize: type.caption,
-    fontWeight: '700',
+    fontFamily: fonts.mono,
+    fontSize: 10,
+    letterSpacing: 0.8,
+    overflow: 'hidden',
   },
   time: {
+    marginLeft: 'auto',
     color: colors.muted,
-    fontSize: type.caption,
+    fontFamily: fonts.mono,
+    fontSize: 11,
   },
+  // A bordered bubble rather than bare text: it separates one rider's words
+  // from the next without a divider line for every post.
   body: {
+    padding: space.sm + 4,
+    borderRadius: radius.md,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
     color: colors.text,
-    fontSize: type.body,
-    lineHeight: 26,
+    fontFamily: fonts.sans,
+    fontSize: 14,
+    lineHeight: 20,
   },
   edited: {
     color: colors.muted,
-    fontSize: type.caption,
+    fontFamily: fonts.sans,
+    fontSize: 12,
+  },
+  stats: {
+    color: colors.muted,
+    fontFamily: fonts.mono,
+    fontSize: 12,
   },
   photo: {
     width: '100%',
-    aspectRatio: 4 / 3,
+    height: 160,
     borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
     backgroundColor: colors.surfaceRaised,
   },
   ride: {
@@ -191,16 +229,18 @@ const styles = StyleSheet.create({
   },
   rideLabel: {
     color: colors.accent,
-    fontSize: type.caption,
-    fontWeight: '800',
+    fontFamily: fonts.monoMedium,
+    fontSize: 11,
+    letterSpacing: 1.5,
   },
   rideTitle: {
     color: colors.text,
+    fontFamily: fonts.sansBold,
     fontSize: type.body,
-    fontWeight: '700',
   },
   rideMeta: {
     color: colors.muted,
+    fontFamily: fonts.sans,
     fontSize: type.caption,
     marginBottom: space.sm,
   },

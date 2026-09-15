@@ -1,15 +1,16 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/Button';
 import { Screen } from '@/components/ui/Screen';
+import { Overline, ScreenHeader } from '@/components/ui/ScreenHeader';
 import { TextField } from '@/components/ui/TextField';
 import { createClub, type RideVisibility } from '@/lib/api';
 import { rideErrorKey } from '@/lib/ride-errors';
 import { requireToken } from '@/lib/session';
-import { colors, hitTarget, radius, space, type } from '@/theme/tokens';
+import { colors, fonts, hitTarget, radius, space, type } from '@/theme/tokens';
 
 export default function CreateClubScreen() {
   const { t } = useTranslation();
@@ -20,8 +21,8 @@ export default function CreateClubScreen() {
   const [errorKey, setErrorKey] = useState<string | null>(null);
 
   const onCreate = () => {
-    setErrorKey(null);
     setBusy(true);
+    setErrorKey(null);
     void (async () => {
       try {
         const club = await createClub(await requireToken(), {
@@ -40,9 +41,7 @@ export default function CreateClubScreen() {
 
   return (
     <Screen scroll>
-      <Button label={t('common.back')} variant="ghost" onPress={() => router.back()} />
-      <Text style={styles.title}>{t('club.create.title')}</Text>
-      <Text style={styles.body}>{t('club.create.body')}</Text>
+      <ScreenHeader title={t('club.create.title')} subtitle={t('club.create.body')} />
 
       <View style={styles.form}>
         <TextField
@@ -52,30 +51,34 @@ export default function CreateClubScreen() {
           placeholder={t('club.create.namePlaceholder')}
           autoCapitalize="words"
         />
-        <TextField
-          label={t('club.create.description')}
-          value={description}
-          onChangeText={setDescription}
-          placeholder={t('club.create.descriptionPlaceholder')}
-          autoCapitalize="sentences"
-        />
 
         <View style={styles.field}>
-          <Text style={styles.label}>{t('club.create.visibility')}</Text>
-          <View style={styles.choices}>
-            <Choice
-              label={t('createRide.private')}
-              hint={t('club.create.privateHint')}
-              selected={visibility === 'private'}
-              onPress={() => setVisibility('private')}
-            />
-            <Choice
-              label={t('createRide.public')}
-              hint={t('club.create.publicHint')}
-              selected={visibility === 'public'}
-              onPress={() => setVisibility('public')}
-            />
-          </View>
+          <Overline>{t('club.create.description')}</Overline>
+          <TextInput
+            value={description}
+            onChangeText={setDescription}
+            placeholder={t('club.create.descriptionPlaceholder')}
+            placeholderTextColor={colors.muted}
+            multiline
+            numberOfLines={3}
+            style={styles.textarea}
+          />
+        </View>
+
+        <View style={styles.field}>
+          <Overline>{t('club.create.visibility')}</Overline>
+          <Option
+            name={t('club.create.private')}
+            meta={t('club.create.privateHint')}
+            selected={visibility === 'private'}
+            onPress={() => setVisibility('private')}
+          />
+          <Option
+            name={t('club.create.public')}
+            meta={t('club.create.publicHint')}
+            selected={visibility === 'public'}
+            onPress={() => setVisibility('public')}
+          />
         </View>
 
         {errorKey ? <Text style={styles.error}>{t(errorKey)}</Text> : null}
@@ -86,98 +89,119 @@ export default function CreateClubScreen() {
           loading={busy}
           disabled={name.trim().length === 0}
         />
+
         <Text style={styles.hint}>{t('club.create.channelsHint')}</Text>
       </View>
     </Screen>
   );
 }
 
-function Choice({
-  label,
-  hint,
+function Option({
+  name,
+  meta,
   selected,
   onPress,
 }: {
-  label: string;
-  hint: string;
+  name: string;
+  meta: string;
   selected: boolean;
   onPress: () => void;
 }) {
   return (
     <Pressable
-      accessibilityRole="button"
+      accessibilityRole="radio"
       accessibilityState={{ selected }}
       onPress={onPress}
-      style={[styles.choice, selected && styles.choiceSelected]}
+      style={[styles.option, selected && styles.optionSelected]}
     >
-      <Text style={[styles.choiceLabel, selected && styles.choiceLabelSelected]}>{label}</Text>
-      <Text style={styles.choiceHint}>{hint}</Text>
+      <View style={[styles.dot, selected && styles.dotSelected]}>
+        {selected ? <View style={styles.dotFill} /> : null}
+      </View>
+      <View style={styles.optionText}>
+        <Text style={styles.optionName}>{name}</Text>
+        <Text style={styles.optionMeta}>{meta}</Text>
+      </View>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  title: {
-    color: colors.text,
-    fontSize: type.title,
-    fontWeight: '800',
-    marginTop: space.sm,
-  },
-  body: {
-    color: colors.muted,
-    fontSize: type.body,
-    lineHeight: 26,
-    marginTop: space.sm,
-    marginBottom: space.lg,
-  },
   form: {
-    gap: space.lg,
+    gap: space.md,
   },
   field: {
     gap: space.sm,
   },
-  label: {
-    color: colors.text,
-    fontSize: type.body,
-    fontWeight: '600',
-  },
-  choices: {
-    flexDirection: 'row',
-    gap: space.sm,
-  },
-  choice: {
-    flex: 1,
-    minHeight: hitTarget,
+  textarea: {
+    minHeight: 96,
+    padding: space.md,
     borderRadius: radius.md,
+    backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
-    backgroundColor: colors.surface,
-    padding: space.md,
-    gap: space.xs,
-  },
-  choiceSelected: {
-    borderColor: colors.accent,
-    backgroundColor: colors.surfaceRaised,
-  },
-  choiceLabel: {
-    color: colors.muted,
-    fontSize: type.body,
-    fontWeight: '700',
-  },
-  choiceLabelSelected: {
     color: colors.text,
+    fontFamily: fonts.sans,
+    fontSize: 16,
+    lineHeight: 22,
+    textAlignVertical: 'top',
   },
-  choiceHint: {
+  option: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+    minHeight: hitTarget,
+    paddingVertical: space.sm,
+    paddingHorizontal: space.md,
+    borderRadius: radius.md,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  optionSelected: {
+    borderColor: colors.accent,
+  },
+  dot: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    borderWidth: 2,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  dotSelected: {
+    borderColor: colors.accent,
+  },
+  dotFill: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: colors.accent,
+  },
+  optionText: {
+    flex: 1,
+    minWidth: 0,
+    gap: 2,
+  },
+  optionName: {
+    color: colors.text,
+    fontFamily: fonts.sansMedium,
+    fontSize: 15,
+  },
+  optionMeta: {
     color: colors.muted,
-    fontSize: type.caption,
+    fontFamily: fonts.sans,
+    fontSize: 12,
   },
   hint: {
     color: colors.muted,
+    fontFamily: fonts.sans,
     fontSize: type.caption,
-    textAlign: 'center',
+    lineHeight: 20,
   },
   error: {
     color: colors.danger,
+    fontFamily: fonts.sans,
     fontSize: type.caption,
   },
 });

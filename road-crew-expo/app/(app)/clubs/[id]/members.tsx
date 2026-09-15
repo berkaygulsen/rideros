@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { InviteCard } from '@/components/ride/InviteCard';
 import { Button } from '@/components/ui/Button';
 import { Screen } from '@/components/ui/Screen';
+import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import {
   atLeast,
   banClubMember,
@@ -22,7 +23,7 @@ import {
 import { rideErrorKey } from '@/lib/ride-errors';
 import { requireToken } from '@/lib/session';
 import { useAuthStore } from '@/store/auth';
-import { colors, radius, space, type } from '@/theme/tokens';
+import { colors, fonts, radius, space, type } from '@/theme/tokens';
 
 export default function ClubMembersScreen() {
   const { t } = useTranslation();
@@ -111,7 +112,7 @@ export default function ClubMembersScreen() {
           void (async () => {
             try {
               await leaveClub(await requireToken(), id);
-              router.replace('/(app)/clubs');
+              router.replace('/(app)/(tabs)/clubs');
             } catch (error) {
               setErrorKey(rideErrorKey(error));
             }
@@ -125,8 +126,14 @@ export default function ClubMembersScreen() {
 
   return (
     <Screen>
-      <Button label={t('common.back')} variant="ghost" onPress={() => router.back()} />
-      <Text style={styles.title}>{t('club.members', { n: members.length })}</Text>
+      <ScreenHeader
+        title={t('club.member.title')}
+        subtitle={t('club.member.counts', {
+          n: members.length,
+          owners: members.filter((m) => m.role === 'owner').length,
+          moderators: members.filter((m) => m.role === 'moderator').length,
+        })}
+      />
 
       {errorKey ? <Text style={styles.error}>{t(errorKey)}</Text> : null}
 
@@ -156,8 +163,11 @@ export default function ClubMembersScreen() {
                 {item.display_name || item.username}
                 {item.user_id === selfId ? ` · ${t('ride.members.you')}` : ''}
               </Text>
-              <Text style={styles.meta}>{t(`club.role.${item.role}`)}</Text>
+              <Text style={[styles.meta, item.role !== 'member' && styles.metaRank]}>
+                {t(`club.role.${item.role}`).toLocaleUpperCase('tr')}
+              </Text>
             </View>
+            {canModerate || isOwner ? <Text style={styles.more}>⋯</Text> : null}
           </Pressable>
         )}
         ListFooterComponent={
@@ -171,13 +181,6 @@ export default function ClubMembersScreen() {
 }
 
 const styles = StyleSheet.create({
-  title: {
-    color: colors.text,
-    fontSize: type.title,
-    fontWeight: '800',
-    marginTop: space.sm,
-    marginBottom: space.md,
-  },
   list: {
     gap: space.sm,
     paddingBottom: space.lg,
@@ -189,11 +192,28 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.md,
+    minHeight: 56,
     backgroundColor: colors.surface,
     borderRadius: radius.md,
     borderWidth: 1,
     borderColor: colors.border,
-    padding: space.md,
+    paddingVertical: space.sm,
+    paddingHorizontal: 12,
+  },
+  more: {
+    width: 44,
+    height: 44,
+    textAlign: 'center',
+    textAlignVertical: 'center',
+    lineHeight: 44,
+    borderRadius: radius.sm,
+    backgroundColor: colors.surfaceRaised,
+    borderWidth: 1,
+    borderColor: colors.border,
+    color: colors.text,
+    fontFamily: fonts.mono,
+    fontSize: 16,
+    overflow: 'hidden',
   },
   rowPressed: {
     backgroundColor: colors.surfaceRaised,
@@ -207,9 +227,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   avatarLabel: {
-    color: colors.text,
-    fontSize: type.caption,
-    fontWeight: '800',
+    color: colors.muted,
+    fontFamily: fonts.monoMedium,
+    fontSize: 13,
   },
   rowText: {
     flex: 1,
@@ -217,12 +237,18 @@ const styles = StyleSheet.create({
   },
   name: {
     color: colors.text,
-    fontSize: type.body,
-    fontWeight: '700',
+    fontFamily: fonts.sansBold,
+    fontSize: 14,
   },
   meta: {
     color: colors.muted,
-    fontSize: type.caption,
+    fontFamily: fonts.mono,
+    fontSize: 11,
+    letterSpacing: 0.9,
+  },
+  // Owners and moderators read as rank, not as a grey caption.
+  metaRank: {
+    color: colors.text,
   },
   footer: {
     paddingTop: space.lg,

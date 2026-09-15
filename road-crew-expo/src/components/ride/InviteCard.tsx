@@ -1,14 +1,13 @@
 import { useEffect, useState } from 'react';
-import { Share, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Share, StyleSheet, Text, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import QRCode from 'react-native-qrcode-svg';
 import { useTranslation } from 'react-i18next';
 
-import { Button } from '@/components/ui/Button';
 import { getRideInvite, rotateRideInvite, type RideInvite } from '@/lib/api';
 import { rideErrorKey } from '@/lib/ride-errors';
 import { requireToken } from '@/lib/session';
-import { colors, radius, space, type } from '@/theme/tokens';
+import { colors, fonts, radius, space, type } from '@/theme/tokens';
 
 type InviteCardProps = {
   /** Loads the current code. */
@@ -78,51 +77,70 @@ export function InviteCard({ load, rotate }: InviteCardProps) {
     if (!invite) {
       return;
     }
-    void Clipboard.setStringAsync(invite.code).then(() => setCopied(true));
+    // The link, not the code: it is what gets pasted into a group chat, and it
+    // carries the code inside it for anyone who would rather type six letters.
+    void Clipboard.setStringAsync(invite.link).then(() => setCopied(true));
   };
 
   return (
     <View style={styles.card}>
-      <Text style={styles.label}>{t('ride.invite.label')}</Text>
-      <Text style={styles.code} selectable>
-        {invite?.code ?? '······'}
-      </Text>
+      <Text style={styles.label}>{t('ride.invite.title')}</Text>
 
-      {invite ? (
-        <View style={styles.qr}>
-          <QRCode value={invite.link} size={168} backgroundColor="#FFFFFF" color="#000000" />
+      <View style={styles.top}>
+        <View style={styles.codeColumn}>
+          <Text style={styles.code} selectable>
+            {invite?.code ?? '······'}
+          </Text>
+          {rotate ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityHint={t('ride.invite.rotateHint')}
+              disabled={busy}
+              onPress={onRotate}
+              style={({ pressed }) => [styles.rotate, pressed && styles.rotatePressed]}
+            >
+              <Text style={styles.rotateLabel}>{t('ride.invite.rotate')}</Text>
+            </Pressable>
+          ) : null}
         </View>
-      ) : null}
+
+        <View style={styles.qr}>
+          {invite ? (
+            <QRCode value={invite.link} size={84} backgroundColor="#FFFFFF" color="#000000" />
+          ) : null}
+        </View>
+      </View>
 
       {errorKey ? <Text style={styles.error}>{t(errorKey)}</Text> : null}
 
       <View style={styles.actions}>
-        <Button
-          label={copied ? t('ride.invite.copied') : t('ride.invite.copy')}
-          variant="secondary"
-          onPress={onCopy}
+        <Pressable
+          accessibilityRole="button"
           disabled={!invite}
-        />
-        <Button
-          label={t('ride.invite.share')}
-          variant="secondary"
+          onPress={onCopy}
+          style={({ pressed }) => [styles.copy, pressed && styles.copyPressed, !invite && styles.dim]}
+        >
+          <Text style={styles.copyLabel} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+            {copied ? t('ride.invite.copied') : t('ride.invite.copyLink')}
+          </Text>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          disabled={!invite}
           onPress={() => {
             if (invite) {
               void Share.share({ message: t('ride.invite.message', { link: invite.link }) });
             }
           }}
-          disabled={!invite}
-        />
-        {rotate ? (
-          <Button
-            label={t('ride.invite.rotate')}
-            variant="ghost"
-            onPress={onRotate}
-            loading={busy}
-          />
-        ) : null}
+          style={({ pressed }) => [styles.share, pressed && styles.sharePressed, !invite && styles.dim]}
+        >
+          <Text style={styles.shareLabel}>{t('ride.invite.share')}</Text>
+        </Pressable>
       </View>
-      {rotate ? <Text style={styles.hint}>{t('ride.invite.rotateHint')}</Text> : null}
+
+      <Text style={styles.link} numberOfLines={1} selectable>
+        {invite?.link ?? ' '}
+      </Text>
     </View>
   );
 }
@@ -133,38 +151,107 @@ const styles = StyleSheet.create({
     borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: colors.border,
-    padding: space.lg,
+    padding: space.md,
     gap: space.md,
-    alignItems: 'center',
   },
   label: {
     color: colors.muted,
-    fontSize: type.caption,
-    fontWeight: '600',
+    fontFamily: fonts.monoMedium,
+    fontSize: 11,
+    letterSpacing: 1.5,
+  },
+  top: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+  },
+  codeColumn: {
+    flex: 1,
+    minWidth: 0,
+    gap: space.sm,
+    alignItems: 'flex-start',
   },
   code: {
     color: colors.text,
-    fontSize: 40,
-    fontWeight: '800',
-    letterSpacing: 6,
+    fontFamily: fonts.monoMedium,
+    fontSize: 32,
+    letterSpacing: 3.5,
+  },
+  rotate: {
+    minHeight: 44,
+    justifyContent: 'center',
+    paddingHorizontal: 12,
+    borderRadius: radius.sm,
+    backgroundColor: colors.surfaceRaised,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  rotatePressed: {
+    borderColor: colors.accent,
+  },
+  rotateLabel: {
+    color: colors.text,
+    fontFamily: fonts.monoMedium,
+    fontSize: 13,
   },
   qr: {
-    padding: space.sm,
+    width: 96,
+    height: 96,
+    padding: 6,
     backgroundColor: '#FFFFFF',
-    borderRadius: radius.md,
+    borderRadius: radius.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   actions: {
-    alignSelf: 'stretch',
+    flexDirection: 'row',
     gap: space.sm,
   },
-  hint: {
+  copy: {
+    flex: 1,
+    minHeight: 56,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius.md,
+    backgroundColor: colors.accent,
+  },
+  copyPressed: {
+    backgroundColor: colors.accentPressed,
+  },
+  copyLabel: {
+    color: colors.bg,
+    fontFamily: fonts.sansBold,
+    fontSize: 16,
+  },
+  share: {
+    minHeight: 56,
+    paddingHorizontal: space.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius.md,
+    backgroundColor: colors.surfaceRaised,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  sharePressed: {
+    borderColor: colors.accent,
+  },
+  shareLabel: {
+    color: colors.text,
+    fontFamily: fonts.monoMedium,
+    fontSize: 14,
+  },
+  dim: {
+    opacity: 0.5,
+  },
+  link: {
     color: colors.muted,
-    fontSize: type.caption,
-    textAlign: 'center',
+    fontFamily: fonts.mono,
+    fontSize: 12,
   },
   error: {
     color: colors.danger,
+    fontFamily: fonts.sans,
     fontSize: type.caption,
-    textAlign: 'center',
   },
 });

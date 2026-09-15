@@ -10,7 +10,7 @@ module.exports = defineConfig([
   },
   {
     // Build-time scripts and config plugins run in Node, not in the app.
-    files: ['scripts/**/*.js', 'plugins/**/*.js', '*.config.js', 'app.config.js'],
+    files: ['scripts/**/*.js', 'scripts/**/*.mjs', 'plugins/**/*.js', '*.config.js', 'app.config.js'],
     languageOptions: { globals: globals.node },
   },
 ]);

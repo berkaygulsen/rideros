@@ -1,6 +1,6 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
 
-import { colors, hitTarget, radius, space, type } from '@/theme/tokens';
+import { colors, fonts, hitTarget, radius, space, type } from '@/theme/tokens';
 
 type Variant = 'primary' | 'secondary' | 'ghost';
 
@@ -20,7 +20,7 @@ export function Button({
   loading = false,
 }: ButtonProps) {
   const isDisabled = disabled || loading;
-  const spinnerColor = variant === 'primary' ? colors.text : colors.accent;
+  const spinnerColor = variant === 'primary' ? colors.bg : colors.accent;
 
   return (
     <Pressable
@@ -41,6 +41,7 @@ export function Button({
         <Text
           style={[
             styles.label,
+            variant === 'primary' && styles.primaryLabel,
             variant === 'ghost' && styles.ghostLabel,
             isDisabled && styles.disabledLabel,
           ]}
@@ -62,8 +63,12 @@ const styles = StyleSheet.create({
   },
   label: {
     color: colors.text,
+    fontFamily: fonts.sansBold,
     fontSize: type.body,
-    fontWeight: '700',
+  },
+  // Dark text on orange: white on #FF6A00 is under three to one.
+  primaryLabel: {
+    color: colors.bg,
   },
   ghostLabel: {
     color: colors.accent,

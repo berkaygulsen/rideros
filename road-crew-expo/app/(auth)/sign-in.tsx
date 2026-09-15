@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/Button';
 import { Screen } from '@/components/ui/Screen';
+import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { TextField } from '@/components/ui/TextField';
 import { authErrorKey } from '@/lib/auth-errors';
 import { useAuthStore } from '@/store/auth';
@@ -33,7 +34,7 @@ export default function SignInScreen() {
 
   return (
     <Screen scroll>
-      <Text style={styles.title}>{t('signIn.title')}</Text>
+      <ScreenHeader title={t('signIn.title')} />
       <View style={styles.form}>
         <TextField
           label={t('auth.email')}
@@ -65,7 +66,6 @@ export default function SignInScreen() {
           variant="ghost"
           onPress={() => router.push('/(auth)/forgot-password')}
         />
-        <Text style={styles.note}>{t('signIn.socialLater')}</Text>
         <Button
           label={t('signIn.noAccount')}
           variant="ghost"

@@ -1,19 +1,26 @@
 import { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import * as FileSystem from 'expo-file-system/legacy';
+import { StyleSheet, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import * as Sharing from 'expo-sharing';
 import { useTranslation } from 'react-i18next';
 
 import { RouteMap } from '@/components/ride/RouteMap';
 import { Button } from '@/components/ui/Button';
 import { Screen } from '@/components/ui/Screen';
-import { getHistory, getRideGPX, type HistoryDetail } from '@/lib/api';
-import { formatDateTime, formatDistance, formatDuration } from '@/lib/format';
-import { isProError, rideErrorKey } from '@/lib/ride-errors';
+import { Overline, ScreenHeader } from '@/components/ui/ScreenHeader';
+import { StatGrid } from '@/components/ui/StatGrid';
+import { getHistory, type HistoryDetail } from '@/lib/api';
+import {
+  distanceParts,
+  formatDateTime,
+  formatDistance,
+  formatDuration,
+  speedParts,
+} from '@/lib/format';
+import { maxSpeed } from '@/lib/group';
+import { rideErrorKey } from '@/lib/ride-errors';
 import { requireToken } from '@/lib/session';
 import { useAuthStore } from '@/store/auth';
-import { colors, radius, space, type } from '@/theme/tokens';
+import { colors, fonts, radius, space, type } from '@/theme/tokens';
 
 export default function HistoryDetailScreen() {
   const { t, i18n } = useTranslation();
@@ -21,8 +28,6 @@ export default function HistoryDetailScreen() {
   const unit = useAuthStore((state) => state.profile?.unit_system ?? 'metric');
   const [detail, setDetail] = useState<HistoryDetail | null>(null);
   const [errorKey, setErrorKey] = useState<string | null>(null);
-  const [exporting, setExporting] = useState(false);
-  const [needsPro, setNeedsPro] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -46,185 +51,153 @@ export default function HistoryDetailScreen() {
   if (!detail) {
     return (
       <Screen>
-        <Button label={t('common.back')} variant="ghost" onPress={() => router.back()} />
+        <ScreenHeader title={t('history.title')} />
         <Text style={styles.wait}>{errorKey ? t(errorKey) : t('common.loading')}</Text>
       </Screen>
     );
   }
 
   const myDuration = detail.sessions.reduce((max, s) => Math.max(max, s.duration_s), 0);
-
-  const onExport = () => {
-    setExporting(true);
-    setErrorKey(null);
-    void (async () => {
-      try {
-        const { body, filename } = await getRideGPX(await requireToken(), id);
-        // Write it out first: the share sheet hands over a file, not a string.
-        const target = `${FileSystem.cacheDirectory ?? ''}${filename}`;
-        await FileSystem.writeAsStringAsync(target, body);
-        if (await Sharing.isAvailableAsync()) {
-          await Sharing.shareAsync(target, {
-            mimeType: 'application/gpx+xml',
-            dialogTitle: filename,
-          });
-        }
-      } catch (error) {
-        setNeedsPro(isProError(error));
-        setErrorKey(rideErrorKey(error));
-      } finally {
-        setExporting(false);
-      }
-    })();
-  };
+  const distance = distanceParts(detail.distance_m, unit);
+  // Average over the time actually spent riding, not wall clock.
+  const average = speedParts(
+    myDuration > 0 ? detail.distance_m / myDuration : undefined,
+    unit,
+  );
+  const top = speedParts(maxSpeed(detail.route), unit);
 
   return (
-    <View style={styles.screen}>
-      <View style={styles.map}>
-        <RouteMap route={detail.route} events={detail.events} />
-      </View>
+    <Screen scroll>
+      <ScreenHeader
+        overline={t('history.finished', {
+          date: formatDateTime(detail.ride.ended_at, i18n.language),
+        }).toLocaleUpperCase(i18n.language)}
+        title={detail.ride.title}
+      />
 
-      <ScrollView style={styles.panel} contentContainerStyle={styles.panelContent}>
-        <Button label={t('common.back')} variant="ghost" onPress={() => router.back()} />
-        <Text style={styles.title}>{detail.ride.title}</Text>
-        <Text style={styles.meta}>{formatDateTime(detail.ride.ended_at, i18n.language)}</Text>
-
-        <View style={styles.stats}>
-          <Stat label={t('history.distance')} value={formatDistance(detail.distance_m, unit)} />
-          <Stat label={t('history.duration')} value={formatDuration(myDuration)} />
-          <Stat label={t('history.riders')} value={String(detail.sessions.length)} />
+      {(detail.route?.length ?? 0) > 0 ? (
+        <View style={styles.mapCard}>
+          <RouteMap route={detail.route} events={detail.events} />
         </View>
+      ) : null}
 
-        {errorKey ? <Text style={styles.error}>{t(errorKey)}</Text> : null}
-        {needsPro ? (
-          <Button label={t('paywall.open')} onPress={() => router.push('/(app)/paywall')} />
-        ) : (
-          <Button
-            label={t('history.exportGpx')}
-            variant="secondary"
-            onPress={onExport}
-            loading={exporting}
-          />
-        )}
+      <StatGrid
+        items={[
+          { label: t('history.duration'), value: formatDuration(myDuration, i18n.language) },
+          { label: t('history.distance'), value: distance.value, unit: distance.unit },
+          { label: t('history.average'), value: average.value, unit: average.unit },
+          { label: t('history.top'), value: top.value, unit: top.unit },
+        ]}
+      />
 
-        <Text style={styles.section}>{t('history.riders')}</Text>
+      {errorKey ? <Text style={styles.error}>{t(errorKey)}</Text> : null}
+
+      <View style={styles.section}>
+        <Overline>{t('history.ridersOverline', { n: detail.sessions.length })}</Overline>
         {detail.sessions.map((session) => (
           <View key={session.user_id} style={styles.row}>
+            <View style={styles.avatar}>
+              <Text style={styles.initials}>
+                {(session.display_name || session.username).slice(0, 2).toLocaleUpperCase('tr')}
+              </Text>
+            </View>
             <Text style={styles.rowName} numberOfLines={1}>
               {session.display_name || session.username}
             </Text>
-            <Text style={styles.rowMeta}>
-              {formatDistance(session.distance_m, unit)} · {formatDuration(session.duration_s)}
-            </Text>
+            <Text style={styles.rowMeta}>{formatDistance(session.distance_m, unit)}</Text>
           </View>
         ))}
+      </View>
 
-        {detail.events.length > 0 ? (
-          <>
-            <Text style={styles.section}>{t('history.events')}</Text>
-            {detail.events.map((event) => (
-              <View key={event.id} style={styles.row}>
-                <Text style={styles.rowName} numberOfLines={1}>
-                  {t(`history.event.${event.type}`, { defaultValue: event.type })}
-                  {event.display_name ? ` · ${event.display_name}` : ''}
-                </Text>
-                <Text style={styles.rowMeta}>
-                  {formatDateTime(event.created_at, i18n.language)}
-                </Text>
-              </View>
-            ))}
-          </>
-        ) : null}
-      </ScrollView>
-    </View>
-  );
-}
+      {detail.events.length > 0 ? (
+        <View style={styles.section}>
+          <Overline>{t('history.events')}</Overline>
+          {detail.events.map((event) => (
+            <View key={event.id} style={styles.row}>
+              <Text style={styles.rowName} numberOfLines={1}>
+                {t(`history.event.${event.type}`, { defaultValue: event.type })}
+                {event.display_name ? ` · ${event.display_name}` : ''}
+              </Text>
+              <Text style={styles.rowMeta}>{formatDateTime(event.created_at, i18n.language)}</Text>
+            </View>
+          ))}
+        </View>
+      ) : null}
 
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <View style={styles.stat}>
-      <Text style={styles.statLabel}>{label}</Text>
-      <Text style={styles.statValue}>{value}</Text>
-    </View>
+      <View style={styles.actions}>
+        <Button
+          label={t('history.exportGpx')}
+          variant="secondary"
+          onPress={() => router.push(`/(app)/gpx/${id}`)}
+        />
+      </View>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: colors.bg,
-  },
-  map: {
-    flex: 1,
-  },
-  panel: {
-    maxHeight: '55%',
-    borderTopWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.bg,
-  },
-  panelContent: {
-    padding: space.lg,
-    gap: space.sm,
-    paddingBottom: space.xxl,
-  },
-  title: {
-    color: colors.text,
-    fontSize: type.title,
-    fontWeight: '800',
-  },
-  meta: {
-    color: colors.muted,
-    fontSize: type.caption,
-  },
-  stats: {
-    flexDirection: 'row',
-    gap: space.lg,
-    paddingVertical: space.md,
-  },
-  stat: {
-    gap: 2,
-  },
-  statLabel: {
-    color: colors.muted,
-    fontSize: type.caption,
-  },
-  statValue: {
-    color: colors.text,
-    fontSize: type.body,
-    fontWeight: '700',
-  },
-  section: {
-    color: colors.text,
-    fontSize: type.body,
-    fontWeight: '700',
-    marginTop: space.md,
-  },
-  row: {
-    backgroundColor: colors.surface,
+  mapCard: {
+    height: 180,
     borderRadius: radius.md,
+    overflow: 'hidden',
     borderWidth: 1,
     borderColor: colors.border,
-    padding: space.md,
-    gap: 2,
+    marginBottom: space.lg,
+  },
+  section: {
+    gap: space.sm,
+    marginTop: space.lg,
+  },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+    minHeight: 56,
+    paddingVertical: space.sm,
+    paddingHorizontal: space.md,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.md,
+  },
+  avatar: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: colors.surfaceRaised,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  initials: {
+    color: colors.muted,
+    fontFamily: fonts.monoMedium,
+    fontSize: 13,
   },
   rowName: {
+    flex: 1,
+    minWidth: 0,
     color: colors.text,
-    fontSize: type.body,
-    fontWeight: '600',
+    fontFamily: fonts.sansBold,
+    fontSize: 14,
   },
   rowMeta: {
     color: colors.muted,
-    fontSize: type.caption,
+    fontFamily: fonts.mono,
+    fontSize: 13,
   },
-  error: {
-    color: colors.danger,
-    fontSize: type.caption,
+  actions: {
+    marginTop: space.lg,
+    gap: space.sm,
   },
   wait: {
     color: colors.muted,
+    fontFamily: fonts.sans,
     fontSize: type.body,
-    textAlign: 'center',
-    paddingTop: space.xxl,
+  },
+  error: {
+    color: colors.danger,
+    fontFamily: fonts.sans,
+    fontSize: type.caption,
+    marginTop: space.md,
   },
 });

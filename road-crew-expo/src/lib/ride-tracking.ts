@@ -4,11 +4,21 @@ import * as TaskManager from "expo-task-manager";
 import { Platform } from "react-native";
 
 import i18n from "@/i18n";
-import { ApiError, putLocation } from "@/lib/api";
-import { getAccessToken } from "@/lib/supabase";
+import { ApiError, getLocations, getRide, putLocation } from "@/lib/api";
+import { formation } from "@/lib/group";
+import {
+  endRideActivity,
+  isRideActivityLive,
+  isRideActivitySupported,
+  startRideActivity,
+  updateRideActivity,
+} from "@/lib/live-activity";
+import { getAccessToken, supabase } from "@/lib/supabase";
 
 const TASK = "rider-os-ride-location";
 const RIDE_KEY = "rider-os.tracking.ride-id";
+/** What the Live Activity needs and a location fix does not carry. */
+const ACTIVITY_KEY = "rider-os.tracking.activity";
 
 export type TrackingMode = "balanced" | "high";
 
@@ -81,6 +91,9 @@ TaskManager.defineTask<{ locations: Location.LocationObject[] }>(
       // A dropped fix is not worth retrying: another one is seconds away.
       console.warn("location post failed", err);
     }
+    // Last, and never in the way: the lock screen is the least important thing
+    // this task does.
+    await refreshRideActivity(token, rideId);
   },
 );
 
@@ -119,6 +132,125 @@ function normalizeSpeed(speed: number | null): number | undefined {
   return Math.min(speed, 200);
 }
 
+/**
+ * The ride's Live Activity (iOS lock screen and Dynamic Island).
+ *
+ * It hangs off tracking rather than off the ride screen because it has to keep
+ * moving with the screen closed and the phone locked, which is the only state
+ * that makes a lock-screen activity worth having. Every call into
+ * src/lib/live-activity.ts is already a no-op everywhere it cannot work, so
+ * nothing below is conditional on the platform.
+ */
+
+/** Ride facts a location fix does not carry, stashed when tracking starts. */
+type ActivityContext = {
+  /** Epoch milliseconds the ride started, for the elapsed clock. */
+  startedAt: number;
+  /** The rider's own id, to find their distance among the group's positions. */
+  selfId: string;
+};
+
+/**
+ * An SOS is a moment, not a mode: the activity stays red for this long after
+ * one, then goes back to normal on its own.
+ */
+const SOS_WINDOW_MS = 5 * 60_000;
+
+let sosUntil = 0;
+
+/**
+ * Turns the activity red. Held in memory only: a ride that outlives the app
+ * process comes back without it, which is the right answer — an alert nobody
+ * is looking at any more should not still be flashing an hour later.
+ */
+export function markRideSos(): void {
+  sosUntil = Date.now() + SOS_WINDOW_MS;
+}
+
+export function clearRideSos(): void {
+  sosUntil = 0;
+}
+
+/** One refresh at a time: a slow link must not queue them up behind each other. */
+let refreshing = false;
+
+/**
+ * Pushes the three figures the in-app HUD shows. Costs one GET per fix, which
+ * is the only way to learn the group's spread with no socket open.
+ */
+async function refreshRideActivity(token: string, rideId: string): Promise<void> {
+  // Android, Expo Go, an activity the rider has swiped away: the GET below is
+  // the only extra network this feature costs, so do not spend it on a lock
+  // screen that will never show it.
+  if (refreshing || !isRideActivityLive()) {
+    return;
+  }
+  refreshing = true;
+  try {
+    const raw = await AsyncStorage.getItem(ACTIVITY_KEY);
+    if (!raw) {
+      return;
+    }
+    const context = JSON.parse(raw) as ActivityContext;
+    const { riders } = await getLocations(token, rideId);
+    const self = riders.find((rider) => rider.user_id === context.selfId);
+    await updateRideActivity({
+      elapsedSeconds: (Date.now() - context.startedAt) / 1000,
+      distanceM: self?.distance_m ?? 0,
+      // formation() drops riders whose fixes have gone stale, so this is the
+      // same figure LiveHud labels YAYILIM.
+      spreadM: formation(riders).spreadM,
+      sos: sosUntil > Date.now(),
+    });
+  } catch {
+    // A missed refresh costs a stale tile for a few seconds. The fix above has
+    // already been posted, which is the part that matters.
+  } finally {
+    refreshing = false;
+  }
+}
+
+/**
+ * Looks up the ride's title and start time, then opens the activity. Called
+ * without awaiting so a slow lookup never delays the GPS starting.
+ */
+async function openRideActivity(rideId: string): Promise<void> {
+  // Nothing to open on Android, in Expo Go, or when the rider has turned Live
+  // Activities off — and no reason to spend a round trip finding out.
+  if (!isRideActivitySupported()) {
+    return;
+  }
+  try {
+    const token = await getAccessToken();
+    if (!token) {
+      return;
+    }
+    const [ride, session] = await Promise.all([
+      getRide(token, rideId),
+      supabase?.auth.getSession() ?? Promise.resolve(null),
+    ]);
+    const selfId = session?.data.session?.user.id;
+    if (!selfId) {
+      return;
+    }
+    // The ride may have been left while this was in flight; starting an
+    // activity for it now would leave one nothing ever ends.
+    if ((await AsyncStorage.getItem(RIDE_KEY)) !== rideId) {
+      return;
+    }
+    await AsyncStorage.setItem(
+      ACTIVITY_KEY,
+      JSON.stringify({
+        startedAt: ride.started_at ? new Date(ride.started_at).getTime() : Date.now(),
+        selfId,
+      } satisfies ActivityContext),
+    );
+    await startRideActivity({ title: ride.title });
+  } catch {
+    // No title, no activity. The ride is unaffected.
+  }
+}
+
 export async function requestTrackingPermissions(): Promise<PermissionOutcome> {
   const foreground = await Location.requestForegroundPermissionsAsync();
   if (!foreground.granted) {
@@ -153,10 +285,16 @@ export async function startRideTracking(
           }
         : undefined,
   });
+  // Deliberately not awaited: it needs a round trip for the ride's title, and
+  // the caller is waiting to know that the GPS is running, not the lock screen.
+  void openRideActivity(rideId);
 }
 
 export async function stopRideTracking(): Promise<void> {
   await AsyncStorage.removeItem(RIDE_KEY);
+  await AsyncStorage.removeItem(ACTIVITY_KEY);
+  clearRideSos();
+  await endRideActivity();
   if (await Location.hasStartedLocationUpdatesAsync(TASK)) {
     await Location.stopLocationUpdatesAsync(TASK);
   }
@@ -168,7 +306,14 @@ export async function stopRideTracking(): Promise<void> {
  */
 export async function stopOrphanedTracking(): Promise<void> {
   const rideId = await AsyncStorage.getItem(RIDE_KEY);
-  if (!rideId && (await Location.hasStartedLocationUpdatesAsync(TASK))) {
+  if (rideId) {
+    return;
+  }
+  // The same force-kill leaves the Live Activity on the lock screen with
+  // nothing left holding a handle to it.
+  await AsyncStorage.removeItem(ACTIVITY_KEY);
+  await endRideActivity();
+  if (await Location.hasStartedLocationUpdatesAsync(TASK)) {
     await Location.stopLocationUpdatesAsync(TASK);
   }
 }

@@ -1,5 +1,6 @@
 export const tr = {
   common: {
+    save: "Kaydet",
     back: "Geri",
     cancel: "Vazgeç",
     close: "Kapat",
@@ -10,6 +11,7 @@ export const tr = {
     name: "Rider OS",
   },
   welcome: {
+    headline: "Kafileyi\nbirlikte tut",
     tagline:
       "Motorcular için tek grup ses kanalı — herkes farklı intercom kullansa da.",
     signIn: "Giriş yap",
@@ -19,13 +21,12 @@ export const tr = {
     forgotPassword: "Şifreni mi unuttun?",
     title: "Giriş yap",
     submit: "Devam et",
-    socialLater: "Apple ve Google girişi sonraki fazda gelecek.",
     noAccount: "Hesabın yok mu? Kayıt ol",
   },
   signUp: {
+    subtitle: "E-posta ve şifre yeterli. Adını bir sonraki adımda soracağız.",
     title: "Kayıt ol",
     submit: "Devam et",
-    socialLater: "Apple ve Google girişi sonraki fazda gelecek.",
     haveAccount: "Zaten hesabın var mı? Giriş yap",
     checkEmailTitle: "E-postanı kontrol et",
     checkEmailBody:
@@ -69,6 +70,7 @@ export const tr = {
     },
   },
   profile: {
+    step: "ADIM 2 / 2",
     title: "Profilini kur",
     body: "Sürüşlerde görünecek adını seç.",
     username: "Kullanıcı adı",
@@ -95,6 +97,12 @@ export const tr = {
     retry: "Tekrar dene",
   },
   home: {
+    rideRunning: "SÜRÜŞ DEVAM EDİYOR",
+    elapsed: "Süre",
+    upcoming: "YAKLAŞAN",
+    rideCount: "{{n}} sürüş",
+    historyHint: "Biten sürüşlerin, süre ve mesafeleriyle.",
+    schedulesHint: "Her hafta kendiliğinden açılan sürüşler.",
     hello: "Selam {{name}}",
     title: "Sürüşler",
     emptyTitle: "Henüz sürüş yok",
@@ -108,6 +116,27 @@ export const tr = {
     signOut: "Çıkış yap",
   },
   account: {
+    metric: "Metrik (km)",
+    imperial: "İmperyal (mil)",
+    deleteNoteData: "Sürüş geçmişin, rotaların ve kulüp gönderilerin silinir.",
+    deleteNoteClubs:
+      "Sahibi olduğun kulüpler için önce yeni bir sahip atamalısın.",
+    deleteNoteBilling:
+      "Rider Pro aboneliği App Store üzerinden ayrıca iptal edilmelidir.",
+    deleteConfirmLabel: "Onay için \"{{word}}\" yaz",
+    settings: "Ayarlar",
+    myHistory: "Sürüş geçmişim",
+    planPro: "Rider Pro",
+    planFree: "Ücretsiz",
+    proOverline: "RIDER PRO",
+    proBody:
+      "Sınırsız geçmiş, GPX dışa aktarma, 20 kişilik sürüşler ve kulüpler.",
+    language: "Uygulama dili",
+    version: "Sürüm",
+    sectionRiding: "Sürüş",
+    sectionAccount: "Hesap bilgileri",
+    sectionSubscription: "Abonelik",
+    sectionLegal: "Yasal",
     title: "Hesap",
     back: "Geri",
     username: "Kullanıcı adı",
@@ -128,7 +157,24 @@ export const tr = {
     deleteFailedBody:
       "Bir şeyler ters gitti. Bağlantını kontrol edip tekrar dene.",
   },
+  editRide: {
+    short: "Düzenle",
+    title: "Sürüşü düzenle",
+    ownerOnly: "Yalnızca sahip",
+    capacityNote:
+      "Kapasiteyi plan belirler; Rider Pro 20 motorcuya çıkarır. Katılanların altına inemez.",
+    cancelTitle: "Sürüşü iptal et?",
+    cancelBody:
+      "{{n}} motorcuya iptal bildirimi gider, lobi kapanır ve kod geçersiz olur. Geri alınamaz.",
+    cancelConfirm: "Evet, iptal et",
+  },
   createRide: {
+    subtitle: "Rota planlamıyoruz; sürüşün bir adı, saati ve kafilesi var.",
+    date: "Tarih",
+    time: "Saat",
+    capacity: "Kapasite",
+    seats: "{{n}} motorcu",
+    seatsUpsell: "Rider Pro 20 motorcuya çıkarır.",
     title: "Yeni sürüş",
     name: "Sürüş adı",
     namePlaceholder: "Cumartesi Şile turu",
@@ -142,7 +188,28 @@ export const tr = {
     clearTime: "Temizle",
     submit: "Sürüşü oluştur",
   },
+  invite: {
+    tag: "DAVET",
+    signInTag: "GİRİŞ GEREKLİ",
+    rideOverline: "Sürüş daveti",
+    clubOverline: "Kulüp daveti",
+    owner: "Sahip",
+    when: "Tarih",
+    joined: "Katılan",
+    members: "Motorcu",
+    notNow: "Şimdi değil",
+    afterSignIn: "Girişten sonra doğrudan bu sürüşün lobisine dönersin.",
+    afterSignInClub: "Girişten sonra doğrudan bu kulübe dönersin.",
+    signInAndJoin: "Giriş yap ve katıl",
+    createAccount: "Hesap oluştur",
+    joinClub: "Kulübe katıl",
+  },
   join: {
+    subtitle: "Altı karakterli kodu gir ya da QR'ı okut.",
+    codeHint: "Altı karakter. 0, O, 1 ve I kullanılmaz.",
+    or: "VEYA",
+    camera: "KAMERA",
+    enableCamera: "Kameraya izin ver",
     title: "Sürüşe katıl",
     body: "Gruptaki QR kodu okut ya da altı karakterlik kodu yaz.",
     code: "Sürüş kodu",
@@ -156,7 +223,39 @@ export const tr = {
       cameraDenied: "Kamera izni kapalı. Ayarlar’dan izin ver ya da kodu yaz.",
     },
   },
+  tabs: {
+    rides: "Sürüşler",
+    live: "Canlı",
+    clubs: "Kulüp",
+    profile: "Profil",
+  },
+  live: {
+    title: "Canlı",
+    open: "Canlıya dön",
+    emptyTitle: "Şu an canlı sürüş yok",
+    emptyBody:
+      "Bir sürüş başlattığında ya da canlı bir sürüşe katıldığında harita, grup sesi ve SOS burada açılır.",
+  },
   ride: {
+    lobby: {
+      label: "LOBİ",
+      countdown: "LOBİ · BAŞLAMAYA {{time}}",
+      riders: "KATILIMCILAR · {{n}}",
+      manage: "Üye yönetimi",
+      ownerNote:
+        "Sürüşü yalnızca sahip başlatabilir. Başlatınca grup sesi kanalı açılır.",
+    },
+    hud: {
+      elapsed: "SÜRE",
+      distance: "MESAFE",
+      spread: "YAYILIM",
+      together: "GRUP BİRLİKTE",
+      lagging: "{{n}} KİŞİ GERİDE",
+      lost: "{{n}} KİŞİDE SİNYAL YOK",
+    },
+    rail: {
+      ago: "{{n}} dk",
+    },
     lobbyBody:
       "Herkes burada toplanır. Grup hazır olunca sahibi sürüşü başlatır.",
     waitingForOwner: "Sahibin sürüşü başlatması bekleniyor…",
@@ -190,10 +289,12 @@ export const tr = {
       cancelled: "Bu sürüş iptal edildi.",
     },
     invite: {
+      title: "DAVET",
+      copyLink: "Bağlantıyı kopyala",
       label: "Sürüş kodu",
       copy: "Kodu kopyala",
       copied: "Kopyalandı",
-      share: "Bağlantıyı paylaş",
+      share: "Paylaş",
       message: "Rider OS’ta sürüşüme katıl: {{link}}",
       rotate: "Yeni kod",
       rotateHint: "Yeni kod, eski bağlantıyı ve QR’ı geçersiz kılar.",
@@ -206,6 +307,12 @@ export const tr = {
       transfer: "Sürüşü devret",
       kick: "Sürüşten çıkar",
     },
+    strip: {
+      spread: "YAYILIM",
+      front: "önde",
+      noSignal: "sinyal yok",
+      riding: "yolda",
+    },
     follow: {
       me: "Beni takip et",
       leader: "Lideri takip et",
@@ -217,6 +324,14 @@ export const tr = {
       body: "Sürüş boyunca konumun grupla paylaşılır.",
     },
     sos: {
+      holdTitle: "Basılı tut",
+      holdBody:
+        "Bırakırsan iptal olur. Tamamlanınca gruptaki herkese bildirim ve son konumun gider.",
+      holdHint: "1 SN BASILI",
+      sentTitle: "SOS gönderildi · {{clock}}",
+      sentBody: "{{n}} motorcuya bildirim gitti. Son konumun haritada işaretli.",
+      showOnMap: "Haritada göster",
+      callEmergency: "112'yi ara",
       label: "SOS",
       holding: "Basılı tut…",
       hold: "Grubu uyarmak için bir saniye basılı tut",
@@ -224,7 +339,29 @@ export const tr = {
       alertBody: "Kapatmak için dokun. Konumu haritada işaretli.",
     },
   },
+  gpx: {
+    title: "Dışa aktar",
+    pendingName: "Rota dosyası",
+    meta: "{{points}} nokta · ~{{size}} KB",
+    prepare: "Dosyayı hazırla",
+    share: "Paylaş",
+    aboutOverline: "Dosya hakkında",
+    about:
+      "GPX dışa aktarma Rider Pro özelliğidir. Dosyada yalnızca senin rotan var; diğer katılımcıların adları ve konumları yer almaz. Kurviger, Calimoto, Garmin ve GPX okuyan her uygulamaya paylaşım sayfasından aktarabilirsin.",
+    state: {
+      idle: "hazır değil",
+      working: "hazırlanıyor",
+      ready: "hazır",
+      failed: "başarısız",
+    },
+  },
   history: {
+    top: "Azami",
+    finished: "Sürüş bitti · {{date}}",
+    average: "Ortalama",
+    ridersOverline: "KATILIMCILAR · {{n}}",
+    all: "TÜM SÜRÜŞLER",
+    longestShort: "En uzun",
     title: "Sürüş geçmişi",
     empty: "Biten sürüşler burada görünür.",
     distance: "Mesafe",
@@ -243,6 +380,7 @@ export const tr = {
     },
   },
   readiness: {
+    checkPermissions: "İzinleri kontrol et",
     title: "İlk sürüşünden önce",
     body: "Telefonlar arka plandaki uygulamaları susturur. Şimdi iki dakika, kimsenin seni duymadığı bir sürüşü kurtarır.",
     androidLocation:
@@ -277,7 +415,9 @@ export const tr = {
       description: "Hakkında",
       descriptionPlaceholder: "Kadıköy çıkışlı pazar sabahı turları",
       visibility: "Kimler katılabilir",
+      private: "Özel",
       privateHint: "Kod veya QR gerekir",
+      public: "Herkese açık",
       publicHint: "Bağlantısı olan herkes",
       submit: "Kulübü kur",
       channelsHint:
@@ -306,6 +446,17 @@ export const tr = {
       delete: "Kanalı sil",
     },
     post: {
+      stats: "{{likes}} beğeni · {{comments}} yorum",
+      menu: "Gönderi menüsü",
+      like: "Beğen",
+      comment: "Yorum",
+      comments: "Yorumlar",
+      noComments: "Henüz yorum yok. İlk yazan sen ol.",
+      commentPlaceholder: "Yorum yaz…",
+      deleteComment: "Yorumu sil",
+      pinnedShort: "sabitlendi",
+      send: "Gönder",
+      pinnedOverline: "SABİTLENMİŞ DUYURU",
       someone: "Biri",
       removed: "Bu gönderi kaldırıldı.",
       pin: "Yukarı sabitle",
@@ -319,6 +470,7 @@ export const tr = {
       rideClosed: "Bu sürüş bitti",
     },
     composer: {
+      uploading: "Fotoğraf yükleniyor…",
       placeholder: "Kulübe yaz…",
       readOnly: "Bu kanala yalnız sahip ve moderatörler yazabilir.",
       addPhoto: "Fotoğraf ekle",
@@ -326,6 +478,8 @@ export const tr = {
       send: "Gönder",
     },
     member: {
+      title: "Üyeler",
+      counts: "{{n}} motorcu · {{owners}} sahip · {{moderators}} moderatör",
       makeRole: "{{role}} yap",
       ban: "Kulüpten çıkar",
       leave: "Kulüpten ayrıl",
@@ -333,6 +487,7 @@ export const tr = {
         "Akışı ve kulüp sürüşlerini görmeyi bırakırsın. Kodla tekrar katılabilirsin.",
     },
     settings: {
+      joining: "Katılım",
       title: "Kulüp ayarları",
       save: "Değişiklikleri kaydet",
       channels: "Kanallar",
@@ -386,7 +541,84 @@ export const tr = {
       photosOff: "Bu sunucuda fotoğraf yükleme henüz kurulu değil.",
     },
   },
+  permissions: {
+    title: "Üç izin",
+    body: "Sürüş boyunca çalışması gereken şeyler bunlar. Hepsini birden isteyelim.",
+    deniedTitle: "İzin verilmedi",
+    deniedBody: "Aşağıdakiler kapalı olduğu sürece çalışmaz. Ayarlar'dan açabilirsin.",
+    location: "Konum",
+    locationBody: "Gruptakilerin seni haritada görmesi için. Sürüş bitince paylaşım durur.",
+    microphone: "Mikrofon",
+    microphoneBody: "Grup sesi için. Konuşmalar kaydedilmez, hiçbir yerde saklanmaz.",
+    notifications: "Bildirimler",
+    notificationsBody: "Sürüş başladığında, bittiğinde ve biri SOS verdiğinde haber alırsın.",
+    backgroundNote:
+      "iOS mikrofon iznini ilk konuşmada sorar. Ekran kilitliyken sesin kesilmemesi için Ayarlar'da konum iznini \"Uygulamayı kullanırken\" bırak.",
+    ask: "İzinleri iste",
+    done: "Hazırsın",
+    state: {
+      unknown: "sorulmadı",
+      granted: "açık",
+      denied: "kapalı",
+    },
+  },
+  notifications: {
+    title: "Bildirimler",
+    emptyTitle: "Henüz bildirim yok",
+    emptyBody:
+      "Bir sürüş başladığında, bittiğinde ya da biri SOS verdiğinde burada görünür.",
+    kind: {
+      sos: "SOS",
+      ride_started: "Sürüş başladı",
+      ride_ended: "Sürüş bitti",
+      club_post: "Kulüp duyurusu",
+      club_ride: "Yeni sürüş",
+      ride_soon: "Sürüş yaklaşıyor",
+    },
+    body: {
+      sos: "{{subject}} yardım istiyor",
+      ride_started: "{{subject}} başladı — ses kanalına katıl",
+      ride_ended: "{{subject}} sona erdi",
+      club_post: "{{subject}}",
+      club_ride: "{{subject}} — katılmak için dokun",
+      ride_soon: "{{subject}} yarım saat sonra başlıyor",
+    },
+  },
+  report: {
+    title: "Şikayet et",
+    body: "Neden şikayet ediyorsun? Bildirim bize ulaşır, karşı taraf görmez.",
+    sentTitle: "Şikayetin alındı",
+    sentBody:
+      "Gönderiyi inceleyeceğiz. Bu kişiyi hiç görmemek istiyorsan engelleyebilirsin.",
+    block: "Kullanıcıyı engelle",
+    unblock: "Engeli kaldır",
+    blocked: "Engellendi",
+    blockTitle: "{{name}} engellensin mi?",
+    blockBody:
+      "Gönderileri ve yorumları senin için görünmez olur. Aynı sürüşteyseniz haritada görünmeye devam eder — yoldaki bir motorcuyu gizlemek tehlikeli olurdu.",
+    blockedList: "Engellenenler",
+    blockedEmpty: "Kimseyi engellemedin.",
+    reason: {
+      spam: "Spam veya reklam",
+      harassment: "Taciz veya hakaret",
+      hate: "Nefret söylemi",
+      sexual: "Cinsel içerik",
+      violence: "Şiddet veya tehdit",
+      other: "Diğer",
+    },
+  },
   paywall: {
+    renewsOn: "Sonraki yenileme",
+    overline: "RIDER PRO",
+    activeOverline: "RIDER PRO ETKİN",
+    activeTitle: "Pro üyesin",
+    activePlan: "Etkin",
+    payment: "Ödeme",
+    manage: "Aboneliği yönet",
+    renews: {
+      monthly: "aylık yenilenir",
+      annual: "yıllık yenilenir",
+    },
     open: "Rider Pro’ya bak",
     title: "Rider Pro",
     body: "Bir grup sürüşünün ihtiyacı olan her şey ücretsiz ve ücretsiz kalacak. Pro, sürüşleri organize eden kişi için.",
@@ -405,6 +637,7 @@ export const tr = {
     legal:
       "İptal edilene kadar otomatik yenilenir. Mağaza hesabından yönetebilir ya da iptal edebilirsin.",
     plan: {
+      label: "Plan",
       annual: "Yıllık",
       monthly: "Aylık",
     },
@@ -448,6 +681,10 @@ export const tr = {
     },
   },
   schedules: {
+    subtitle: "Her tekrar için lobi otomatik açılır, kod sabit kalır.",
+    day: "Gün",
+    active: "Etkin",
+    summary: "{{day}} {{time}}'de sürüş bir gün önceden açılır ve gruba hatırlatma gider.",
     title: "Tekrarlayan sürüşler",
     empty: "Henüz tekrarlayan sürüş yok.",
     newTitle: "Yeni tekrarlayan sürüş",
@@ -480,6 +717,7 @@ export const tr = {
     },
   },
   voice: {
+    disconnectBody: "Sesten çıkarsın. Harita ve SOS çalışmaya devam eder.",
     retryMic: "Mikrofona izin ver",
     connect: "Sese bağlan",
     disconnect: "Bağlantıyı kes",
@@ -498,6 +736,8 @@ export const tr = {
     disconnected: "Bağlantı yok",
     inChannel: "Kanalda {{n}}",
     channelEmpty: "Kanal boş",
+    speaking: "{{name}} konuşuyor",
+    youSpeaking: "Konuşuyorsun",
     you: "sen",
     mutedTag: "sessiz",
     mute: "Mikrofonu kapat",

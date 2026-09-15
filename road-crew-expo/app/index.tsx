@@ -45,7 +45,7 @@ export default function Index() {
     return <Redirect href="/(app)/profile-setup" />;
   }
 
-  return <Redirect href="/(app)" />;
+  return <Redirect href="/(app)/(tabs)" />;
 }
 
 const styles = StyleSheet.create({

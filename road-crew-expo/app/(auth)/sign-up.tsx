@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/Button';
 import { Screen } from '@/components/ui/Screen';
+import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { TextField } from '@/components/ui/TextField';
 import { authErrorKey } from '@/lib/auth-errors';
 import { useAuthStore } from '@/store/auth';
@@ -57,7 +58,7 @@ export default function SignUpScreen() {
 
   return (
     <Screen scroll>
-      <Text style={styles.title}>{t('signUp.title')}</Text>
+      <ScreenHeader title={t('signUp.title')} subtitle={t('signUp.subtitle')} />
       <View style={styles.form}>
         <TextField
           label={t('auth.email')}
@@ -84,7 +85,6 @@ export default function SignUpScreen() {
           loading={loading}
           disabled={!email.trim() || password.length < 6}
         />
-        <Text style={styles.note}>{t('signUp.socialLater')}</Text>
         <Button
           label={t('signUp.haveAccount')}
           variant="ghost"

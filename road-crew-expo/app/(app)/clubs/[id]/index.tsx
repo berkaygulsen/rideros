@@ -5,7 +5,6 @@ import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -33,7 +32,7 @@ import {
 import { rideErrorKey } from '@/lib/ride-errors';
 import { requireToken } from '@/lib/session';
 import { useAuthStore } from '@/store/auth';
-import { colors, radius, space, type } from '@/theme/tokens';
+import { colors, fonts, radius, space, type } from '@/theme/tokens';
 
 const PAGE = 40;
 
@@ -132,7 +131,7 @@ export default function ClubScreen() {
       onClubChanged: () => void loadClub(),
       onClubDeleted: () => {
         Alert.alert(t('club.deletedTitle'), t('club.deletedBody'));
-        router.replace('/(app)/clubs');
+        router.replace('/(app)/(tabs)/clubs');
       },
     }),
     [activeChannel, loadClub, loadPinned, t],
@@ -223,32 +222,50 @@ export default function ClubScreen() {
           <Pressable
             accessibilityRole="button"
             onPress={() => router.back()}
-            style={styles.headerButton}
+            style={styles.headerText}
           >
-            <Text style={styles.headerButtonLabel}>{t('common.back')}</Text>
-          </Pressable>
-          <View style={styles.headerText}>
             <Text style={styles.headerTitle} numberOfLines={1}>
               {club.name}
             </Text>
-            <Text style={styles.headerMeta}>
-              {t('club.members', { n: club.member_count })} · {t(`club.role.${club.role}`)}
+            <Text style={styles.headerMeta} numberOfLines={1}>
+              {t('club.members', { n: club.member_count })} ·{' '}
+              <Text style={styles.headerRole}>{t(`club.role.${club.role}`)}</Text>
             </Text>
-          </View>
+          </Pressable>
+          {canModerate ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('club.manage')}
+              onPress={() => router.push(`/(app)/clubs/${club.id}/settings`)}
+              style={styles.gear}
+            >
+              <Text style={styles.gearLabel}>⚙</Text>
+            </Pressable>
+          ) : null}
+        </View>
+
+        <View style={styles.actionRow}>
+          {canModerate && !paused ? (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => router.push(`/(app)/clubs/${club.id}/schedule`)}
+              style={({ pressed }) => [styles.plan, pressed && styles.planPressed]}
+            >
+              <Text style={styles.planLabel} numberOfLines={2}>
+                {t('club.scheduleRide')}
+              </Text>
+            </Pressable>
+          ) : null}
           <Pressable
             accessibilityRole="button"
             onPress={() => router.push(`/(app)/clubs/${club.id}/members`)}
-            style={styles.headerButton}
+            style={({ pressed }) => [styles.membersButton, pressed && styles.membersPressed]}
           >
-            <Text style={styles.headerButtonLabel}>{t('club.membersShort')}</Text>
+            <Text style={styles.membersLabel}>{t('club.membersShort')}</Text>
           </Pressable>
         </View>
 
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.channels}
-        >
+        <View style={styles.channels}>
           {club.channels.map((item) => (
             <Pressable
               key={item.id}
@@ -262,21 +279,13 @@ export default function ClubScreen() {
                   styles.channelLabel,
                   item.id === activeChannel && styles.channelLabelActive,
                 ]}
+                numberOfLines={1}
               >
                 #{item.name}
               </Text>
             </Pressable>
           ))}
-          {canModerate ? (
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => router.push(`/(app)/clubs/${club.id}/settings`)}
-              style={styles.channel}
-            >
-              <Text style={styles.channelLabel}>{t('club.manage')}</Text>
-            </Pressable>
-          ) : null}
-        </ScrollView>
+        </View>
 
         {paused ? (
           <Pressable
@@ -294,13 +303,16 @@ export default function ClubScreen() {
         {pinned.length > 0 ? (
           <Pressable
             accessibilityRole="button"
-            onPress={() => setChannelId(pinned[0].channel_id)}
+            onPress={() => router.push(`/(app)/posts/${pinned[0].id}`)}
             style={styles.pinnedBar}
           >
-            <Text style={styles.pinnedLabel}>{t('club.post.pinned')}</Text>
-            <Text style={styles.pinnedBody} numberOfLines={1}>
-              {pinned[0].body || pinned[0].ride?.title || t('club.post.photo')}
-            </Text>
+            <View style={styles.pinnedMark} />
+            <View style={styles.pinnedText}>
+              <Text style={styles.pinnedLabel}>{t('club.post.pinnedOverline')}</Text>
+              <Text style={styles.pinnedBody} numberOfLines={2}>
+                {pinned[0].body || pinned[0].ride?.title || t('club.post.photo')}
+              </Text>
+            </View>
           </Pressable>
         ) : null}
 
@@ -320,21 +332,12 @@ export default function ClubScreen() {
               selfId={selfId}
               canModerate={canModerate}
               onOpenRide={(rideId) => router.push(`/(app)/ride/${rideId}`)}
+              onOpen={(target) => router.push(`/(app)/posts/${target.id}`)}
               onPin={onPin}
               onDelete={onDelete}
             />
           )}
         />
-
-        {canModerate && !paused ? (
-          <View style={styles.scheduleRow}>
-            <Button
-              label={t('club.scheduleRide')}
-              variant="secondary"
-              onPress={() => router.push(`/(app)/clubs/${club.id}/schedule`)}
-            />
-          </View>
-        ) : null}
 
         <Composer
           clubId={club.id}
@@ -357,46 +360,99 @@ const styles = StyleSheet.create({
   },
   header: {
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.sm,
+    alignItems: 'flex-start',
+    gap: space.md,
     paddingHorizontal: space.md,
-    paddingVertical: space.sm,
-    borderBottomWidth: 1,
-    borderColor: colors.border,
-  },
-  headerButton: {
-    minHeight: 44,
-    justifyContent: 'center',
-    paddingHorizontal: space.sm,
-  },
-  headerButtonLabel: {
-    color: colors.accent,
-    fontSize: type.caption,
-    fontWeight: '700',
+    paddingTop: space.sm,
   },
   headerText: {
     flex: 1,
-    gap: 2,
+    minWidth: 0,
+    gap: space.xs,
   },
   headerTitle: {
     color: colors.text,
-    fontSize: type.body,
-    fontWeight: '800',
+    fontFamily: fonts.sansBold,
+    fontSize: type.title,
+    letterSpacing: -0.5,
   },
   headerMeta: {
     color: colors.muted,
-    fontSize: type.caption,
+    fontFamily: fonts.sans,
+    fontSize: 13,
   },
-  channels: {
+  headerRole: {
+    color: colors.text,
+  },
+  gear: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: colors.surfaceRaised,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  gearLabel: {
+    color: colors.text,
+    fontFamily: fonts.mono,
+    fontSize: 16,
+  },
+  actionRow: {
+    flexDirection: 'row',
     gap: space.sm,
     paddingHorizontal: space.md,
-    paddingVertical: space.sm,
+    paddingTop: space.md,
+  },
+  plan: {
+    flex: 1,
+    minHeight: 56,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: space.sm,
+    borderRadius: radius.md,
+    backgroundColor: colors.accent,
+  },
+  planPressed: {
+    backgroundColor: colors.accentPressed,
+  },
+  planLabel: {
+    color: colors.bg,
+    fontFamily: fonts.sansBold,
+    fontSize: 14,
+    textAlign: 'center',
+  },
+  membersButton: {
+    minHeight: 56,
+    paddingHorizontal: space.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius.md,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  membersPressed: {
+    borderColor: colors.accent,
+  },
+  membersLabel: {
+    color: colors.text,
+    fontFamily: fonts.sansMedium,
+    fontSize: 14,
+  },
+  channels: {
+    flexDirection: 'row',
+    gap: space.sm,
+    paddingHorizontal: space.md,
+    paddingVertical: space.md,
   },
   channel: {
-    minHeight: 40,
+    flex: 1,
+    minHeight: 56,
+    alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: space.md,
-    borderRadius: radius.pill,
+    borderRadius: radius.md,
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
@@ -407,11 +463,47 @@ const styles = StyleSheet.create({
   },
   channelLabel: {
     color: colors.muted,
-    fontSize: type.caption,
-    fontWeight: '700',
+    fontFamily: fonts.monoMedium,
+    fontSize: 16,
   },
   channelLabelActive: {
+    color: colors.bg,
+  },
+  pinnedBar: {
+    flexDirection: 'row',
+    gap: space.md,
+    marginHorizontal: space.md,
+    marginBottom: space.md,
+    paddingVertical: 12,
+    paddingHorizontal: space.md,
+    borderRadius: radius.md,
+    backgroundColor: colors.surfaceRaised,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  pinnedMark: {
+    width: 8,
+    height: 8,
+    borderRadius: 2,
+    backgroundColor: colors.accent,
+    marginTop: 5,
+  },
+  pinnedText: {
+    flex: 1,
+    minWidth: 0,
+    gap: space.xs,
+  },
+  pinnedLabel: {
+    color: colors.accent,
+    fontFamily: fonts.monoMedium,
+    fontSize: 11,
+    letterSpacing: 1.5,
+  },
+  pinnedBody: {
     color: colors.text,
+    fontFamily: fonts.sans,
+    fontSize: 14,
+    lineHeight: 20,
   },
   paused: {
     marginHorizontal: space.md,
@@ -433,31 +525,10 @@ const styles = StyleSheet.create({
     fontSize: type.caption,
     lineHeight: 22,
   },
-  pinnedBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.sm,
-    marginHorizontal: space.md,
-    marginBottom: space.sm,
-    padding: space.sm,
-    borderRadius: radius.md,
-    backgroundColor: colors.surfaceRaised,
-    borderWidth: 1,
-    borderColor: colors.accent,
-  },
-  pinnedLabel: {
-    color: colors.accent,
-    fontSize: type.caption,
-    fontWeight: '800',
-  },
-  pinnedBody: {
-    flex: 1,
-    color: colors.text,
-    fontSize: type.caption,
-  },
   feed: {
-    gap: space.sm,
-    padding: space.md,
+    gap: space.lg,
+    paddingHorizontal: space.md,
+    paddingBottom: space.md,
     flexGrow: 1,
     justifyContent: 'flex-end',
   },

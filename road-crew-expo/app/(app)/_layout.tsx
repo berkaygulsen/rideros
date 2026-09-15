@@ -22,7 +22,7 @@ export default function AppLayout() {
   }
 
   if (profileStatus === 'ready' && onSetup) {
-    return <Redirect href="/(app)" />;
+    return <Redirect href="/(app)/(tabs)" />;
   }
 
   return (
@@ -32,25 +32,31 @@ export default function AppLayout() {
         contentStyle: { backgroundColor: colors.bg },
       }}
     >
-      <Stack.Screen name="index" />
+      <Stack.Screen name="(tabs)" />
       <Stack.Screen name="profile-setup" />
-      <Stack.Screen name="account" />
       <Stack.Screen name="ride/create" />
       <Stack.Screen name="ride/join" />
+      <Stack.Screen name="ride/edit/[id]" />
       {/* Voice and the live map own the screen; a swipe back mid-ride is a
           gesture a rider makes by accident in a tank bag. */}
       <Stack.Screen name="ride/[id]" options={{ gestureEnabled: false }} />
       <Stack.Screen name="history/index" />
       <Stack.Screen name="history/[id]" />
+      <Stack.Screen name="gpx/[id]" />
       <Stack.Screen name="paywall" />
-      <Stack.Screen name="schedules" />
-      <Stack.Screen name="clubs/index" />
+      <Stack.Screen name="settings" />
+      <Stack.Screen name="permissions" />
+      <Stack.Screen name="notifications" />
+      <Stack.Screen name="delete-account" />
+      <Stack.Screen name="schedules/index" />
+      <Stack.Screen name="schedules/new" />
       <Stack.Screen name="clubs/create" />
       <Stack.Screen name="clubs/join" />
       <Stack.Screen name="clubs/[id]/index" />
       <Stack.Screen name="clubs/[id]/members" />
       <Stack.Screen name="clubs/[id]/settings" />
       <Stack.Screen name="clubs/[id]/schedule" />
+      <Stack.Screen name="posts/[postId]" />
     </Stack>
   );
 }

@@ -1,0 +1,7 @@
+{
+  "name": "rider-live-activity",
+  "version": "1.0.0",
+  "private": true,
+  "description": "iOS Live Activity for a running ride. Autolinked as a local Expo module.",
+  "license": "UNLICENSED"
+}

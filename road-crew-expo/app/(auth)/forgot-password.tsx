@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 
 import { Button } from "@/components/ui/Button";
 import { Screen } from "@/components/ui/Screen";
+import { ScreenHeader } from "@/components/ui/ScreenHeader";
 import { TextField } from "@/components/ui/TextField";
 import { authErrorKey } from "@/lib/auth-errors";
 import { useAuthStore } from "@/store/auth";
@@ -36,7 +37,7 @@ export default function ForgotPasswordScreen() {
   if (sent) {
     return (
       <Screen scroll>
-        <Text style={styles.title}>{t("forgotPassword.sentTitle")}</Text>
+        <ScreenHeader title={t("forgotPassword.sentTitle")} />
         <View style={styles.form}>
           <Text style={styles.body}>
             {t("forgotPassword.sentBody", { email: email.trim() })}
@@ -53,9 +54,11 @@ export default function ForgotPasswordScreen() {
 
   return (
     <Screen scroll>
-      <Text style={styles.title}>{t("forgotPassword.title")}</Text>
+      <ScreenHeader
+        title={t("forgotPassword.title")}
+        subtitle={t("forgotPassword.body")}
+      />
       <View style={styles.form}>
-        <Text style={styles.body}>{t("forgotPassword.body")}</Text>
         <TextField
           label={t("auth.email")}
           value={email}

@@ -115,7 +115,7 @@ async function parseError(response: Response): Promise<ApiError> {
   return new ApiError(response.status, 'internal', 'internal error');
 }
 
-async function request<T>(
+export async function request<T>(
   path: string,
   token: string | null,
   init: { method: string; body?: unknown } = { method: 'GET' },
@@ -196,6 +196,10 @@ export type JoinPreview = {
   visibility: RideVisibility;
   status: RideStatus;
   member_count: number;
+  /** Enough to recognise the ride before signing in. */
+  owner_name: string;
+  starts_at: string | null;
+  capacity: number;
 };
 
 export type VoiceToken = {
@@ -218,6 +222,18 @@ export function createRide(token: string, body: CreateRideBody): Promise<RideDet
 
 export function getRide(token: string, rideId: string): Promise<RideDetail> {
   return request<RideDetail>(`/v1/rides/${encodeURIComponent(rideId)}`, token);
+}
+
+/** The owner's edits: everything but capacity, which the plan decides. */
+export function updateRide(
+  token: string,
+  rideId: string,
+  body: { title?: string; visibility?: RideVisibility; starts_at?: string | null },
+): Promise<RideDetail> {
+  return request<RideDetail>(`/v1/rides/${encodeURIComponent(rideId)}`, token, {
+    method: 'PATCH',
+    body,
+  });
 }
 
 export function joinRide(
@@ -407,6 +423,40 @@ export function listHistory(token: string, limit = 30, offset = 0): Promise<{ ri
 
 export function getHistory(token: string, rideId: string): Promise<HistoryDetail> {
   return request<HistoryDetail>(`/v1/history/${encodeURIComponent(rideId)}`, token);
+}
+
+/** One row in the bell. The text is rendered client-side from kind + subject. */
+export type AppNotification = {
+  id: string;
+  kind: 'sos' | 'ride_started' | 'ride_ended' | 'club_post' | 'club_ride' | 'ride_soon';
+  subject: string;
+  ride_id: string | null;
+  club_id: string | null;
+  created_at: string;
+  read: boolean;
+};
+
+export function listNotifications(
+  token: string,
+  options: { before?: string; limit?: number } = {},
+): Promise<{ notifications: AppNotification[]; unread: number }> {
+  const query = new URLSearchParams();
+  if (options.before) {
+    query.set('before', options.before);
+  }
+  if (options.limit) {
+    query.set('limit', String(options.limit));
+  }
+  const suffix = query.toString() ? `?${query.toString()}` : '';
+  return request<{ notifications: AppNotification[]; unread: number }>(
+    `/v1/notifications${suffix}`,
+    token,
+  );
+}
+
+/** Clears the badge; the list a rider has opened is a list they have seen. */
+export function markNotificationsRead(token: string): Promise<{ status: string }> {
+  return request<{ status: string }>('/v1/notifications/read', token, { method: 'POST' });
 }
 
 export function registerPushToken(
@@ -611,6 +661,11 @@ export type ClubPost = {
   deleted: boolean;
   created_at: string;
   edited_at: string | null;
+  /** Filled by the server on every post and pinned-post payload. */
+  like_count: number;
+  comment_count: number;
+  /** Whether the caller liked it, not the author. */
+  liked: boolean;
 };
 
 export function createClub(
@@ -786,6 +841,11 @@ export function pinPost(token: string, postId: string, pinned: boolean): Promise
     method: 'POST',
     body: { pinned },
   });
+}
+
+/** One post on its own, for the screen a pinned strip or a notification opens. */
+export function getPost(token: string, postId: string): Promise<ClubPost> {
+  return request<ClubPost>(`/v1/posts/${encodeURIComponent(postId)}`, token);
 }
 
 export function listPinned(token: string, clubId: string): Promise<{ posts: ClubPost[] }> {

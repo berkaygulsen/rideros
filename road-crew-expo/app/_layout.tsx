@@ -1,4 +1,14 @@
 import { DarkTheme, ThemeProvider } from '@react-navigation/native';
+import {
+  IBMPlexMono_400Regular,
+  IBMPlexMono_500Medium,
+} from '@expo-google-fonts/ibm-plex-mono';
+import {
+  SpaceGrotesk_400Regular,
+  SpaceGrotesk_500Medium,
+  SpaceGrotesk_700Bold,
+  useFonts,
+} from '@expo-google-fonts/space-grotesk';
 import * as Notifications from 'expo-notifications';
 import { router, Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -30,6 +40,13 @@ const riderTheme = {
 };
 
 export default function RootLayout() {
+  const [fontsLoaded] = useFonts({
+    SpaceGrotesk_400Regular,
+    SpaceGrotesk_500Medium,
+    SpaceGrotesk_700Bold,
+    IBMPlexMono_400Regular,
+    IBMPlexMono_500Medium,
+  });
   const bootstrap = useAuthStore((state) => state.bootstrap);
   const hydrated = useAuthStore((state) => state.hydrated);
   const session = useAuthStore((state) => state.session);
@@ -65,7 +82,9 @@ export default function RootLayout() {
     }
   }, [lastNotification, profile]);
 
-  const ready = isAuthReady(hydrated, session, profileStatus);
+  // Holding the splash until the faces land avoids the frame where every label
+  // is set in the system font and then jumps.
+  const ready = isAuthReady(hydrated, session, profileStatus) && fontsLoaded;
 
   useEffect(() => {
     if (ready) {

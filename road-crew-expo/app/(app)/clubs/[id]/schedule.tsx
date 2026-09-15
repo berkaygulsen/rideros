@@ -6,12 +6,13 @@ import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/Button';
 import { Screen } from '@/components/ui/Screen';
+import { Overline, ScreenHeader } from '@/components/ui/ScreenHeader';
 import { TextField } from '@/components/ui/TextField';
 import { getClub, scheduleClubRide, type ClubChannel } from '@/lib/api';
 import { formatDateTime } from '@/lib/format';
 import { rideErrorKey } from '@/lib/ride-errors';
 import { requireToken } from '@/lib/session';
-import { colors, hitTarget, radius, space, type } from '@/theme/tokens';
+import { colors, fonts, hitTarget, radius, space, type } from '@/theme/tokens';
 
 const HOUR_MS = 60 * 60 * 1000;
 const EPOCH = new Date(0);
@@ -76,9 +77,7 @@ export default function ScheduleClubRideScreen() {
 
   return (
     <Screen scroll>
-      <Button label={t('common.back')} variant="ghost" onPress={() => router.back()} />
-      <Text style={styles.title}>{t('club.schedule.title')}</Text>
-      <Text style={styles.body}>{t('club.schedule.body')}</Text>
+      <ScreenHeader title={t('club.schedule.title')} subtitle={t('club.schedule.body')} />
 
       <View style={styles.form}>
         <TextField
@@ -90,7 +89,7 @@ export default function ScheduleClubRideScreen() {
         />
 
         <View style={styles.field}>
-          <Text style={styles.label}>{t('club.schedule.channel')}</Text>
+          <Overline>{t('club.schedule.channel')}</Overline>
           <View style={styles.choices}>
             {channels.map((channel) => (
               <Pressable
@@ -114,7 +113,7 @@ export default function ScheduleClubRideScreen() {
         </View>
 
         <View style={styles.field}>
-          <Text style={styles.label}>{t('createRide.startsAt')}</Text>
+          <Overline>{t('createRide.startsAt')}</Overline>
           <Pressable
             accessibilityRole="button"
             onPress={() => {
@@ -165,29 +164,11 @@ export default function ScheduleClubRideScreen() {
 }
 
 const styles = StyleSheet.create({
-  title: {
-    color: colors.text,
-    fontSize: type.title,
-    fontWeight: '800',
-    marginTop: space.sm,
-  },
-  body: {
-    color: colors.muted,
-    fontSize: type.body,
-    lineHeight: 26,
-    marginTop: space.sm,
-    marginBottom: space.lg,
-  },
   form: {
     gap: space.lg,
   },
   field: {
     gap: space.sm,
-  },
-  label: {
-    color: colors.text,
-    fontSize: type.body,
-    fontWeight: '600',
   },
   choices: {
     flexDirection: 'row',
@@ -209,8 +190,8 @@ const styles = StyleSheet.create({
   },
   choiceLabel: {
     color: colors.muted,
-    fontSize: type.caption,
-    fontWeight: '700',
+    fontFamily: fonts.monoMedium,
+    fontSize: 15,
   },
   choiceLabelSelected: {
     color: colors.text,

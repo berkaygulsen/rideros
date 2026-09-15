@@ -22,6 +22,11 @@ type RideMapProps = {
   leaderId: string | null;
   alerts: SosBroadcast[];
   follow: FollowMode;
+  /**
+   * A point to jump to once, identified by `key` so the same coordinates can
+   * be requested again. Used by "show on map" on an SOS.
+   */
+  focus?: { lat: number; lng: number; key: string } | null;
   /** The rider moved the map themselves, so following should stop. */
   onPanned: () => void;
 };
@@ -33,6 +38,7 @@ export function RideMap({
   leaderId,
   alerts,
   follow,
+  focus,
   onPanned,
 }: RideMapProps) {
   const map = useRef<MapView | null>(null);
@@ -74,6 +80,27 @@ export function RideMap({
     }
     map.current?.animateCamera({ center }, { duration: 500 });
   }, [lat, lng]);
+
+  // A requested point wins over whatever is being followed, and only moves the
+  // map once per request: re-centring on every render would fight the rider.
+  const focusKey = focus?.key ?? null;
+  useEffect(() => {
+    if (!focus || focusKey == null) {
+      return;
+    }
+    framed.current = true;
+    map.current?.animateToRegion(
+      {
+        latitude: focus.lat,
+        longitude: focus.lng,
+        latitudeDelta: DEFAULT_DELTA,
+        longitudeDelta: DEFAULT_DELTA,
+      },
+      500,
+    );
+    // focus is re-created each render; the key is what identifies the request.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusKey]);
 
   const initial: Region | undefined =
     riders.length > 0

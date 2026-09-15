@@ -6,7 +6,7 @@ import {
   View,
 } from 'react-native';
 
-import { colors, hitTarget, radius, space, type } from '@/theme/tokens';
+import { colors, fonts, hitTarget, radius, space } from '@/theme/tokens';
 
 type TextFieldProps = {
   label: string;
@@ -36,7 +36,7 @@ export function TextField({
 }: TextFieldProps) {
   return (
     <View style={styles.wrap}>
-      <Text style={styles.label}>{label}</Text>
+      <Text style={styles.label}>{label.toLocaleUpperCase('tr')}</Text>
       <TextInput
         value={value}
         onChangeText={onChangeText}
@@ -60,9 +60,10 @@ const styles = StyleSheet.create({
     gap: space.sm,
   },
   label: {
-    color: colors.text,
-    fontSize: type.body,
-    fontWeight: '600',
+    color: colors.muted,
+    fontFamily: fonts.monoMedium,
+    fontSize: 11,
+    letterSpacing: 1.5,
   },
   input: {
     minHeight: hitTarget,
@@ -71,7 +72,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     color: colors.text,
-    fontSize: type.body,
+    fontFamily: fonts.sans,
+    fontSize: 16,
     paddingHorizontal: space.md,
   },
   readOnly: {

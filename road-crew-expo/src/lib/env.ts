@@ -19,3 +19,13 @@ export const env = {
   revenueCatIosKey: process.env.EXPO_PUBLIC_REVENUECAT_IOS_KEY ?? '',
   revenueCatAndroidKey: process.env.EXPO_PUBLIC_REVENUECAT_ANDROID_KEY ?? '',
 };
+
+/**
+ * The bare host an invite link is shown under, e.g. "rideros.com.tr". Only for
+ * display — every request still goes through env.apiUrl.
+ */
+export function inviteHost(): string {
+  const host = env.apiUrl.replace(/^https?:\/\//, '').split('/')[0] ?? '';
+  // The API lives on api.<domain>; invites are handed out on the bare domain.
+  return host.replace(/^api\./, '');
+}

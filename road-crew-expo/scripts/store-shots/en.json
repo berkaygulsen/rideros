@@ -1,0 +1,26 @@
+{
+  "out": "/tmp/store/en",
+  "shots": [
+    {
+      "name": "1-channel",
+      "file": "/tmp/s-map.png",
+      "headline": "Everyone on the map, on one channel",
+      "accent": "one channel",
+      "sub": "Cardo, Sena, or no intercom at all. Audio runs over the phone and the brand stops mattering."
+    },
+    {
+      "name": "2-invite",
+      "file": "/tmp/n-lobby3.png",
+      "headline": "A code, a QR or a link",
+      "accent": "QR",
+      "sub": "Get the group in within seconds. If a code leaks, rotate it in one tap."
+    },
+    {
+      "name": "3-rides",
+      "file": "/tmp/n-home.png",
+      "headline": "One ride, end to end",
+      "accent": "end to end",
+      "sub": "From the lobby to the live map to a summary that keeps the time, distance and route."
+    }
+  ]
+}

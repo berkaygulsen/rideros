@@ -1,0 +1,26 @@
+{
+  "out": "/tmp/store/tr",
+  "shots": [
+    {
+      "name": "1-kanal",
+      "file": "/tmp/s-map.png",
+      "headline": "Herkes haritada, herkes aynı kanalda",
+      "accent": "aynı kanalda",
+      "sub": "Cardo, Sena ya da hiç intercom'u olmayan. Ses telefondan akar, marka önemini yitirir."
+    },
+    {
+      "name": "2-davet",
+      "file": "/tmp/n-lobby3.png",
+      "headline": "Kod, QR ya da bağlantı",
+      "accent": "QR",
+      "sub": "Grubu saniyeler içinde içeri al. Kod sızarsa tek dokunuşla yenile."
+    },
+    {
+      "name": "3-surusler",
+      "file": "/tmp/n-home.png",
+      "headline": "Bir sürüş, baştan sona",
+      "accent": "baştan sona",
+      "sub": "Lobiden canlı haritaya, oradan süre, mesafe ve rotayı tutan özete."
+    }
+  ]
+}

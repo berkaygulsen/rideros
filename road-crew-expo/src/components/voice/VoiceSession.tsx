@@ -11,11 +11,13 @@ import {
   useSpeakingParticipants,
 } from '@livekit/react-native';
 import {
+  AudioPresets,
   ConnectionState,
   Track,
   type AudioCaptureOptions,
   type Participant,
   type RoomOptions,
+  type TrackPublishDefaults,
 } from 'livekit-client';
 
 import { Button } from '@/components/ui/Button';
@@ -28,8 +30,19 @@ const AUDIO_CAPTURE: AudioCaptureOptions = {
   autoGainControl: false,
 };
 
+/**
+ * The SDK publishes at the music preset by default, which is 48 kbps of stereo-
+ * grade Opus for what is a helmet intercom. Speech halves the upstream, and a
+ * rider on a twenty-strong ride subscribes to everyone else: 19 x 48 kbps is
+ * most of a phone's headroom on the one bar of signal a mountain road gives.
+ */
+const AUDIO_PUBLISH: TrackPublishDefaults = { audioPreset: AudioPresets.speech };
+
 // Module scope: useLiveKitRoom rebuilds the Room whenever these options change.
-const ROOM_OPTIONS: RoomOptions = { audioCaptureDefaults: AUDIO_CAPTURE };
+const ROOM_OPTIONS: RoomOptions = {
+  audioCaptureDefaults: AUDIO_CAPTURE,
+  publishDefaults: AUDIO_PUBLISH,
+};
 
 type VoiceSessionProps = {
   serverUrl: string;

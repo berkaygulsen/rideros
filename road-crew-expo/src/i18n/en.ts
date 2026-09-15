@@ -259,6 +259,8 @@ export const en = {
     iosBackground:
       "Background App Refresh: on. Low Power Mode can still cut it.",
     openSettings: "Open settings",
+    sosNotEmergency:
+      "SOS only alerts the riders in your group. In an emergency, call your local emergency number first.",
     done: "Checked",
   },
   club: {

@@ -1,12 +1,12 @@
-import { useEffect, useState } from 'react';
-import { Linking, Platform, StyleSheet, Text, View } from 'react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useTranslation } from 'react-i18next';
+import { useEffect, useState } from "react";
+import { Linking, Platform, StyleSheet, Text, View } from "react-native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { useTranslation } from "react-i18next";
 
-import { Button } from '@/components/ui/Button';
-import { colors, radius, space, type } from '@/theme/tokens';
+import { Button } from "@/components/ui/Button";
+import { colors, radius, space, type } from "@/theme/tokens";
 
-const ACKNOWLEDGED = 'rider-os.readiness.acknowledged';
+const ACKNOWLEDGED = "rider-os.readiness.acknowledged";
 
 /**
  * Shown once, in the lobby, before anyone's first ride.
@@ -37,30 +37,38 @@ export function ReadinessCard() {
   }
 
   const items =
-    Platform.OS === 'android'
-      ? ['readiness.androidLocation', 'readiness.androidBattery', 'readiness.androidNotify']
-      : ['readiness.iosLocation', 'readiness.iosBackground'];
+    Platform.OS === "android"
+      ? [
+          "readiness.androidLocation",
+          "readiness.androidBattery",
+          "readiness.androidNotify",
+        ]
+      : ["readiness.iosLocation", "readiness.iosBackground"];
 
   return (
     <View style={styles.card}>
-      <Text style={styles.title}>{t('readiness.title')}</Text>
-      <Text style={styles.body}>{t('readiness.body')}</Text>
+      <Text style={styles.title}>{t("readiness.title")}</Text>
+      <Text style={styles.body}>{t("readiness.body")}</Text>
       {items.map((key) => (
         <Text key={key} style={styles.item}>
           {`•  ${t(key)}`}
         </Text>
       ))}
+      {/* The app has an SOS button, so it has to say plainly what that button
+          is not. This card is the one screen every rider sees before their
+          first ride. */}
+      <Text style={styles.warning}>{t("readiness.sosNotEmergency")}</Text>
       <Button
-        label={t('readiness.openSettings')}
+        label={t("readiness.openSettings")}
         variant="secondary"
         onPress={() => void Linking.openSettings()}
       />
       <Button
-        label={t('readiness.done')}
+        label={t("readiness.done")}
         variant="ghost"
         onPress={() => {
           setShow(false);
-          void AsyncStorage.setItem(ACKNOWLEDGED, '1');
+          void AsyncStorage.setItem(ACKNOWLEDGED, "1");
         }}
       />
     </View>
@@ -79,12 +87,18 @@ const styles = StyleSheet.create({
   title: {
     color: colors.text,
     fontSize: type.body,
-    fontWeight: '800',
+    fontWeight: "800",
   },
   body: {
     color: colors.muted,
     fontSize: type.caption,
     lineHeight: 22,
+  },
+  warning: {
+    color: colors.danger,
+    fontSize: type.caption,
+    lineHeight: 20,
+    marginTop: space.xs,
   },
   item: {
     color: colors.text,

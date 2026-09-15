@@ -255,6 +255,8 @@ export const tr = {
     iosBackground:
       "Arka Plan Yenileme: açık olsun. Düşük Güç Modu yine de kesebilir.",
     openSettings: "Ayarları aç",
+    sosNotEmergency:
+      "SOS yalnızca gruptaki motorculara bildirim gönderir. Acil durumda önce 112'yi ara.",
     done: "Kontrol ettim",
   },
   club: {

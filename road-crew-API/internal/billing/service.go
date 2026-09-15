@@ -10,6 +10,7 @@ import (
 	"context"
 	"crypto/subtle"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -17,6 +18,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/road-crew/api/internal/db/sqlcdb"
 	"github.com/road-crew/api/internal/domain"
@@ -92,6 +94,12 @@ func (s *Service) Sync(ctx context.Context, userID uuid.UUID) (Entitlement, erro
 		Plan:          plan,
 		PlanExpiresAt: state.ExpiresAt,
 	}); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			// The update matched nobody. From the app this cannot happen; from
+			// a webhook it is routine — a test event, a deleted account, an id
+			// that was never ours.
+			return Entitlement{}, domain.E(domain.ErrNotFound, domain.ReasonUserNotFound, "user")
+		}
 		return Entitlement{}, err
 	}
 	return state, nil
@@ -127,6 +135,12 @@ func (s *Service) Webhook(ctx context.Context, authorization string, body []byte
 		return nil
 	}
 	if _, err := s.Sync(ctx, userID); err != nil {
+		if errors.Is(err, domain.ErrNotFound) {
+			// Nobody here to credit. Answering anything but 200 would have
+			// RevenueCat retry an event that can never succeed.
+			s.log.InfoContext(ctx, "billing webhook for an unknown user", "user_id", userID)
+			return nil
+		}
 		return err
 	}
 	s.log.InfoContext(ctx, "billing synced", "user_id", userID, "event", parsed.Event.Type)

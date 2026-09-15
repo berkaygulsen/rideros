@@ -481,7 +481,8 @@ func (s *Service) End(ctx context.Context, userID, rideID uuid.UUID) (Detail, er
 		Data:    map[string]any{"type": "ride_ended", "ride_id": rideID.String()},
 	})
 	// The ride is already ended in the database; a failed summary must not
-	// fail the request. Persist is idempotent, so a later retry can fix it.
+	// fail the request. Nothing retries this, so the error log is where a lost
+	// summary shows up — the live track stays in Redis until its TTL.
 	if s.hist != nil {
 		if err := s.hist.Persist(ctx, rideID); err != nil {
 			s.log.ErrorContext(ctx, "persist ride history", "ride_id", rideID, "err", err)

@@ -62,8 +62,16 @@ type Detail struct {
 	DistanceM int
 }
 
-// Persist writes the ride summary and clears the live state. It is idempotent:
-// sessions and the route upsert, so a retry after a partial failure is safe.
+// Persist writes the ride summary and clears the live state.
+//
+// Safe to run twice: sessions and the route upsert, and the session write
+// keeps the larger of the stored and incoming figures, so a replay after the
+// live track is gone cannot reset a real ride to zero. Redis is cleared last,
+// which leaves a failed run replayable for as long as the track lives.
+//
+// Nothing replays it today — End is the only caller and it runs once — so a
+// failure here loses that ride's summary once the Redis keys expire. The log
+// line it leaves behind is the only trail.
 func (s *Service) Persist(ctx context.Context, rideID uuid.UUID) error {
 	ride, err := s.q.GetRideByID(ctx, rideID)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -92,32 +100,12 @@ func (s *Service) Persist(ctx context.Context, rideID uuid.UUID) error {
 		if m.Status != domain.MemberJoined && m.Status != domain.MemberLeft {
 			continue
 		}
-		// A rider's session starts when they joined a live ride, not when the
-		// ride was created: someone who joined an hour in did not ride an hour.
-		start := time.Time{}
-		if ride.StartedAt != nil {
-			start = *ride.StartedAt
-		}
-		if m.JoinedAt != nil && m.JoinedAt.After(start) {
-			start = *m.JoinedAt
-		}
-		if start.IsZero() {
-			start = ride.CreatedAt
-		}
-		end := rideEnd
-		if m.LeftAt != nil && m.LeftAt.Before(*end) {
-			end = m.LeftAt
-		}
-
-		duration := int32(end.Sub(start).Seconds())
-		if duration < 0 {
-			duration = 0
-		}
+		start, end, duration := sessionWindow(ride, m, *rideEnd)
 		if err := s.q.UpsertRideSession(ctx, sqlcdb.UpsertRideSessionParams{
 			RideID:    rideID,
 			UserID:    m.UserID,
 			StartedAt: start,
-			EndedAt:   end,
+			EndedAt:   &end,
 			DistanceM: metres(tracks[m.UserID].Distance),
 			DurationS: duration,
 		}); err != nil {
@@ -142,6 +130,36 @@ func (s *Service) Persist(ctx context.Context, rideID uuid.UUID) error {
 	return s.live.Clear(ctx, rideID)
 }
 
+// sessionWindow works out how much of a ride one rider actually rode. It
+// starts when they joined a live ride rather than when the ride was created —
+// someone who joined an hour in did not ride an hour — and ends when they
+// left, if they left before the ride did.
+func sessionWindow(ride sqlcdb.Ride, m sqlcdb.ListRideMembersRow, rideEnd time.Time) (time.Time, time.Time, int32) {
+	start := time.Time{}
+	if ride.StartedAt != nil {
+		start = *ride.StartedAt
+	}
+	if m.JoinedAt != nil && m.JoinedAt.After(start) {
+		start = *m.JoinedAt
+	}
+	if start.IsZero() {
+		start = ride.CreatedAt
+	}
+
+	end := rideEnd
+	if m.LeftAt != nil && m.LeftAt.Before(end) {
+		end = *m.LeftAt
+	}
+
+	// A rider who joined after the ride ended rode none of it, and a clock
+	// that disagrees with itself must not produce a negative ride.
+	duration := int32(end.Sub(start).Seconds())
+	if duration < 0 {
+		duration = 0
+	}
+	return start, end, duration
+}
+
 // pickRoute chooses the track that best represents the group: the leader's,
 // then the owner's, then whoever recorded the most points.
 func pickRoute(members []sqlcdb.ListRideMembersRow, ownerID uuid.UUID, tracks map[uuid.UUID]location.Track) ([]location.TrackPoint, int) {
@@ -161,10 +179,16 @@ func pickRoute(members []sqlcdb.ListRideMembersRow, ownerID uuid.UUID, tracks ma
 			return t.Points, t.Distance
 		}
 	}
+	// Map iteration order is random, so a tie has to break on something
+	// stable or the same ride would save a different rider's route each run.
 	var best location.Track
-	for _, t := range tracks {
-		if len(t.Points) > len(best.Points) {
-			best = t
+	var bestID uuid.UUID
+	for id, t := range tracks {
+		switch {
+		case len(t.Points) > len(best.Points):
+			best, bestID = t, id
+		case len(t.Points) == len(best.Points) && len(t.Points) > 0 && id.String() < bestID.String():
+			best, bestID = t, id
 		}
 	}
 	return best.Points, best.Distance

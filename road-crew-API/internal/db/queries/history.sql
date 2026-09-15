@@ -4,8 +4,11 @@ VALUES ($1, $2, $3, $4, $5, $6)
 ON CONFLICT (ride_id, user_id) DO UPDATE
 SET started_at = EXCLUDED.started_at,
     ended_at   = EXCLUDED.ended_at,
-    distance_m = EXCLUDED.distance_m,
-    duration_s = EXCLUDED.duration_s;
+    -- A replay runs after the live track has been cleared, so it arrives with
+    -- nothing to report. Keeping the larger value makes a second write
+    -- harmless instead of resetting a real ride to zero kilometres.
+    distance_m = GREATEST(ride_sessions.distance_m, EXCLUDED.distance_m),
+    duration_s = GREATEST(ride_sessions.duration_s, EXCLUDED.duration_s);
 
 -- name: UpsertRideRoute :exec
 INSERT INTO ride_routes (ride_id, points, distance_m)

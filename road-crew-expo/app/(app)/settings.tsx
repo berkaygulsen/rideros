@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import * as Application from 'expo-application';
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
@@ -23,9 +24,12 @@ export default function SettingsScreen() {
 
   const isPro = profile?.plan === 'pro';
   const imperial = profile?.unit_system === 'imperial';
-  const version = `${Constants.expoConfig?.version ?? '—'} (${
-    Constants.expoConfig?.ios?.buildNumber ?? '—'
-  })`;
+  // Read off the installed binary rather than the bundled config: EAS assigns
+  // the build number at build time and never writes it back to app.json, so
+  // the config's copy is missing in exactly the builds a rider would report.
+  const version = `${
+    Application.nativeApplicationVersion ?? Constants.expoConfig?.version ?? '—'
+  } (${Application.nativeBuildVersion ?? '—'})`;
 
   const toggleUnits = () => {
     setBusy(true);

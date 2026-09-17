@@ -13,7 +13,8 @@
     "lint": "expo lint",
     "sync-docs": "./scripts/sync-docs.sh",
     "brand": "node scripts/render-brand.mjs",
-    "check:native": "node scripts/check-native-config.js"
+    "check:native": "node scripts/check-native-config.js",
+    "bump": "node scripts/bump-version.mjs"
   },
   "dependencies": {
     "@config-plugins/react-native-webrtc": "13.0.0",
@@ -28,6 +29,7 @@
     "@react-navigation/native": "^7.1.8",
     "@supabase/supabase-js": "^2.112.4",
     "expo": "~54.0.25",
+    "expo-application": "~7.0.8",
     "expo-camera": "~17.0.10",
     "expo-clipboard": "~8.0.8",
     "expo-constants": "~18.0.14",

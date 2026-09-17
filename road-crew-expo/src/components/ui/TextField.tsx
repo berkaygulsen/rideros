@@ -3,6 +3,8 @@ import {
   Text,
   TextInput,
   type KeyboardTypeOptions,
+  type StyleProp,
+  type TextStyle,
   View,
 } from 'react-native';
 
@@ -17,7 +19,9 @@ type TextFieldProps = {
   keyboardType?: KeyboardTypeOptions;
   autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters';
   autoComplete?: 'email' | 'password' | 'off';
-  textContentType?: 'emailAddress' | 'password' | 'newPassword';
+  textContentType?: 'emailAddress' | 'password' | 'newPassword' | 'oneTimeCode';
+  /** For the rare field that is read as digits rather than as prose. */
+  style?: StyleProp<TextStyle>;
   /** False shows the value without letting it be changed. */
   editable?: boolean;
 };
@@ -33,6 +37,7 @@ export function TextField({
   autoComplete,
   textContentType,
   editable = true,
+  style,
 }: TextFieldProps) {
   return (
     <View style={styles.wrap}>
@@ -49,7 +54,7 @@ export function TextField({
         autoComplete={autoComplete}
         textContentType={textContentType}
         editable={editable}
-        style={[styles.input, !editable && styles.readOnly]}
+        style={[styles.input, !editable && styles.readOnly, style]}
       />
     </View>
   );

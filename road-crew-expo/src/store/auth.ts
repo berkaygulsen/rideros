@@ -34,6 +34,10 @@ type AuthState = {
   /** Sends the recovery mail. Resolves even for an unknown address. */
   requestPasswordReset: (email: string) => Promise<void>;
   /** Opens the session the recovery link carries, so the password can be set. */
+  /** Finishes a sign-up with the six-digit code the confirmation mail carries. */
+  verifySignUpCode: (email: string, code: string) => Promise<void>;
+  /** Sends that mail again, for the rider who never got the first one. */
+  resendSignUpCode: (email: string) => Promise<void>;
   openSessionFromLink: (accessToken: string, refreshToken: string) => Promise<void>;
   /** The same thing for the PKCE shape of the link, which carries a code. */
   exchangeLinkCode: (code: string) => Promise<void>;
@@ -55,15 +59,6 @@ let bootstrapped = false;
  */
 export function passwordResetRedirect(): string {
   return 'rideros://reset-password';
-}
-
-/**
- * Where the confirmation mail sends a new rider back to. Without it Supabase
- * falls back to the project's Site URL, which drops them on a web page that
- * has nothing to do with the app they just signed up for.
- */
-export function emailConfirmRedirect(): string {
-  return 'rideros://confirm-email';
 }
 
 function applyLocale(locale: string | undefined) {
@@ -215,7 +210,6 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     const { data, error } = await supabase.auth.signUp({
       email: email.trim(),
       password,
-      options: { emailRedirectTo: emailConfirmRedirect() },
     });
     if (error) {
       throw error;
@@ -241,6 +235,31 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
       redirectTo: passwordResetRedirect(),
     });
+    if (error) {
+      throw error;
+    }
+  },
+
+  verifySignUpCode: async (email, code) => {
+    if (!supabase) {
+      throw new AuthConfigError('not_configured');
+    }
+    const { data, error } = await supabase.auth.verifyOtp({
+      email: email.trim(),
+      token: code.trim(),
+      type: 'signup',
+    });
+    if (error) {
+      throw error;
+    }
+    await applySession(data.session, 'SIGNED_IN');
+  },
+
+  resendSignUpCode: async (email) => {
+    if (!supabase) {
+      throw new AuthConfigError('not_configured');
+    }
+    const { error } = await supabase.auth.resend({ type: 'signup', email: email.trim() });
     if (error) {
       throw error;
     }

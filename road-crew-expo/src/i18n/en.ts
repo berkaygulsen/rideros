@@ -28,16 +28,13 @@ export const en = {
     title: "Create account",
     submit: "Continue",
     haveAccount: "Already have an account? Sign in",
-    checkEmailTitle: "Check your email",
-    checkEmailBody:
-      "Tap the link we sent to confirm your account, then sign in.",
+    codeTitle: "Enter the code",
+    codeBody: "We sent a six-digit code to {{email}}.",
+    codeLabel: "Confirmation code",
+    codeSubmit: "Confirm",
+    resend: "Send the code again",
+    resent: "We sent the code again.",
     goToSignIn: "Back to sign in",
-  },
-  confirmEmail: {
-    working: "Confirming your address…",
-    doneTitle: "Address confirmed",
-    doneBody: "Your account is ready. Sign in with your email and password to continue.",
-    goToSignIn: "Go to sign in",
   },
   forgotPassword: {
     title: "Reset your password",

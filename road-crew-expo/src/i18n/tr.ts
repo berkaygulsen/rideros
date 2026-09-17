@@ -28,17 +28,13 @@ export const tr = {
     title: "Kayıt ol",
     submit: "Devam et",
     haveAccount: "Zaten hesabın var mı? Giriş yap",
-    checkEmailTitle: "E-postanı kontrol et",
-    checkEmailBody:
-      "Hesabını doğrulamak için gönderdiğimiz bağlantıya tıkla, sonra giriş yap.",
+    codeTitle: "Kodu gir",
+    codeBody: "{{email}} adresine altı haneli bir kod gönderdik.",
+    codeLabel: "Doğrulama kodu",
+    codeSubmit: "Doğrula",
+    resend: "Kodu tekrar gönder",
+    resent: "Kodu yeniden gönderdik.",
     goToSignIn: "Giriş ekranına dön",
-  },
-  confirmEmail: {
-    working: "Adresin doğrulanıyor…",
-    doneTitle: "Adresin doğrulandı",
-    doneBody:
-      "Hesabın hazır. Giriş ekranından e-postan ve şifrenle devam edebilirsin.",
-    goToSignIn: "Giriş ekranına git",
   },
   forgotPassword: {
     title: "Şifreni sıfırla",

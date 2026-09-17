@@ -8,17 +8,22 @@ import { Screen } from '@/components/ui/Screen';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { TextField } from '@/components/ui/TextField';
 import { authErrorKey } from '@/lib/auth-errors';
+import { CODE_LENGTH } from '@/lib/join';
 import { useAuthStore } from '@/store/auth';
-import { colors, space, type } from '@/theme/tokens';
+import { colors, fonts, space, type } from '@/theme/tokens';
 
 export default function SignUpScreen() {
   const { t } = useTranslation();
   const signUp = useAuthStore((state) => state.signUp);
+  const verifySignUpCode = useAuthStore((state) => state.verifySignUpCode);
+  const resendSignUpCode = useAuthStore((state) => state.resendSignUpCode);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [errorKey, setErrorKey] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [needsEmailConfirm, setNeedsEmailConfirm] = useState(false);
+  const [code, setCode] = useState('');
+  const [resent, setResent] = useState(false);
 
   const onContinue = async () => {
     setErrorKey(null);
@@ -41,14 +46,59 @@ export default function SignUpScreen() {
     }
   };
 
+  const onVerify = async () => {
+    setErrorKey(null);
+    setLoading(true);
+    try {
+      await verifySignUpCode(email, code);
+      router.replace('/');
+    } catch (error) {
+      setErrorKey(authErrorKey(error));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const onResend = async () => {
+    setErrorKey(null);
+    setResent(false);
+    try {
+      await resendSignUpCode(email);
+      setResent(true);
+    } catch (error) {
+      setErrorKey(authErrorKey(error));
+    }
+  };
+
   if (needsEmailConfirm) {
     return (
-      <Screen>
-        <View style={styles.confirm}>
-          <Text style={styles.title}>{t('signUp.checkEmailTitle')}</Text>
-          <Text style={styles.body}>{t('signUp.checkEmailBody')}</Text>
+      <Screen scroll>
+        <ScreenHeader
+          title={t('signUp.codeTitle')}
+          subtitle={t('signUp.codeBody', { email: email.trim() })}
+        />
+        <View style={styles.form}>
+          <TextField
+            label={t('signUp.codeLabel')}
+            value={code}
+            onChangeText={(value) => setCode(value.replace(/\D/g, '').slice(0, CODE_LENGTH))}
+            placeholder="123456"
+            keyboardType="number-pad"
+            textContentType="oneTimeCode"
+            style={styles.code}
+          />
+          {errorKey ? <Text style={styles.error}>{t(errorKey)}</Text> : null}
+          {resent ? <Text style={styles.note}>{t('signUp.resent')}</Text> : null}
+          <Button
+            label={t('signUp.codeSubmit')}
+            onPress={() => void onVerify()}
+            loading={loading}
+            disabled={code.length < CODE_LENGTH}
+          />
+          <Button label={t('signUp.resend')} variant="ghost" onPress={() => void onResend()} />
           <Button
             label={t('signUp.goToSignIn')}
+            variant="ghost"
             onPress={() => router.replace('/(auth)/sign-in')}
           />
         </View>
@@ -96,25 +146,16 @@ export default function SignUpScreen() {
 }
 
 const styles = StyleSheet.create({
-  title: {
-    color: colors.text,
-    fontSize: type.title,
-    fontWeight: '800',
-    marginBottom: space.lg,
-    marginTop: space.md,
-  },
-  body: {
-    color: colors.muted,
-    fontSize: type.body,
-    lineHeight: 26,
-  },
   form: {
     gap: space.md,
   },
-  confirm: {
-    flex: 1,
-    justifyContent: 'center',
-    gap: space.md,
+  // Six digits read back to the rider one at a time, so they are spaced and
+  // fixed-width rather than set in the interface face.
+  code: {
+    fontFamily: fonts.monoMedium,
+    fontSize: type.title,
+    letterSpacing: 8,
+    textAlign: 'center',
   },
   note: {
     color: colors.muted,

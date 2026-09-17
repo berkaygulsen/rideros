@@ -1,7 +1,12 @@
 export class AuthConfigError extends Error {
-  constructor(public code: 'not_configured') {
+  // A plain field rather than a parameter property: node --test strips types
+  // without compiling them, and parameter properties are real code.
+  readonly code: 'not_configured';
+
+  constructor(code: 'not_configured') {
     super(code);
     this.name = 'AuthConfigError';
+    this.code = code;
   }
 }
 
@@ -27,6 +32,10 @@ export function authErrorKey(error: unknown): string {
       return 'auth.errors.weakPassword';
     case 'over_email_send_rate_limit':
       return 'auth.errors.rateLimit';
+    // Supabase does not distinguish a mistyped code from an expired one, and
+    // neither does the copy: the rider's next move is the same either way.
+    case 'otp_expired':
+      return 'auth.errors.invalidCode';
     default:
       break;
   }
@@ -36,6 +45,9 @@ export function authErrorKey(error: unknown): string {
       ? String((error as { message: unknown }).message).toLowerCase()
       : '';
 
+  if (message.includes('expired or is invalid') || message.includes('invalid otp')) {
+    return 'auth.errors.invalidCode';
+  }
   if (message.includes('invalid login')) {
     return 'auth.errors.invalidCredentials';
   }

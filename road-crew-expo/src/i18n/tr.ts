@@ -64,6 +64,7 @@ export const tr = {
       emailNotConfirmed: "Önce e-posta adresini doğrula.",
       weakPassword: "Şifre en az 6 karakter olmalı.",
       rateLimit: "Çok fazla deneme. Biraz bekleyip tekrar dene.",
+      invalidCode: "Kod hatalı ya da süresi dolmuş. Tekrar dene veya yeni kod iste.",
       generic: "Bir şeyler ters gitti. Tekrar dene.",
     },
   },

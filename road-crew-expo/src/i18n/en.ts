@@ -64,6 +64,7 @@ export const en = {
       emailNotConfirmed: "Confirm your email before signing in.",
       weakPassword: "Password must be at least 6 characters.",
       rateLimit: "Too many attempts. Wait a moment and try again.",
+      invalidCode: "That code is wrong or has expired. Try again, or ask for a new one.",
       generic: "Something went wrong. Try again.",
     },
   },

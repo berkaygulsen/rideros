@@ -38,9 +38,8 @@ type AuthState = {
   verifySignUpCode: (email: string, code: string) => Promise<void>;
   /** Sends that mail again, for the rider who never got the first one. */
   resendSignUpCode: (email: string) => Promise<void>;
-  openSessionFromLink: (accessToken: string, refreshToken: string) => Promise<void>;
-  /** The same thing for the PKCE shape of the link, which carries a code. */
-  exchangeLinkCode: (code: string) => Promise<void>;
+  /** Opens the session the recovery code carries, so the password can be set. */
+  verifyRecoveryCode: (email: string, code: string) => Promise<void>;
   setPassword: (password: string) => Promise<void>;
   deleteAccount: () => Promise<void>;
   saveProfile: (body: UpsertMeBody) => Promise<void>;
@@ -52,14 +51,12 @@ type AuthState = {
 let bootstrapped = false;
 
 /**
- * Where the recovery mail sends the rider back to. A custom scheme rather than
- * a web page: the password has to be typed in the app, and the app is where
- * the session it carries is useful. The same value must be on Supabase's
- * redirect allow list.
+ * Digits in the codes the confirmation and recovery mails carry. It must match
+ * "Email OTP length" in Supabase's email provider settings; it is deliberately
+ * not the ride invite code's length, which happens to be six for unrelated
+ * reasons and is free to change.
  */
-export function passwordResetRedirect(): string {
-  return 'rideros://reset-password';
-}
+export const OTP_LENGTH = 6;
 
 function applyLocale(locale: string | undefined) {
   if (!locale) {
@@ -232,9 +229,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     // Supabase answers the same way for an address it has never seen, so that
     // nobody can use this screen to find out who has an account. The UI says
     // "if that address is registered" for the same reason.
-    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-      redirectTo: passwordResetRedirect(),
-    });
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim());
     if (error) {
       throw error;
     }
@@ -265,30 +260,21 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     }
   },
 
-  openSessionFromLink: async (accessToken, refreshToken) => {
+  verifyRecoveryCode: async (email, code) => {
     if (!supabase) {
       throw new AuthConfigError('not_configured');
     }
-    const { error } = await supabase.auth.setSession({
-      access_token: accessToken,
-      refresh_token: refreshToken,
+    const { error } = await supabase.auth.verifyOtp({
+      email: email.trim(),
+      token: code.trim(),
+      type: 'recovery',
     });
     if (error) {
       throw error;
     }
-    // Deliberately not awaiting applySession: setSession already fires the auth
+    // Deliberately not awaiting applySession: verifyOtp already fires the auth
     // listener, which loads the profile. Waiting for that here would make a
-    // slow profile request look like a broken recovery link.
-  },
-
-  exchangeLinkCode: async (code) => {
-    if (!supabase) {
-      throw new AuthConfigError('not_configured');
-    }
-    const { error } = await supabase.auth.exchangeCodeForSession(code);
-    if (error) {
-      throw error;
-    }
+    // slow profile request look like a broken code.
   },
 
   setPassword: async (password) => {

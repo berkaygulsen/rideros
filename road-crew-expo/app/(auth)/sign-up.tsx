@@ -8,8 +8,7 @@ import { Screen } from '@/components/ui/Screen';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { TextField } from '@/components/ui/TextField';
 import { authErrorKey } from '@/lib/auth-errors';
-import { CODE_LENGTH } from '@/lib/join';
-import { useAuthStore } from '@/store/auth';
+import { OTP_LENGTH, useAuthStore } from '@/store/auth';
 import { colors, fonts, space, type } from '@/theme/tokens';
 
 export default function SignUpScreen() {
@@ -81,7 +80,7 @@ export default function SignUpScreen() {
           <TextField
             label={t('signUp.codeLabel')}
             value={code}
-            onChangeText={(value) => setCode(value.replace(/\D/g, '').slice(0, CODE_LENGTH))}
+            onChangeText={(value) => setCode(value.replace(/\D/g, '').slice(0, OTP_LENGTH))}
             placeholder="123456"
             keyboardType="number-pad"
             textContentType="oneTimeCode"
@@ -93,7 +92,7 @@ export default function SignUpScreen() {
             label={t('signUp.codeSubmit')}
             onPress={() => void onVerify()}
             loading={loading}
-            disabled={code.length < CODE_LENGTH}
+            disabled={code.length < OTP_LENGTH}
           />
           <Button label={t('signUp.resend')} variant="ghost" onPress={() => void onResend()} />
           <Button

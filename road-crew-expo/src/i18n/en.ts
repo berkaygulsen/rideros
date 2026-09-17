@@ -38,24 +38,20 @@ export const en = {
   },
   forgotPassword: {
     title: "Reset your password",
-    body: "Type your email address and we will send you a link to set a new password.",
-    submit: "Send the link",
-    sentTitle: "Check your email",
-    sentBody:
-      "If {{email}} is registered, we have sent a link for setting a new password. It expires after a while.",
-    openOnPhone:
-      "Open the link on your phone. It works once — opening it on a computer spends it.",
+    body: "Type your email address and we will send you a code to set a new password.",
+    submit: "Send the code",
+    codeTitle: "Set a new password",
+    codeBody:
+      "If {{email}} is registered, we have sent a six-digit code. Enter it with your new password.",
+    codeLabel: "Confirmation code",
+    newPassword: "New password",
+    save: "Save password",
+    resend: "Send the code again",
+    resent: "We sent the code again.",
     backToSignIn: "Back to sign in",
   },
-  resetPassword: {
-    title: "Set a new password",
-    body: "At least 6 characters. Saving it signs you in.",
-    newPassword: "New password",
-    submit: "Save password",
-    expiredTitle: "Link invalid or expired",
-    expiredBody: "Reset links expire after a while. You can ask for a new one.",
-    requestAgain: "Request a new link",
-  },
+
+
   auth: {
     email: "Email",
     password: "Password",

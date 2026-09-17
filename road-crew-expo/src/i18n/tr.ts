@@ -38,25 +38,20 @@ export const tr = {
   },
   forgotPassword: {
     title: "Şifreni sıfırla",
-    body: "E-posta adresini yaz, yeni şifre belirlemen için bir bağlantı gönderelim.",
-    submit: "Bağlantı gönder",
-    sentTitle: "E-postanı kontrol et",
-    sentBody:
-      "{{email}} adresi kayıtlıysa, yeni şifre belirleme bağlantısını gönderdik. Bağlantı kısa süre sonra geçerliliğini yitirir.",
-    openOnPhone:
-      "Bağlantıyı telefonunda aç. Tek kullanımlıktır — bilgisayarda açarsan telefonda çalışmaz.",
+    body: "E-posta adresini yaz, yeni şifre belirlemen için bir kod gönderelim.",
+    submit: "Kod gönder",
+    codeTitle: "Yeni şifre belirle",
+    codeBody:
+      "{{email}} adresi kayıtlıysa altı haneli bir kod gönderdik. Kodu ve yeni şifreni gir.",
+    codeLabel: "Doğrulama kodu",
+    newPassword: "Yeni şifre",
+    save: "Şifreyi kaydet",
+    resend: "Kodu tekrar gönder",
+    resent: "Kodu yeniden gönderdik.",
     backToSignIn: "Giriş ekranına dön",
   },
-  resetPassword: {
-    title: "Yeni şifre belirle",
-    body: "En az 6 karakter. Kaydettiğinde oturumun açılır.",
-    newPassword: "Yeni şifre",
-    submit: "Şifreyi kaydet",
-    expiredTitle: "Bağlantı geçersiz veya süresi dolmuş",
-    expiredBody:
-      "Sıfırlama bağlantıları bir süre sonra geçerliliğini yitirir. Yenisini isteyebilirsin.",
-    requestAgain: "Yeni bağlantı iste",
-  },
+
+
   auth: {
     email: "E-posta",
     password: "Şifre",

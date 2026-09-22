@@ -4,8 +4,26 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Sürüşe katıl — Rider OS</title>
+<meta name="description" content="Bir grup sürüşüne davetlisin. Tek ses kanalı, canlı harita ve tek tuşla SOS — hepsi Rider OS'ta." />
 <meta name="robots" content="noindex" />
 <meta name="theme-color" content="#0a0c0f" />
+<!-- The code lives in the path, so og:url names the invite page itself rather
+     than this link. One preview serves every invite, which is the point: the
+     rides are private and nothing about them belongs in a chat thumbnail. -->
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="Rider OS" />
+<meta property="og:locale" content="tr_TR" />
+<meta property="og:locale:alternate" content="en_US" />
+<meta property="og:url" content="https://__DOMAIN__/join" />
+<meta property="og:title" content="Sürüşe katıl — Rider OS" />
+<meta property="og:description" content="Bir grup sürüşüne davetlisin. Tek ses kanalı, canlı harita ve tek tuşla SOS — hepsi Rider OS'ta." />
+<meta property="og:image" content="https://__DOMAIN__/og-join.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="Sürüşe katıl — Rider OS" />
+<meta name="twitter:description" content="Bir grup sürüşüne davetlisin. Tek ses kanalı, canlı harita ve SOS — hepsi Rider OS'ta." />
+<meta name="twitter:image" content="https://__DOMAIN__/og-join.png" />
 <link rel="icon" href="/mark.svg" />
 <link rel="stylesheet" href="/style.css" />
 <script src="/lang.js"></script>
@@ -13,61 +31,8 @@
 <body>
 <!--INCLUDE:header-plain-->
 
-<main id="main" class="wrap">
-  <section class="panel">
-    <img class="mark" src="/mark.svg" alt="" width="56" height="56" />
-    <h1 data-lang="tr">Sürüşe katıl</h1>
-    <h1 data-lang="en">Join the ride</h1>
-
-    <p class="meta" data-lang="tr">Sürüş kodu</p>
-    <p class="meta" data-lang="en">Ride code</p>
-    <p class="code" id="code">······</p>
-    <p class="meta" id="detail" data-lang="tr">Sürüş bilgisi alınıyor…</p>
-    <p class="meta" id="detail-en" data-lang="en">Loading ride…</p>
-
-    <div class="actions" id="actions" hidden style="justify-content:center">
-      <a class="cta" id="open" href="#" data-lang="tr">Uygulamada aç</a>
-      <a class="cta" id="open-en" href="#" data-lang="en">Open in the app</a>
-    </div>
-  </section>
-
-  <section class="doc" style="margin:0 auto">
-    <p data-lang="tr">Uygulama yüklü değilse önce Rider OS'u kur, sonra bu kodu uygulamadaki
-    <strong>"kod ile katıl"</strong> alanına gir. Beta davetini almadıysan
-    <a href="/destek#beta">destek sayfasından</a> isteyebilirsin.</p>
-    <p data-lang="en">If the app is not installed yet, install Rider OS first and type this
-    code into <strong>"join with code"</strong>. No beta invite yet? Ask on the
-    <a href="/en/support#beta">support page</a>.</p>
-  </section>
-</main>
+<!--INCLUDE:join-body-->
 
 <!--INCLUDE:footer-plain-->
-<script>
-  // /join/AB12CD -> AB12CD
-  var code = (location.pathname.split('/').filter(Boolean).pop() || '').toUpperCase();
-  if (/^[A-Z0-9]{6}$/.test(code)) {
-    document.getElementById('code').textContent = code;
-    var deepLink = 'rideros://join/' + code;
-    document.getElementById('open').href = deepLink;
-    document.getElementById('open-en').href = deepLink;
-    // Only offer the button once there is a code for it to carry.
-    document.getElementById('actions').hidden = false;
-    fetch('__API_BASE__/v1/join/' + encodeURIComponent(code))
-      .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
-      .then(function (ride) {
-        var members = ride.member_count === 1 ? '1 kişi' : ride.member_count + ' kişi';
-        document.getElementById('detail').textContent = ride.title + ' · ' + members;
-        document.getElementById('detail-en').textContent =
-          ride.title + ' · ' + ride.member_count + (ride.member_count === 1 ? ' rider' : ' riders');
-      })
-      .catch(function () {
-        document.getElementById('detail').textContent = 'Bu kodla bir sürüş bulunamadı.';
-        document.getElementById('detail-en').textContent = 'No ride found for this code.';
-      });
-  } else {
-    document.getElementById('detail').textContent = 'Geçersiz sürüş kodu.';
-    document.getElementById('detail-en').textContent = 'Invalid ride code.';
-  }
-</script>
 </body>
 </html>

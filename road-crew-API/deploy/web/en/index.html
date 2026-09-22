@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Rider OS — Group Ride App for Motorcyclists</title>
-<meta name="description" content="Cardo, Sena or any other intercom — the brand stops mattering. Rider OS puts the whole group on one voice channel, with a live rider map, SOS and ride history in the same app." />
+<title>Motorcycle Group Ride App: Voice, Map, SOS — Rider OS</title>
+<meta name="description" content="Put the whole group on one voice channel, whatever helmet intercom each rider wears. Live rider map, one-press SOS and a ride summary in the same app." />
 <meta name="theme-color" content="#0a0c0f" />
 <link rel="canonical" href="https://__DOMAIN__/en/" />
 <link rel="alternate" hreflang="tr" href="https://__DOMAIN__/" />
@@ -15,15 +15,17 @@
 <meta property="og:locale" content="en_US" />
 <meta property="og:locale:alternate" content="tr_TR" />
 <meta property="og:url" content="https://__DOMAIN__/en/" />
-<meta property="og:title" content="Rider OS — Group Ride App for Motorcyclists" />
+<meta property="og:title" content="Motorcycle Group Ride App: Voice, Map, SOS — Rider OS" />
 <meta property="og:description" content="Riders on different intercom brands, all on one voice channel. Live map, SOS and ride history in one app." />
 <meta property="og:image" content="https://__DOMAIN__/og.png" />
 <meta property="og:image:width" content="1200" />
 <meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="Rider OS — one group ride, one voice channel" />
 <meta name="twitter:card" content="summary_large_image" />
-<meta name="twitter:title" content="Rider OS — Group Ride App for Motorcyclists" />
+<meta name="twitter:title" content="Motorcycle Group Ride App: Voice, Map, SOS — Rider OS" />
 <meta name="twitter:description" content="Riders on different intercom brands, all on one voice channel." />
 <meta name="twitter:image" content="https://__DOMAIN__/og.png" />
+<meta name="twitter:image:alt" content="Rider OS — one group ride, one voice channel" />
 <link rel="icon" href="/mark.svg" />
 <link rel="apple-touch-icon" href="/icon-180.png" />
 <link rel="stylesheet" href="/style.css" />
@@ -38,7 +40,7 @@
         <span class="eyebrow"><span class="dot"></span> Closed beta · iOS TestFlight</span>
         <h1>One group ride, <span class="hl">one voice channel</span>.</h1>
         <p class="lede">
-          Cardo, Sena, Schuberth, Interphone — or the friend who owns no intercom at all.
+          Whatever helmet intercom you wear — or the friend who owns none at all.
           Rider OS puts the whole group on the same channel, then adds a live map,
           a one-press SOS and a real summary when the ride ends.
         </p>
@@ -74,7 +76,7 @@
         <div class="before">
           <h3>Today</h3>
           <ul>
-            <li>Trying to pair a Cardo with a Sena, usually without success</li>
+            <li>Trying to pair two different intercom brands, usually without success</li>
             <li>The group splits into those who can talk and those who cannot</li>
             <li>Live-location links get buried in the chat</li>
             <li>A rider who falls behind is noticed at the next fuel stop</li>
@@ -108,7 +110,7 @@
         <article class="card">
           <div class="ico"><svg viewBox="0 0 24 24"><path d="M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg></div>
           <h3>Intercom-agnostic group voice</h3>
-          <p>Audio runs over the phone and the intercom becomes just a headset and a microphone. Cardo, Sena, Schuberth, Interphone and unbranded headsets share one channel.</p>
+          <p>Audio runs over the phone and the intercom becomes just a headset and a microphone. Whatever the brand, model or generation, everyone shares one channel — and a rider with no intercom joins on ordinary earphones.</p>
         </article>
         <article class="card">
           <div class="ico"><svg viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 18h2"/><path d="M20 9v6M22 11v2"/></svg></div>
@@ -203,7 +205,7 @@
       <div class="faq">
         <details>
           <summary>Can different intercom brands really share one channel?</summary>
-          <p>Yes. Rider OS does not try to connect intercoms to each other; it carries the audio over the phone. Your intercom connects to your phone as a Bluetooth headset, so its brand and generation stop mattering. A rider on a Cardo and a rider on a Sena talk on the same channel, and someone with no intercom can join with ordinary earphones.</p>
+          <p>Yes. Rider OS does not try to connect intercoms to each other; it carries the audio over the phone. Your intercom connects to your phone as a Bluetooth headset, so its brand and generation stop mattering. Two riders on entirely different intercoms talk on the same channel, and someone with no intercom can join with ordinary earphones.</p>
         </details>
         <details>
           <summary>Does it work without an internet connection?</summary>
@@ -256,26 +258,73 @@
   "@context": "https://schema.org",
   "@graph": [
     {
-      "@type": "SoftwareApplication",
+      "@type": "Organization",
+      "@id": "https://__DOMAIN__/#org",
+      "name": "Rider OS",
+      "url": "https://__DOMAIN__/",
+      "logo": "https://__DOMAIN__/mark.svg",
+      "email": "support@__DOMAIN__",
+      "contactPoint": {
+        "@type": "ContactPoint",
+        "contactType": "customer support",
+        "email": "support@__DOMAIN__",
+        "availableLanguage": ["tr", "en"]
+      }
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://__DOMAIN__/#site",
+      "name": "Rider OS",
+      "url": "https://__DOMAIN__/",
+      "inLanguage": ["tr", "en"],
+      "publisher": { "@id": "https://__DOMAIN__/#org" }
+    },
+    {
+      "@type": "MobileApplication",
+      "@id": "https://__DOMAIN__/#app",
       "name": "Rider OS",
       "applicationCategory": "TravelApplication",
-      "operatingSystem": "iOS, Android",
+      "applicationSubCategory": "Motorcycle group riding",
+      "operatingSystem": "iOS",
       "inLanguage": ["tr", "en"],
       "description": "A group-ride app for motorcyclists: intercom-agnostic group voice, a live rider map, SOS and ride history.",
       "url": "https://__DOMAIN__/en/",
       "image": "https://__DOMAIN__/og.png",
-      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
-      "publisher": { "@type": "Organization", "name": "Rider OS", "url": "https://__DOMAIN__/" }
+      "featureList": [
+        "Intercom-agnostic group voice channel",
+        "Live rider map",
+        "One-press SOS",
+        "Ride history and summaries",
+        "Invite by code, QR or link",
+        "Leader and role management",
+        "Keeps running with the screen locked"
+      ],
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "TRY",
+        "availability": "https://schema.org/InStock",
+        "url": "https://__DOMAIN__/en/"
+      },
+      "isPartOf": { "@id": "https://__DOMAIN__/#site" },
+      "author": { "@id": "https://__DOMAIN__/#org" },
+      "publisher": { "@id": "https://__DOMAIN__/#org" }
     },
     {
       "@type": "FAQPage",
+      "@id": "https://__DOMAIN__/en/#faq",
+      "inLanguage": "en",
+      "isPartOf": { "@id": "https://__DOMAIN__/#site" },
+      "about": { "@id": "https://__DOMAIN__/#app" },
       "mainEntity": [
-        { "@type": "Question", "name": "Can different intercom brands really share one channel?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. Rider OS carries audio over the phone instead of connecting intercoms to each other. Your intercom pairs with your phone as a Bluetooth headset, so its brand stops mattering." } },
-        { "@type": "Question", "name": "Does it work without an internet connection?", "acceptedAnswer": { "@type": "Answer", "text": "Voice and the map need mobile data. The app reconnects on its own when you ride back into coverage. There is no fully offline mode." } },
-        { "@type": "Question", "name": "How much mobile data does it use?", "acceptedAnswer": { "@type": "Answer", "text": "About as much as a phone call: roughly 15-30 MB per hour, plus map tiles." } },
-        { "@type": "Question", "name": "How many riders can join?", "acceptedAnswer": { "@type": "Answer", "text": "Rider OS is designed for groups of 3-20. Every ride has a capacity limit." } },
-        { "@type": "Question", "name": "Is my conversation recorded?", "acceptedAnswer": { "@type": "Answer", "text": "No. The voice server only relays audio; it does not record or store it." } },
-        { "@type": "Question", "name": "Does it cost anything?", "acceptedAnswer": { "@type": "Answer", "text": "It is free during the beta." } }
+        { "@type": "Question", "name": "Can different intercom brands really share one channel?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. Rider OS does not try to connect intercoms to each other; it carries the audio over the phone. Your intercom connects to your phone as a Bluetooth headset, so its brand and generation stop mattering. Two riders on entirely different intercoms talk on the same channel, and someone with no intercom can join with ordinary earphones." } },
+        { "@type": "Question", "name": "Does it work without an internet connection?", "acceptedAnswer": { "@type": "Answer", "text": "Voice and the map need mobile data. When you ride out of coverage the app keeps trying to reconnect and you rejoin the channel once the signal returns. There is no fully offline mode." } },
+        { "@type": "Question", "name": "How much mobile data does it use?", "acceptedAnswer": { "@type": "Answer", "text": "About as much as a phone call: roughly 15–30 MB per hour depending on how much the group talks, plus map tiles." } },
+        { "@type": "Question", "name": "What about battery?", "acceptedAnswer": { "@type": "Answer", "text": "Voice and GPS run together, so a ride is demanding. The app offers a battery-friendly and a high-accuracy location mode; on long rides, keep the phone on a charger." } },
+        { "@type": "Question", "name": "How many riders can join?", "acceptedAnswer": { "@type": "Answer", "text": "Rider OS is designed for groups of 3–20. Every ride has a capacity limit and stops accepting riders once it is full." } },
+        { "@type": "Question", "name": "Is my conversation recorded?", "acceptedAnswer": { "@type": "Answer", "text": "No. The voice server only relays; it does not record or store anything. All it knows is who is connected. We cannot technically stop other participants from recording on their own devices, though." } },
+        { "@type": "Question", "name": "Does it cost anything?", "acceptedAnswer": { "@type": "Answer", "text": "It is free during the beta. If a paid tier arrives later, you will hear about it before anything changes for today's features." } },
+        { "@type": "Question", "name": "Is there an Android version?", "acceptedAnswer": { "@type": "Answer", "text": "The Android version is built and in testing. Distribution started with iOS TestFlight; ask for the Android beta on the support page." } }
       ]
     }
   ]

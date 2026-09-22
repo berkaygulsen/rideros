@@ -6,7 +6,7 @@
     <xhtml:link rel="alternate" hreflang="tr" href="https://__DOMAIN__/" />
     <xhtml:link rel="alternate" hreflang="en" href="https://__DOMAIN__/en/" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://__DOMAIN__/" />
-    <lastmod>2026-09-14</lastmod>
+    <lastmod>2026-09-23</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
@@ -15,7 +15,7 @@
     <xhtml:link rel="alternate" hreflang="tr" href="https://__DOMAIN__/" />
     <xhtml:link rel="alternate" hreflang="en" href="https://__DOMAIN__/en/" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://__DOMAIN__/" />
-    <lastmod>2026-09-14</lastmod>
+    <lastmod>2026-09-23</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
@@ -24,7 +24,7 @@
     <xhtml:link rel="alternate" hreflang="tr" href="https://__DOMAIN__/gizlilik" />
     <xhtml:link rel="alternate" hreflang="en" href="https://__DOMAIN__/en/privacy" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://__DOMAIN__/gizlilik" />
-    <lastmod>2026-09-14</lastmod>
+    <lastmod>2026-09-23</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.5</priority>
   </url>
@@ -33,7 +33,7 @@
     <xhtml:link rel="alternate" hreflang="tr" href="https://__DOMAIN__/gizlilik" />
     <xhtml:link rel="alternate" hreflang="en" href="https://__DOMAIN__/en/privacy" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://__DOMAIN__/gizlilik" />
-    <lastmod>2026-09-14</lastmod>
+    <lastmod>2026-09-23</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.5</priority>
   </url>
@@ -42,7 +42,7 @@
     <xhtml:link rel="alternate" hreflang="tr" href="https://__DOMAIN__/kullanim-sartlari" />
     <xhtml:link rel="alternate" hreflang="en" href="https://__DOMAIN__/en/terms" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://__DOMAIN__/kullanim-sartlari" />
-    <lastmod>2026-09-14</lastmod>
+    <lastmod>2026-09-23</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.5</priority>
   </url>
@@ -51,7 +51,7 @@
     <xhtml:link rel="alternate" hreflang="tr" href="https://__DOMAIN__/kullanim-sartlari" />
     <xhtml:link rel="alternate" hreflang="en" href="https://__DOMAIN__/en/terms" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://__DOMAIN__/kullanim-sartlari" />
-    <lastmod>2026-09-14</lastmod>
+    <lastmod>2026-09-23</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.5</priority>
   </url>
@@ -60,7 +60,7 @@
     <xhtml:link rel="alternate" hreflang="tr" href="https://__DOMAIN__/destek" />
     <xhtml:link rel="alternate" hreflang="en" href="https://__DOMAIN__/en/support" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://__DOMAIN__/destek" />
-    <lastmod>2026-09-14</lastmod>
+    <lastmod>2026-09-23</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -69,13 +69,13 @@
     <xhtml:link rel="alternate" hreflang="tr" href="https://__DOMAIN__/destek" />
     <xhtml:link rel="alternate" hreflang="en" href="https://__DOMAIN__/en/support" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://__DOMAIN__/destek" />
-    <lastmod>2026-09-14</lastmod>
+    <lastmod>2026-09-23</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://__DOMAIN__/kvkk</loc>
-    <lastmod>2026-09-14</lastmod>
+    <lastmod>2026-09-23</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.4</priority>
   </url>

@@ -1,0 +1,56 @@
+<!-- Shared by club.html and en/club.html: they differ only in the link preview
+     a chat app renders, never in what the page does. -->
+<main id="main" class="wrap">
+  <section class="panel">
+    <img class="mark" src="/mark.svg" alt="" width="56" height="56" />
+    <h1 data-lang="tr">Kulübe katıl</h1>
+    <h1 data-lang="en">Join the club</h1>
+
+    <p class="meta" data-lang="tr">Kulüp kodu</p>
+    <p class="meta" data-lang="en">Club code</p>
+    <p class="code" id="code">······</p>
+    <p class="meta" id="detail" data-lang="tr">Kulüp bilgisi alınıyor…</p>
+    <p class="meta" id="detail-en" data-lang="en">Loading club…</p>
+
+    <div class="actions" id="actions" hidden style="justify-content:center">
+      <a class="cta" id="open" href="#" data-lang="tr">Uygulamada aç</a>
+      <a class="cta" id="open-en" href="#" data-lang="en">Open in the app</a>
+    </div>
+  </section>
+
+  <section class="doc" style="margin:0 auto">
+    <p data-lang="tr">Uygulama yüklü değilse önce Rider OS'u kur, sonra bu kodu uygulamadaki
+    <strong>"kulübe katıl"</strong> alanına gir. Beta davetini almadıysan
+    <a href="/destek#beta">destek sayfasından</a> isteyebilirsin.</p>
+    <p data-lang="en">If the app is not installed yet, install Rider OS first and type this
+    code into <strong>"join a club"</strong>. No beta invite yet? Ask on the
+    <a href="/en/support#beta">support page</a>.</p>
+  </section>
+</main>
+<script>
+  // /club/AB12CD -> AB12CD
+  var code = (location.pathname.split('/').filter(Boolean).pop() || '').toUpperCase();
+  if (/^[A-Z0-9]{6}$/.test(code)) {
+    document.getElementById('code').textContent = code;
+    var deepLink = 'rideros://club/' + code;
+    document.getElementById('open').href = deepLink;
+    document.getElementById('open-en').href = deepLink;
+    // Only offer the button once there is a code for it to carry.
+    document.getElementById('actions').hidden = false;
+    fetch('__API_BASE__/v1/club/' + encodeURIComponent(code))
+      .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
+      .then(function (club) {
+        var members = club.member_count === 1 ? '1 kişi' : club.member_count + ' kişi';
+        document.getElementById('detail').textContent = club.name + ' · ' + members;
+        document.getElementById('detail-en').textContent =
+          club.name + ' · ' + club.member_count + (club.member_count === 1 ? ' rider' : ' riders');
+      })
+      .catch(function () {
+        document.getElementById('detail').textContent = 'Bu kodla bir kulüp bulunamadı.';
+        document.getElementById('detail-en').textContent = 'No club found for this code.';
+      });
+  } else {
+    document.getElementById('detail').textContent = 'Geçersiz kulüp kodu.';
+    document.getElementById('detail-en').textContent = 'Invalid club code.';
+  }
+</script>

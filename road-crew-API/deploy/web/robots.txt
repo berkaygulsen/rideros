@@ -1,7 +1,8 @@
 User-agent: *
 Allow: /
-# Invite links and the email confirmation page are per-person, not content.
-Disallow: /join/
+# The email confirmation page is per-person, not content. Invite links are
+# noindex in the page instead of blocked here: a Disallow also stops the
+# chat and social crawlers fetching them, and then the link has no preview.
 Disallow: /auth/
 
 Sitemap: https://__DOMAIN__/sitemap.xml

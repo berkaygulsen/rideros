@@ -3,6 +3,10 @@
    like the product, not like a different company's landing page. */
 
 :root {
+  /* Told to the browser before any paint: no white flash on a dark site, and
+     form controls and scrollbars come up dark instead of light. */
+  color-scheme: dark;
+
   --bg: #0a0c0f;
   --bg-soft: #0e1116;
   --surface: #14181f;
@@ -470,9 +474,12 @@ footer.site {
   grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
   margin-bottom: 2.5rem;
 }
-.foot-grid h4 {
+/* Column labels, not document headings: each footer column is a <nav> with its
+   own aria-label, so an <h4> here would only put a gap in the page outline. */
+.foot-grid .foot-h {
   margin: 0 0 0.8rem;
   font-size: 0.8rem;
+  font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--muted);

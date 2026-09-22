@@ -92,8 +92,13 @@ def build(out: Path, subs: dict[str, str]) -> int:
         count += 1
 
     # Assets copied as-is. og.svg ships too: it is the source of og.png and
-    # costs nothing to serve.
-    for name in ("style.css", "lang.js", "mark.svg", "og.svg", "og.png", "icon-180.png"):
+    # costs nothing to serve. The og-*.svg invite cards do not: they are
+    # templates render-og.mjs completes, and would render without the mark.
+    for name in (
+        "style.css", "lang.js", "mark.svg", "og.svg", "og.png",
+        "og-join.png", "og-club.png", "og-join-en.png", "og-club-en.png",
+        "icon-180.png",
+    ):
         shutil.copy2(SRC / name, out / name)
         count += 1
 

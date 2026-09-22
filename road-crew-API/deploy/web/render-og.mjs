@@ -19,8 +19,26 @@ const expo = path.resolve(here, '../../../road-crew-expo');
 const require = createRequire(path.join(expo, 'package.json'));
 const sharp = require('sharp');
 
+// The invite cards carry a <!--MARK--> comment where the helmet goes, so the
+// traced path stays in mark.svg alone. og.svg keeps its own copy: it is served
+// as /og.svg and has to render on its own.
+const mark = (await readFile(path.join(here, 'mark.svg'), 'utf8'))
+  .replace(/^[\s\S]*?<svg[^>]*>/, '')
+  .replace(/<\/svg>\s*$/, '');
+
+const card = (name) => ({
+  svg: path.join(here, `${name}.svg`),
+  out: path.join(here, `${name}.png`),
+  width: 1200,
+  height: 630,
+});
+
 const targets = [
-  { svg: path.join(here, 'og.svg'), out: path.join(here, 'og.png'), width: 1200, height: 630 },
+  card('og'),
+  card('og-join'),
+  card('og-club'),
+  card('og-join-en'),
+  card('og-club-en'),
   {
     svg: path.join(expo, 'assets/brand/rider-os-icon.svg'),
     out: path.join(here, 'icon-180.png'),
@@ -30,7 +48,8 @@ const targets = [
 ];
 
 for (const { svg, out, width, height } of targets) {
-  await sharp(await readFile(svg), { density: 300 })
+  const source = (await readFile(svg, 'utf8')).replace('<!--MARK-->', mark);
+  await sharp(Buffer.from(source), { density: 300 })
     .resize(width, height, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
     .png()
     .toFile(out);

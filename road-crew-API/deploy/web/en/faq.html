@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Frequently Asked Questions — Rider OS</title>
-<meta name="description" content="How spoken warnings work, what crash detection costs in battery, what happens on a false alarm, whether the garage is free, how long a live-tracking link lives, how the Road Angel pool handles your position, and where the data is kept." />
+<meta name="description" content="How spoken warnings work, what crash detection costs in battery, whether the garage is free, how long a tracking link lives and where the data is kept." />
 <meta name="theme-color" content="#0a0c0f" />
 <link rel="canonical" href="https://__DOMAIN__/en/faq" />
 <link rel="alternate" hreflang="tr" href="https://__DOMAIN__/sss" />
@@ -311,6 +311,44 @@
     { "@type": "Question", "name": "Who can see my \"watch me\" link and how long does it live?", "acceptedAnswer": { "@type": "Answer", "text": "Anybody you give it to: the key in the link is the whole credential and whoever opens it needs no account. They see your display name, the ride's title, your current position and speed. The link lives 12 hours by default and 24 at most, you can revoke it at any moment, and it stops returning a position the moment the ride ends." } },
     { "@type": "Question", "name": "Does being a Road Angel share my position all the time?", "acceptedAnswer": { "@type": "Answer", "text": "No. The server rounds the position to two decimal places, roughly a 1.1 km square, it is refreshed only while the app is already fetching something else and at most once an hour, and no screen or endpoint returns it. Its only reader is the SOS ladder. Switching the pool off deletes the row." } },
     { "@type": "Question", "name": "Where is my data kept?", "acceptedAnswer": { "@type": "Answer", "text": "Your account and ride history live in a Postgres database (Supabase), uploaded photos in Supabase Storage, and your live position only in memory on our own server for the length of the ride, deleted when it ends. Voice is stored nowhere. Medical details never reach a server. The full list is in the KVKK notice and the Privacy Policy." } }
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://__DOMAIN__/#org",
+      "name": "Rider OS",
+      "url": "https://__DOMAIN__/",
+      "logo": "https://__DOMAIN__/mark.svg",
+      "email": "support@__DOMAIN__",
+      "contactPoint": {
+        "@type": "ContactPoint",
+        "contactType": "customer support",
+        "email": "support@__DOMAIN__",
+        "availableLanguage": ["tr", "en"]
+      }
+    },
+    {
+      "@type": "WebPage",
+      "@id": "https://__DOMAIN__/en/faq#page",
+      "url": "https://__DOMAIN__/en/faq",
+      "name": "Frequently Asked Questions",
+      "inLanguage": "en",
+      "isPartOf": { "@id": "https://__DOMAIN__/#site" },
+      "about": { "@id": "https://__DOMAIN__/#app" },
+      "publisher": { "@id": "https://__DOMAIN__/#org" },
+      "breadcrumb": {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          { "@type": "ListItem", "position": 1, "name": "Rider OS", "item": "https://__DOMAIN__/en/" },
+          { "@type": "ListItem", "position": 2, "name": "Frequently Asked Questions", "item": "https://__DOMAIN__/en/faq" }
+        ]
+      }
+    }
   ]
 }
 </script>

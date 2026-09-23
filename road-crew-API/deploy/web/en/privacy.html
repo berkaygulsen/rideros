@@ -4,18 +4,30 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Privacy Policy — Rider OS</title>
-<meta name="description" content="What Rider OS processes and why: how location and voice are handled, who the data reaches, how long it is kept, and how to delete your account." />
+<meta name="description" content="What Rider OS processes and why: how location, voice, telemetry and health data are handled, how long anything is kept, and how to delete your account." />
 <meta name="theme-color" content="#0a0c0f" />
 <link rel="canonical" href="https://__DOMAIN__/en/privacy" />
 <link rel="alternate" hreflang="tr" href="https://__DOMAIN__/gizlilik" />
 <link rel="alternate" hreflang="en" href="https://__DOMAIN__/en/privacy" />
 <link rel="alternate" hreflang="x-default" href="https://__DOMAIN__/gizlilik" />
 <meta property="og:type" content="article" />
+<meta property="og:site_name" content="Rider OS" />
+<meta property="og:locale" content="en_US" />
+<meta property="og:locale:alternate" content="tr_TR" />
 <meta property="og:description" content="The Rider OS privacy policy: what we process and why, how location and voice are handled, how long anything is kept, and how to delete your account." />
 <meta property="og:title" content="Privacy Policy — Rider OS" />
 <meta property="og:url" content="https://__DOMAIN__/en/privacy" />
 <meta property="og:image" content="https://__DOMAIN__/og.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="Rider OS — everyone on the same channel" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="Privacy Policy — Rider OS" />
+<meta name="twitter:description" content="What we process and why, how location and voice are handled, how long anything is kept." />
+<meta name="twitter:image" content="https://__DOMAIN__/og.png" />
+<meta name="twitter:image:alt" content="Rider OS — everyone on the same channel" />
 <link rel="icon" href="/mark.svg" />
+<link rel="apple-touch-icon" href="/icon-180.png" />
 <link rel="stylesheet" href="/style.css" />
 </head>
 <body>
@@ -24,14 +36,17 @@
 <main id="main" class="wrap">
 <section class="doc">
   <h1>Privacy Policy</h1>
-  <p class="updated">Last updated: 14 September 2026 · Effective: 14 September 2026</p>
+  <p class="updated">Last updated: 23 September 2026 · Effective: 23 September 2026</p>
 
   <div class="summary-box">
     <p><strong>The short version:</strong> we keep the minimum needed to run your account
-    and your rides. <strong>We never record your voice.</strong> Your location is shared
-    only while a ride you joined is running, and only with the riders on that ride. We
-    give nothing to third parties for advertising or analytics and we sell nothing. You
-    can delete your account permanently from inside the app.</p>
+    and your rides. <strong>We never record your voice.</strong> Your live location is
+    shared only while a ride you joined is running, and only with the riders on that
+    ride — plus anyone you choose to send a tracking link to.
+    <strong>Your blood group, allergies and medication never reach a server.</strong>
+    Your telemetry is written down only when a help call is raised. We give nothing to
+    third parties for advertising or analytics and we sell nothing. You can delete your
+    account permanently from inside the app.</p>
   </div>
 
   <div class="toc">
@@ -41,6 +56,12 @@
       <li><a href="#data">What we process</a></li>
       <li><a href="#location">Location data</a></li>
       <li><a href="#voice">Voice</a></li>
+      <li><a href="#garage">The garage, servicing and the expense book</a></li>
+      <li><a href="#hazards">Hazard reports</a></li>
+      <li><a href="#telemetry">Telemetry, crash detection and the Emergency Card</a></li>
+      <li><a href="#tracking">The "watch me" tracking link</a></li>
+      <li><a href="#network">The Road Angel pool and the partner network</a></li>
+      <li><a href="#community">Clubs, respect and boards</a></li>
       <li><a href="#not-collected">What we do not collect</a></li>
       <li><a href="#permissions">App permissions</a></li>
       <li><a href="#legal-basis">Legal bases</a></li>
@@ -54,7 +75,7 @@
   </div>
 
   <h2 id="controller">1. Who is responsible</h2>
-  <p>Rider OS is a mobile app for group motorcycle rides. The data controller for the
+  <p>Rider OS is a mobile app for motorcycle rides. The data controller for the
   purposes of this policy is <strong>__CONTROLLER__</strong>. __CONTROLLER_ADDRESS__
   For any privacy request, write to
   <a href="mailto:privacy@__DOMAIN__">privacy@__DOMAIN__</a>.</p>
@@ -67,10 +88,10 @@
     <tr><th>Data</th><th>Why we process it</th></tr>
     <tr>
       <td><strong>Email address and password</strong></td>
-      <td>Creating your account and signing you in. We never see the password; our authentication provider stores it hashed.</td>
+      <td>Creating your account and signing you in. We never see the password; our authentication provider stores it hashed. You can also sign in with a one-time code sent to your email instead.</td>
     </tr>
     <tr>
-      <td><strong>Profile:</strong> username, display name, language and unit preference, optional avatar URL</td>
+      <td><strong>Profile:</strong> username, display name, language and unit preference, optional avatar</td>
       <td>So other riders recognise you during a ride, and so the interface and notifications use your language and units.</td>
     </tr>
     <tr>
@@ -79,19 +100,47 @@
     </tr>
     <tr>
       <td><strong>Live location:</strong> latitude, longitude, heading, speed, accuracy and timestamp</td>
-      <td>So the group can see each other on the map during a ride. See <a href="#location">section 3</a>.</td>
+      <td>So the group can see each other on the map, so hazard warnings can fire, and for SOS. See <a href="#location">section 3</a>.</td>
     </tr>
     <tr>
       <td><strong>Ride summary:</strong> duration, distance, a representative route line and the roster</td>
-      <td>The summary you see in your history once a ride ends. The route line is a single representative track (usually the leader's or the owner's), stored downsampled.</td>
+      <td>The summary you see in your history once a ride ends. The route line is stored downsampled.</td>
     </tr>
     <tr>
-      <td><strong>Ride events:</strong> an SOS record and the last known position at the moment it fired</td>
-      <td>So the whole group sees the call for help, and so it is clear afterwards what happened.</td>
+      <td><strong>The garage:</strong> your bike's name, make, model, year, <strong>plate (optional)</strong>, odometer, tank size and consumption, distance- and date-based service and paperwork reminders, expense entries and invoice photos, last parked position</td>
+      <td>So the odometer updates itself when a ride ends, reminders arrive on time and the logbook can be produced. See <a href="#garage">section 5</a>.</td>
+    </tr>
+    <tr>
+      <td><strong>Hazard reports:</strong> the kind, position and your direction of travel when you reported it; the votes you cast on other reports</td>
+      <td>Showing a hazard to the rider coming up behind you, and working out whether it is still there. See <a href="#hazards">section 6</a>.</td>
+    </tr>
+    <tr>
+      <td><strong>Ride telemetry:</strong> the greatest left and right lean angle per ride, counts of harsh braking and harsh acceleration, a safety score, and a smoothness score on segment passes</td>
+      <td>Your ride summary and the club smoothness boards. These are worked out on your phone; only the resulting numbers reach the server.</td>
+    </tr>
+    <tr>
+      <td><strong>Emergency contacts:</strong> name, phone number, relationship label</td>
+      <td>So a call for help can reach them when nobody else answers.</td>
+    </tr>
+    <tr>
+      <td><strong>SOS record and crash black box:</strong> whether the call was raised by hand or by crash detection, its position and note; and, <strong>only when a call is raised</strong>, samples of speed, lean angle and position from roughly the 60 seconds before it</td>
+      <td>Getting help to you, and making it possible to understand afterwards what happened. See <a href="#telemetry">section 7</a>.</td>
+    </tr>
+    <tr>
+      <td><strong>Tracking links:</strong> which ride the link belongs to, when it expires, when it was revoked, and the SHA-256 digest of the key</td>
+      <td>So the link you shared works and closes itself when its time is up. See <a href="#tracking">section 8</a>.</td>
+    </tr>
+    <tr>
+      <td><strong>Community:</strong> club memberships, club posts, comments and likes, your respect score and the events behind it, badges, corner-marking records, reports and blocks</td>
+      <td>Running the club feed and the group features, working out a behaviour-based score, and preventing abuse.</td>
+    </tr>
+    <tr>
+      <td><strong>Subscription:</strong> your plan (free or Rider Pro) and its expiry</td>
+      <td>Unlocking Pro features. <strong>Your payment details never reach us</strong>; the App Store or Google Play takes the money.</td>
     </tr>
     <tr>
       <td><strong>Push token</strong></td>
-      <td>Sending notifications to your device when a ride starts, ends or somebody triggers an SOS.</td>
+      <td>Sending ride, reminder, SOS and club notifications to your device.</td>
     </tr>
     <tr>
       <td><strong>Technical logs:</strong> IP address, request path, timestamp, app and device version</td>
@@ -109,114 +158,316 @@
   <h2 id="location">3. Location data</h2>
   <p>Location is the most sensitive thing Rider OS handles, so it gets its own section.</p>
   <ul>
-    <li><strong>Collected only while a ride is running.</strong> Sharing starts when a ride
-    you joined goes <em>live</em> and stops when the ride ends or you leave it.</li>
-    <li><strong>Shared only with that ride's members.</strong> Nobody outside the ride can
-    see where you are. There is no public map.</li>
+    <li><strong>Live location is collected only while a ride is running.</strong> Sharing
+    starts when you set off, or when a ride you joined goes <em>live</em>, and stops when
+    the ride ends or you leave it. Riding alone follows the same rule.</li>
+    <li><strong>On a group ride it is shared only with that ride's members.</strong>
+    Nobody outside the ride can see where you are. There is no public map. The one
+    exception is <a href="#tracking">a tracking link you create and send
+    yourself</a>.</li>
     <li><strong>It keeps flowing while the app is in the background.</strong> That is
-    deliberate: the group needs to see you even with the phone in your pocket. Background
-    tracking stops when the ride ends.</li>
-    <li><strong>Live position is not stored permanently.</strong> During a ride it lives in
-    an in-memory store (Redis), is deleted when the ride ends, and expires on its own
-    within 8 hours at the latest.</li>
+    deliberate: the group needs to see you with the phone in your pocket, a hazard
+    warning has to be heard, and a crash has to know where you are. Background tracking
+    stops when the ride ends.</li>
+    <li><strong>Live position is not stored permanently.</strong> During a ride it lives
+    in an in-memory store (Redis) on our own server in Türkiye, is deleted when the ride
+    ends, and expires on its own within 8 hours at the latest.</li>
+    <li><strong>When the network drops, position waits on your phone.</strong> Fixes that
+    could not be sent are queued in the device's own storage and sent, then removed,
+    once the signal returns.</li>
     <li><strong>What remains is a summary.</strong> After a ride we keep the duration, the
-    distance and one downsampled route line representing the ride. Only that ride's
-    participants can see it.</li>
+    distance and one downsampled route line. Only that ride's participants can see it.</li>
+    <li><strong>For weather, an approximate position leaves your phone directly to a
+    third party.</strong> Weather along your route comes from
+    <a href="https://open-meteo.com/" rel="noopener nofollow" target="_blank">Open-Meteo</a>.
+    At most once every 20 minutes, the app asks it about where you are and a point
+    roughly 25 km ahead on your heading. The position is rounded to about 1 km first &mdash;
+    a weather model cannot resolve anything finer anyway. That request carries no account,
+    user id or device identifier, and our server is not in the middle of it.</li>
+    <li><strong>Map tiles come from the operating system's map service</strong> — Apple
+    Maps on iOS, Google Maps on Android — so the area you are looking at reaches those
+    providers.</li>
     <li><strong>You can withdraw the permission at any time.</strong> Turn location off in
-    your system settings and you simply stop appearing on the map; voice keeps working.</li>
+    your system settings and you stop appearing on the map and stop getting
+    position-based warnings; voice keeps working.</li>
   </ul>
 
   <h2 id="voice">4. Voice</h2>
   <p>Group voice is relayed in real time. <strong>Conversations are never recorded or
   stored.</strong> All the voice server knows is who is connected to a ride (user id and
-  display name). Voice traffic is encrypted in transit.</p>
+  display name). Voice traffic is encrypted in transit and passes through
+  <strong>our own server in Türkiye</strong>; it is not sent to a voice cloud.</p>
   <p>We cannot, however, technically prevent other participants from recording on their
   own devices. Treat a group channel accordingly.</p>
+  <p>Spoken warnings (hazards, the crash countdown) are read out by your device's own
+  text-to-speech engine; no audio is sent to us for this.</p>
 
-  <h2 id="not-collected">5. What we do not collect</h2>
+  <h2 id="garage">5. The garage, servicing and the expense book</h2>
   <ul>
-    <li>No advertising identifiers, tracking pixels or third-party analytics SDKs.</li>
+    <li><strong>The plate is optional.</strong> Leave it empty if you like; the garage,
+    the odometer and the reminders all work without it.</li>
+    <li><strong>The odometer updates itself when a ride ends.</strong> The finished
+    ride's distance is added to your active bike exactly once.</li>
+    <li><strong>Expense book and invoice photos.</strong> Every service can carry an
+    amount, a date, the odometer at the time, a note and, if you want, a photo of the
+    invoice. Photos are held by our file storage provider (Supabase Storage) — see
+    <a href="#sharing">section 14</a>.</li>
+    <li><strong>Parked position.</strong> When a ride ends we record where the bike was
+    left so you can find it on the map. That is <em>one point</em>, not a track, and
+    only you see it.</li>
+    <li><strong>The logbook.</strong> When you sell the bike you can export its service
+    history and odometer graph as a PDF. You decide who gets that PDF; we share it with
+    nobody.</li>
+    <li><strong>Your garage is yours.</strong> No endpoint returns another rider's
+    garage, expenses or plate.</li>
+  </ul>
+
+  <h2 id="hazards">6. Hazard reports</h2>
+  <ul>
+    <li><strong>A report carries a position, not an identity.</strong> When you report a
+    speed trap, spilt oil or a pothole, what appears on the map is its kind, position
+    and direction. <strong>Who reported it is not shown to other riders.</strong></li>
+    <li><strong>Direction is stored because it has to be.</strong> The only way not to
+    warn you about a hazard on the opposite carriageway is to know which way the report
+    faces.</li>
+    <li><strong>Votes are one per rider.</strong> When you say a report is "still there"
+    or "gone", that vote is stored with your identity — it is the only thing stopping one
+    rider burying a pin repeatedly or propping one up. Your vote is not shown to other
+    riders.</li>
+    <li><strong>Deleting your account may leave the report but cuts its link to
+    you.</strong> A pothole does not fill itself in because you closed your account.</li>
+  </ul>
+
+  <h2 id="telemetry">7. Telemetry, crash detection and the Emergency Card</h2>
+  <p>This is the part of the app that could produce the most data and sends the
+  least.</p>
+  <ul>
+    <li><strong>Measurement happens on the phone.</strong> Lean angle, speed and riding
+    character are read from your device's sensors and worked out on the device. What
+    reaches the server is not a raw sensor stream but a handful of numbers per ride: the
+    greatest left and right lean, harsh braking and acceleration counts, a safety
+    score.</li>
+    <li><strong>The black box is not a continuous recording.</strong> The last 60 seconds
+    of speed, lean and position live in a ring buffer in the phone's memory and are
+    constantly overwritten. <strong>That ring is written to the server only when a call
+    for help is raised.</strong> A ride where nothing goes wrong leaves no telemetry on
+    the server at all.</li>
+    <li><strong>You can switch crash detection off</strong> and you choose its
+    sensitivity. The countdown is staged; cancel it within 30 seconds and nothing
+    reaches the server.</li>
+    <li><strong>The Emergency Card never leaves your phone.</strong> Your blood group,
+    allergies, medication, insurance policy and notes such as "do not remove my helmet"
+    are kept in your device's secure store (iOS Keychain / Android Keystore). This is
+    health data and it is <strong>never sent to our server</strong>; the first person to
+    reach you reads it off the phone's screen, which needs no server.</li>
+    <li><strong>Emergency contacts are on the server, because the server runs the
+    ladder.</strong> It cannot ring a number it has never heard of. In return, no
+    endpoint returns another rider's contacts: the group is told that a contact was
+    reached, never who they are or what their number is.</li>
+    <li><strong>Your calibration and sensitivity settings stay on the phone.</strong></li>
+  </ul>
+
+  <h2 id="tracking">8. The "watch me" tracking link</h2>
+  <ul>
+    <li><strong>You create the link and you revoke it.</strong> No link is ever created
+    on your behalf.</li>
+    <li><strong>Anyone holding the link can open it.</strong> The key in the address is
+    the authorisation on its own; the person opening it needs no account. So send it only
+    to the person you want watching.</li>
+    <li><strong>What they see:</strong> your display name, the ride's title, your current
+    position, your speed and the ride's status. Not your past rides, not your garage,
+    not the rest of your profile.</li>
+    <li><strong>We do not know the key either.</strong> Only the key's
+    <strong>SHA-256 digest</strong> is stored, the way a password is. Even if the database
+    were taken, no working tracking link would come out of it.</li>
+    <li><strong>12 hours by default, 24 at the most.</strong> A link that lives for days
+    is a tracking device, whoever set it up.</li>
+    <li><strong>When the ride ends, the position stops.</strong> Even if the link has not
+    expired, the page stops showing a position the moment the ride is over.</li>
+    <li><strong>The map on the tracking page comes from OpenStreetMap.</strong> The
+    browser of whoever opens the page fetches the shown position from OpenStreetMap; the
+    link's key is not included in that request. The tracking page is closed to search
+    engines.</li>
+  </ul>
+
+  <h2 id="network">9. The Road Angel pool and the partner network</h2>
+  <ul>
+    <li><strong>The Road Angel pool is entirely opt-in</strong> and one switch turns it
+    off. Turning it off <em>deletes</em> the record rather than flagging it as
+    disabled.</li>
+    <li><strong>A volunteer's position is coarse and stale.</strong> It is rounded on the
+    server to two decimal places — a square of roughly 1.1 km. Enough to answer "is this
+    rider roughly within 5 km", useless for following anybody.</li>
+    <li><strong>It never collects a position of its own.</strong> That square is
+    refreshed only when the app already has a fix for another reason, and at most once an
+    hour. Somebody who has not opened the app in a week is simply not a candidate.</li>
+    <li><strong>It is shown on no screen.</strong> No endpoint returns the volunteer list;
+    the only thing that reads it is the help-call ladder, which turns a coordinate into a
+    notification and throws it away. A volunteer who is woken is told the casualty's
+    <em>direction and rough distance</em>, not their coordinates — only the first person
+    to say "I am coming" sees those.</li>
+    <li><strong>You call the partner.</strong> When you are stuck and call a recovery
+    truck or a workshop, your position and your bike's make, model and year go to that
+    business — weight matters to a tow operator. <strong>No partner is notified unless
+    you call them</strong>, and no partner's number is dialled on its own.</li>
+    <li><strong>Only a rider who actually called can review.</strong> That is why we keep
+    the call record. The rating, the amount you say you paid if you choose to, and your
+    comment are shown to other riders.</li>
+  </ul>
+
+  <h2 id="community">10. Clubs, respect and boards</h2>
+  <ul>
+    <li><strong>Club content is visible to the club.</strong> A post, comment or like in a
+    club channel is seen by that club's members.</li>
+    <li><strong>Respect comes from behaviour.</strong> Going to a help call, a confirmed
+    hazard report, keeping servicing on time, clean riding. The events behind the score
+    are kept as a ledger so the score can be explained later.</li>
+    <li><strong>Boards start with your own history, then your club.</strong> The
+    smoothness board measures flow, not <em>time</em>; we do not run a board that makes
+    people race on a public road.</li>
+    <li><strong>Reports and blocks.</strong> When you report a post, who reported it is
+    recorded — so the same person cannot report one thing repeatedly, and so the report
+    can be assessed. Your report is not shown to the person reported.</li>
+  </ul>
+
+  <h2 id="not-collected">11. What we do not collect</h2>
+  <ul>
+    <li>No advertising identifiers, tracking pixels or third-party analytics SDKs. The
+    app contains no analytics or crash-reporting library at all.</li>
     <li>No access to contacts, photo library, calendar or messages.</li>
     <li>No location outside a ride, and none while the app is closed.</li>
+    <li>No health data on our servers — blood group, allergies and medication stay on
+    your device.</li>
+    <li>We never see your payment details; the app store takes the money.</li>
     <li>We never sell your data or use it for advertising.</li>
     <li>No tracking cookies on this website; your language choice stays in your browser.</li>
   </ul>
 
-  <h2 id="permissions">6. App permissions</h2>
+  <h2 id="permissions">12. App permissions</h2>
   <ul>
     <li><strong>Microphone:</strong> required for group voice.</li>
-    <li><strong>Location (during a ride, including in the background):</strong> for the live
-    map and SOS. You can decline it; voice still works, you just do not appear on the map.</li>
-    <li><strong>Notifications:</strong> for ride-started, ride-ended and SOS alerts. On
-    Android it is also needed for the ongoing notification shown while voice runs in the
+    <li><strong>Location (during a ride, including in the background):</strong> for the
+    live map, hazard warnings, crash detection and SOS. You can decline it; voice still
+    works, you just do not appear on the map and cannot get position-based warnings.</li>
+    <li><strong>Motion and fitness sensors (accelerometer, gyroscope):</strong> for lean
+    angle, riding character and crash detection. You can turn this off in settings; the
+    data is processed on your phone.</li>
+    <li><strong>Notifications:</strong> for ride, reminder and SOS alerts. On Android it
+    is also needed for the ongoing notification shown while voice runs in the
     background.</li>
     <li><strong>Bluetooth (Android):</strong> to route audio to your intercom.</li>
-    <li><strong>Camera:</strong> used only to scan a ride's QR code. No image is recorded or
-    sent anywhere.</li>
+    <li><strong>Camera:</strong> to scan a ride's QR code and to photograph a bike or an
+    invoice. Nothing is recorded or sent anywhere while scanning a QR code.</li>
+    <li><strong>Photo picker:</strong> only the photo you pick is read; we do not browse
+    your library.</li>
   </ul>
 
-  <h2 id="legal-basis">7. Legal bases</h2>
+  <h2 id="legal-basis">13. Legal bases</h2>
   <p>Under GDPR Article 6 and Turkish KVKK Article 5 we rely on:</p>
   <ul>
-    <li><strong>Performance of a contract:</strong> account, profile, ride records, the voice
-    channel and the ride summary — the service cannot work without them.</li>
-    <li><strong>Consent:</strong> location data and notifications. You grant these through
-    your operating system and can withdraw them at any time.</li>
-    <li><strong>Legitimate interests:</strong> technical logs, abuse prevention and the
-    security of the service.</li>
+    <li><strong>Performance of a contract:</strong> account, profile, ride records, the
+    voice channel, the ride summary, the garage, club membership and the subscription —
+    the service cannot work without them.</li>
+    <li><strong>Consent:</strong> location data, notifications, creating a tracking link,
+    joining the Road Angel pool and entering your plate. You grant these through your
+    operating system or the app's own settings and can withdraw them at any time.</li>
+    <li><strong>Vital interests:</strong> the help call raised by crash detection, the
+    position at that moment and the black box — so help can reach you when you cannot
+    ask for it.</li>
+    <li><strong>Legitimate interests:</strong> technical logs, verifying hazard reports
+    through votes, reports and moderation, abuse prevention and the security of the
+    service.</li>
   </ul>
 
-  <h2 id="sharing">8. Sharing and service providers</h2>
+  <h2 id="sharing">14. Sharing and service providers</h2>
   <p>We share nothing for marketing. To run the service we use only these providers:</p>
   <div class="table-scroll">
   <table>
     <tr><th>Provider</th><th>What for</th><th>Where</th></tr>
-    <tr><td>Supabase</td><td>Authentication and database (account, profile, ride records, ride summaries)</td><td>Switzerland (Zurich)</td></tr>
-    <tr><td>Our own servers</td><td>Application server, voice server and the in-memory store holding live positions</td><td>Türkiye</td></tr>
-    <tr><td>Expo Push, Apple APNs, Google FCM</td><td>Delivering notifications to your device</td><td>USA / global</td></tr>
-    <tr><td>Apple TestFlight and the App Store</td><td>Distributing the app</td><td>USA / global</td></tr>
+    <tr><td>Our own server</td><td>Application server, voice server (LiveKit) and the in-memory store holding live positions (Redis)</td><td><strong>Istanbul, Türkiye</strong></td></tr>
+    <tr><td>Supabase</td><td>Authentication, database (account, profile, rides, garage, hazards, telemetry, community) and storage for the photos you upload</td><td><strong>Switzerland (Zurich)</strong> — AWS <em>eu-central-2</em></td></tr>
+    <tr><td>Open-Meteo</td><td>Weather along your route. Your approximate position and a point ~25 km ahead go <strong>directly from your phone</strong>; no identifier goes with them</td><td>Outside Türkiye</td></tr>
+    <tr><td>Apple Maps / Google Maps</td><td>Downloading map tiles to your device</td><td>USA / global</td></tr>
+    <tr><td>OpenStreetMap</td><td>The embedded map on the tracking page — only from the browser of <em>whoever opens the link</em></td><td>Outside Türkiye</td></tr>
+    <tr><td>Expo Push, Apple APNs, Google FCM</td><td>Delivering notifications to your device (no coordinates travel in a notification)</td><td>USA / global</td></tr>
+    <tr><td>RevenueCat</td><td>Verifying the Rider Pro subscription; only your user id and the purchase</td><td>USA / global</td></tr>
+    <tr><td>Apple App Store, Google Play</td><td>Distributing the app and taking payment</td><td>USA / global</td></tr>
+    <tr><td>Partner businesses</td><td>Your position and your bike's make, model and year, when you call one</td><td>Türkiye</td></tr>
   </table>
   </div>
-  <p>These transfers are necessary to provide the service and are covered by the
-  providers' standard contractual clauses and security commitments. We may disclose data
-  to authorities where a court order or legal obligation requires it.</p>
+  <div class="callout">
+    <p><strong>Transfers outside Türkiye.</strong> Every row above that does not say
+    "Türkiye" is a transfer abroad. The most important one: <strong>your account, ride
+    history, garage and uploaded photos are not stored in Türkiye but in a data centre
+    in the Zurich region of Switzerland.</strong> By contrast, <strong>voice and live
+    location</strong> never leave our own server in Türkiye. Data transferred abroad is
+    processed under the relevant provider's contractual and technical security
+    commitments. The detail required by KVKK Article 9 is on the
+    <a href="/kvkk" hreflang="tr" lang="tr">KVKK Aydınlatma Metni</a> page.</p>
+  </div>
+  <p>We may disclose data to authorities where a court order or legal obligation
+  requires it.</p>
 
-  <h2 id="retention">9. Retention and deletion</h2>
+  <h2 id="retention">15. Retention and deletion</h2>
   <ul>
     <li><strong>Account and profile:</strong> until you delete your account.</li>
-    <li><strong>Ride records and summaries:</strong> until your account is deleted.</li>
+    <li><strong>Ride records, summaries and telemetry:</strong> until your account is deleted.</li>
     <li><strong>Live location:</strong> deleted when the ride ends, and in any case within
     8 hours.</li>
     <li><strong>Voice:</strong> never stored.</li>
+    <li><strong>Garage, servicing, expenses and invoice photos:</strong> until you delete
+    them or your account. Removing a bike from the garage takes everything attached to it
+    with it.</li>
+    <li><strong>Hazard reports:</strong> by kind — speed trap 4 hours, police 1 hour,
+    crash 2 hours, oil and gravel 24 hours, roadworks 7 days, pothole 30 days, animal
+    30 minutes. An expired report is shown to nobody and is deleted entirely after
+    7 days. The permanent layer of fixed cameras and chronic black spots is not tied to
+    a person.</li>
+    <li><strong>Crash black box:</strong> written only when a help call is raised; once
+    written, kept until your account is deleted. You can ask for it to go sooner.</li>
+    <li><strong>Emergency contacts:</strong> until you delete them or your account.</li>
+    <li><strong>Tracking links:</strong> 12 hours by default, 24 at the most; the position
+    stops when the ride ends. Revoked and expired records are deleted after 7 days.</li>
+    <li><strong>Road Angel coarse position:</strong> deleted the moment you leave the
+    pool.</li>
     <li><strong>Push tokens:</strong> removed when you sign out, turn notifications off or
     delete your account.</li>
     <li><strong>Technical logs:</strong> rotate out automatically after a short period.</li>
   </ul>
   <p><strong>You can delete your account inside the app: Account → Delete account.</strong>
   That permanently removes your profile, the rides you created, your membership in other
-  rides, your ride summaries and your push tokens, and deletes your authentication record
-  at the same time. It cannot be undone and needs no support ticket.</p>
-  <p>A ride with several participants still means something to the others, so a record of
-  it may remain in their history with your name and track removed.</p>
+  rides, your ride summaries and telemetry, your garage and its photos, your emergency
+  contacts, your SOS and black box records, your tracking links, your Road Angel record,
+  your respect score and badges, your partner calls and reviews, and your push tokens,
+  and deletes your authentication record at the same time. It cannot be undone and needs
+  no support ticket.</p>
+  <p>Two things stay behind, and both are about other people's data: a ride with several
+  participants still means something to the others, so a record of it may remain in their
+  history with your name and track removed; and a hazard you reported still means
+  something to the riders behind you, so it may stay on the map with its link to you cut.</p>
 
-  <h2 id="rights">10. Your rights</h2>
+  <h2 id="rights">16. Your rights</h2>
   <p>Under GDPR and KVKK you have the right to access your data, to be told why it is
   processed, to have it corrected, to have it deleted, to object to processing, to
   restrict it, to data portability, and to learn which third parties received it. You may
   also lodge a complaint with your supervisory authority.</p>
-  <p>Deletion is available in the app, immediately and by yourself. For anything else,
-  write to <a href="mailto:privacy@__DOMAIN__">privacy@__DOMAIN__</a>; we answer within
+  <p>Some of these you can exercise yourself, in the app, without asking us: delete your
+  account immediately, export your routes as <strong>GPX</strong>, take your service
+  history as a <strong>logbook PDF</strong>, view a black box record, revoke tracking
+  links and leave the Road Angel pool.</p>
+  <p>For anything else, write to
+  <a href="mailto:privacy@__DOMAIN__">privacy@__DOMAIN__</a>; we answer within
   <strong>30 days</strong>.</p>
 
-  <h2 id="children">11. Children</h2>
+  <h2 id="children">17. Children</h2>
   <p>Rider OS is not designed for people under 16, and we do not knowingly collect their
   data. If we learn we hold data about someone under 16, we delete it.</p>
 
-  <h2 id="changes">12. Changes</h2>
+  <h2 id="changes">18. Changes</h2>
   <p>If this policy changes, the date above changes with it. Significant changes — such as
   processing a new category of data — are announced in the app before they take effect.</p>
 
-  <h2 id="contact">13. Contact</h2>
+  <h2 id="contact">19. Contact</h2>
   <p>Privacy: <a href="mailto:privacy@__DOMAIN__">privacy@__DOMAIN__</a><br />
   Anything else: <a href="mailto:support@__DOMAIN__">support@__DOMAIN__</a></p>
 </section>

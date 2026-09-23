@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Sık Sorulan Sorular — Rider OS</title>
-<meta name="description" content="Sesli uyarılar nasıl çalışır, kaza algılama pili nasıl etkiler, yanlış alarmda ne olur, garaj ücretsiz mi, canlı takip linki ne kadar yaşar, Yol Meleği konumu nasıl paylaşır ve veriler nerede tutulur." />
+<meta name="description" content="Sesli uyarılar, kaza algılama ve pil, motor garajı ve km takibi, canlı takip linki, Yol Meleği ve verilerin nerede tutulduğu — gerçek davranışıyla." />
 <meta name="theme-color" content="#0a0c0f" />
 <link rel="canonical" href="https://__DOMAIN__/sss" />
 <link rel="alternate" hreflang="tr" href="https://__DOMAIN__/sss" />
@@ -308,6 +308,44 @@
     { "@type": "Question", "name": "\"Beni izle\" linkini kimler görebilir ve ne kadar yaşar?", "acceptedAnswer": { "@type": "Answer", "text": "Linki verdiğin herkes: bağlantıdaki anahtar tek başına giriş yetkisidir, açan kişinin hesabı gerekmez. Açan kişi görünen adını, sürüşün başlığını, anlık konumunu ve hızını görür. Link varsayılan 12 saat, en çok 24 saat yaşar; istediğin an iptal edebilirsin ve sürüş bittiğinde konum döndürmeyi bırakır." } },
     { "@type": "Question", "name": "Yol Meleği olmak konumumu sürekli paylaşır mı?", "acceptedAnswer": { "@type": "Answer", "text": "Hayır. Konum sunucuda iki ondalığa yuvarlanır (yaklaşık 1,1 km'lik bir kare), yalnızca uygulama başka bir iş için zaten konum alırken ve saatte en fazla bir kez tazelenir, ve hiçbir ekrana döndürülmez. Tek okuyucusu SOS merdivenidir. Havuzu kapattığında kayıt silinir." } },
     { "@type": "Question", "name": "Verilerim nerede tutuluyor?", "acceptedAnswer": { "@type": "Answer", "text": "Hesabın ve sürüş geçmişin bir Postgres veritabanında (Supabase), fotoğraflar Supabase Storage'da, canlı konum kendi sunucumuzda yalnızca sürüş süresince bellekte durur ve sürüş bitince silinir. Ses hiçbir yerde saklanmaz. Sağlık bilgilerin hiç sunucuya gitmez. Tam liste KVKK Aydınlatma Metni'ndedir." } }
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://__DOMAIN__/#org",
+      "name": "Rider OS",
+      "url": "https://__DOMAIN__/",
+      "logo": "https://__DOMAIN__/mark.svg",
+      "email": "support@__DOMAIN__",
+      "contactPoint": {
+        "@type": "ContactPoint",
+        "contactType": "customer support",
+        "email": "support@__DOMAIN__",
+        "availableLanguage": ["tr", "en"]
+      }
+    },
+    {
+      "@type": "WebPage",
+      "@id": "https://__DOMAIN__/sss#page",
+      "url": "https://__DOMAIN__/sss",
+      "name": "Sık Sorulan Sorular",
+      "inLanguage": "tr",
+      "isPartOf": { "@id": "https://__DOMAIN__/#site" },
+      "about": { "@id": "https://__DOMAIN__/#app" },
+      "publisher": { "@id": "https://__DOMAIN__/#org" },
+      "breadcrumb": {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          { "@type": "ListItem", "position": 1, "name": "Rider OS", "item": "https://__DOMAIN__/" },
+          { "@type": "ListItem", "position": 2, "name": "Sık Sorulan Sorular", "item": "https://__DOMAIN__/sss" }
+        ]
+      }
+    }
   ]
 }
 </script>

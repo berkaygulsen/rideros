@@ -9,11 +9,23 @@
 <link rel="canonical" href="https://__DOMAIN__/kvkk" />
 <!-- Türkçe-only: hukuki metnin İngilizce karşılığı yok, bu yüzden hreflang yok. -->
 <meta property="og:type" content="article" />
+<meta property="og:site_name" content="Rider OS" />
+<meta property="og:locale" content="tr_TR" />
+<meta property="og:locale:alternate" content="en_US" />
 <meta property="og:description" content="KVKK kapsamında Rider OS aydınlatma metni: işlenen kişisel veriler, amaçlar, hukuki sebepler, aktarım, saklama süreleri ve başvuru usulü." />
 <meta property="og:title" content="KVKK Aydınlatma Metni — Rider OS" />
 <meta property="og:url" content="https://__DOMAIN__/kvkk" />
 <meta property="og:image" content="https://__DOMAIN__/og.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="Rider OS — grup sürüşünde herkes aynı kanalda" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="KVKK Aydınlatma Metni — Rider OS" />
+<meta name="twitter:description" content="İşlenen kişisel veriler, amaçlar, hukuki sebepler, yurt dışına aktarım ve başvuru usulü." />
+<meta name="twitter:image" content="https://__DOMAIN__/og.png" />
+<meta name="twitter:image:alt" content="Rider OS — grup sürüşünde herkes aynı kanalda" />
 <link rel="icon" href="/mark.svg" />
+<link rel="apple-touch-icon" href="/icon-180.png" />
 <link rel="stylesheet" href="/style.css" />
 </head>
 <body>
@@ -22,7 +34,7 @@
 <main id="main" class="wrap">
 <section class="doc">
   <h1>KVKK Aydınlatma Metni</h1>
-  <p class="updated">Son güncelleme: 14 Eylül 2026</p>
+  <p class="updated">Son güncelleme: 23 Eylül 2026</p>
 
   <div class="summary-box">
     <p>Bu metin, 6698 sayılı <strong>Kişisel Verilerin Korunması Kanunu</strong>'nun
@@ -42,15 +54,38 @@
   <table>
     <tr><th>Kategori</th><th>Veriler</th></tr>
     <tr><td>Kimlik ve iletişim</td><td>E-posta adresi, kullanıcı adı, görünen ad</td></tr>
-    <tr><td>Müşteri işlem</td><td>Sürüş kayıtları, katılım ve ayrılma zamanları, roller, katılım kodu ve davet anahtarı</td></tr>
+    <tr><td>Müşteri işlem</td><td>Sürüş kayıtları, katılım ve ayrılma zamanları, roller, katılım kodu ve davet anahtarı; abonelik planın ve bitiş tarihi</td></tr>
     <tr><td>Konum</td><td>Sürüş sırasındaki enlem, boylam, yön, hız, konum doğruluğu ve zaman damgası; sürüş sonrası saklanan seyreltilmiş rota çizgisi</td></tr>
+    <tr><td>Araç ve garaj</td><td>Motorunun adı, markası, modeli, yılı, <strong>plakası (isteğe bağlı, boş bırakılabilir)</strong>, kilometresi, depo hacmi ve ortalama tüketimi; kilometre ve tarih bazlı bakım/evrak hatırlatıcıları (muayene, sigorta, kasko, MTV dahil); masraf kayıtları (başlık, tutar, para birimi, tarih, o günkü kilometre, not) ve eklediğin <strong>fatura fotoğrafları</strong>; motorunun son park konumu ve zamanı</td></tr>
+    <tr><td>Yol ve tehlike bildirimleri</td><td>Bildirdiğin tehlikenin türü, konumu ve bildirdiğin andaki gidiş yönü; başka bir bildirime verdiğin "hâlâ var / yok" oyu</td></tr>
+    <tr><td>Telemetri ve sürüş davranışı</td><td>Sürüş başına en yüksek sol ve sağ yatış açısı, sert fren ve sert gaz sayısı, sürüş güvenlik skoru; segment geçişlerinde pürüzsüzlük puanı, sert olay sayısı ve en yüksek hız</td></tr>
+    <tr><td>Acil durum ve kaza</td><td>Acil durum kişilerinin adı, telefon numarası, yakınlık etiketi ve sırası; SOS kaydı (elle mi kaza algılamayla mı açıldığı, konumu, notu, hangi kademede olduğu, kimin yanıtladığı); <strong>kaza kara kutusu</strong> — yalnızca bir SOS açıldığında yazılan, kaza anından önceki yaklaşık 60 saniyenin zaman, konum, hız ve yatış açısı örnekleri</td></tr>
+    <tr><td>Canlı takip ("beni izle") bağlantısı</td><td>Bağlantının hangi sürüşe ait olduğu, geçerlilik süresi, iptal zamanı ve bağlantı anahtarının <strong>yalnızca SHA-256 özeti</strong>; anahtarın kendisi hiçbir yerde saklanmaz</td></tr>
+    <tr><td>Grup ve formasyon</td><td>Corner marking kayıtları (işaretin konumu, kimin durduğu, kimin geçtiği ve ne zaman), rol atamaları, yoklama</td></tr>
+    <tr><td>Topluluk</td><td>Respect puanın ve puanı doğuran olaylar, rozetlerin, kulüp üyeliklerin, kulüp gönderilerin, yorumların ve beğenilerin, yaptığın şikâyet ve engelleme kayıtları</td></tr>
+    <tr><td>Yol Meleği gönüllü havuzu</td><td>Havuza katıldıysan, <strong>iki ondalığa yuvarlanmış</strong> (yaklaşık 1,1 km'lik bir kare) kaba konumun ve son tazelenme zamanı; ayrıca bir çağrı için uyandırılıp uyandırılmadığın</td></tr>
+    <tr><td>Partner ağı</td><td>Bir partneri çağırdığında oluşan kayıt (hangi partner, konumun, motorunun marka/model/yıl metni, notun) ve sonradan verdiğin değerlendirme (puan, istersen ödediğin tutar, telefonda verilen fiyatın tutup tutmadığı, yorum)</td></tr>
+    <tr><td>Görsel</td><td>Profil fotoğrafın, motor fotoğrafların, fatura fotoğrafların ve kulüp gönderilerine eklediğin görseller</td></tr>
     <tr><td>İşlem güvenliği</td><td>IP adresi, istek kayıtları, uygulama ve cihaz sürümü, bildirim anahtarı (push token)</td></tr>
     <tr><td>Başvuru (yalnızca internet sitesi)</td><td>Partner ve kulüp/içerik üreticisi başvuru formlarına yazdığın ad soyad, firma/kulüp adı, kategori, şehir, telefon, e-posta ve açıklama</td></tr>
-    <tr><td>Diğer</td><td>Dil ve birim tercihi, varsa profil fotoğrafı bağlantısı, SOS olay kaydı ve o andaki son bilinen konum</td></tr>
+    <tr><td>Diğer</td><td>Dil ve birim tercihi</td></tr>
   </table>
   </div>
   <p>Sesli iletişim verisi gerçek zamanlı olarak yalnızca aktarılır;
   <strong>kaydedilmez ve saklanmaz.</strong></p>
+
+  <div class="callout">
+    <p><strong>Acil Durum Kartı sunucuda saklanmaz.</strong> Kan grubun, alerjilerin,
+    kullandığın ilaçlar, sigorta poliçen ve "kaskımı çıkarmayın" gibi notların
+    <strong>özel nitelikli kişisel veridir (KVKK m.6)</strong> ve bu verilerin işe
+    yaradığı tek an, olay yerine ilk gelen kişinin yanındaki telefonun ekranını
+    okumasıdır. Bunun için sunucuya ihtiyaç yoktur: bu alanlar yalnızca cihazının
+    güvenli deposunda (iOS Keychain / Android Keystore) tutulur,
+    <strong>hiçbir zaman sunucumuza gönderilmez</strong> ve bizim tarafımızdan
+    işlenmez. Sunucuda tutulan tek acil durum verisi, yardım çağrısının
+    ulaştırılabilmesi için gereken <em>acil durum kişilerinin</em> ad ve telefon
+    bilgisidir.</p>
+  </div>
 
   <h2>3. Kişisel verilerin işlenme amaçları</h2>
   <ul>
@@ -60,7 +95,26 @@
     <li>Sürüş sırasında grup üyelerinin birbirini haritada görebilmesi</li>
     <li>Acil durum (SOS) bildiriminin grup üyelerine iletilmesi</li>
     <li>Sürüş sonrası özetin (süre, mesafe, rota, katılımcılar) oluşturulması</li>
+    <li>Motor garajının tutulması: kilometrenin sürüş bitiminde işlenmesi, bakım ve evrak
+    hatırlatıcılarının zamanında gönderilmesi, masraf defterinin ve motor karnesinin
+    oluşturulması</li>
+    <li>Tehlike bildirimlerinin diğer motorculara gösterilmesi, oylarla güncelliğinin
+    denetlenmesi ve yalnızca senin gittiğin yöne uyan bildirimlerin seslendirilmesi</li>
+    <li>Yatış açısı, sürüş skoru ve pürüzsüzlük ölçümlerinin sürüş özetinde ve
+    tablolarda gösterilmesi</li>
+    <li>Kaza algılama, kademeli yardım çağrısı ve acil durum kişilerine ulaşılması</li>
+    <li>Kaza sonrasında ne olduğunun anlaşılabilmesi ve talebin hâlinde sigorta veya
+    hukuki süreçte kullanılmak üzere kara kutu kaydının sana sunulması</li>
+    <li>Paylaştığın canlı takip bağlantısının, bağlantıyı açan kişiye sürüş süresince
+    konumunu gösterebilmesi</li>
+    <li>Yol Meleği havuzunda, bir yardım çağrısına yakındaki gönüllülerin
+    uyandırılabilmesi</li>
+    <li>Yolda kaldığında anlaşmalı partnere konumunun ve motor bilgisinin iletilmesi;
+    partner değerlendirmelerinin diğer motorculara gösterilmesi</li>
+    <li>Kulüp üyeliği, kulüp içi paylaşım, respect puanı ve rozetlerin yürütülmesi</li>
+    <li>Abonelik (Rider Pro) hakkının doğrulanması ve yönetilmesi</li>
     <li>Bildirimlerin gönderilmesi</li>
+    <li>Şikâyet ve engelleme mekanizmalarının işletilmesi, içerik moderasyonu</li>
     <li>Hizmetin güvenliğinin sağlanması, hataların giderilmesi ve kötüye kullanımın önlenmesi</li>
     <li>İnternet sitesindeki partner ve kulüp/içerik üreticisi başvurularının değerlendirilmesi ve başvurana dönüş yapılması</li>
     <li>Hukuki yükümlülüklerin yerine getirilmesi</li>
@@ -72,15 +126,24 @@
   Toplama ve işleme, Kanun'un 5. maddesinde sayılan şu hukuki sebeplere dayanır:</p>
   <ul>
     <li><strong>m.5/2-c — Bir sözleşmenin kurulması veya ifası:</strong> hesap, profil,
-    sürüş kayıtları, sesli iletişim ve sürüş özeti.</li>
+    sürüş kayıtları, sesli iletişim, sürüş özeti, motor garajı ve bakım kayıtları,
+    kulüp üyeliği ve abonelik.</li>
     <li><strong>m.5/2-f — Meşru menfaat:</strong> işlem güvenliği kayıtları, kötüye
-    kullanımın ve aşırı isteklerin engellenmesi, hizmetin sürekliliği.</li>
+    kullanımın ve aşırı isteklerin engellenmesi, hizmetin sürekliliği, tehlike
+    bildirimlerinin oylarla doğrulanması, şikâyet ve moderasyon kayıtları.</li>
     <li><strong>m.5/2-ç — Hukuki yükümlülüğün yerine getirilmesi:</strong> mevzuattan
     doğan saklama ve bilgi verme yükümlülükleri.</li>
-    <li><strong>m.5/1 — Açık rıza:</strong> konum verisinin işlenmesi ve bildirim
-    gönderilmesi. Bu izinleri cihazının işletim sistemi üzerinden verirsin ve
+    <li><strong>m.5/2-a — Fiili imkânsızlık nedeniyle rızasını açıklayamayacak
+    durumdaki kişinin hayatı veya beden bütünlüğünün korunması:</strong> kaza algılama
+    sonucu açılan SOS kaydı, o andaki konum ve kaza kara kutusu. Kaza algılamayı
+    ayarlardan tamamen kapatabilirsin.</li>
+    <li><strong>m.5/1 — Açık rıza:</strong> konum verisinin işlenmesi, bildirim
+    gönderilmesi, canlı takip bağlantısı oluşturman, Yol Meleği gönüllü havuzuna
+    katılman ve motorunun plakasını girmen. Bu izinleri cihazının işletim sistemi
+    ya da uygulamanın kendi ayarları üzerinden verirsin ve
     <strong>dilediğin an geri alabilirsin.</strong> Konum iznini geri aldığında sesli
-    iletişim çalışmaya devam eder, yalnızca haritada görünmezsin.</li>
+    iletişim çalışmaya devam eder, yalnızca haritada görünmezsin. Yol Meleği havuzunu
+    kapattığında kaba konum kaydın <em>silinir</em>, işaretlenmez.</li>
   </ul>
 
   <h2>5. Kişisel verilerin aktarılması</h2>
@@ -91,15 +154,33 @@
   <table>
     <tr><th>Alıcı grubu</th><th>Aktarım amacı</th><th>Ülke</th></tr>
     <tr><td>Diğer sürüş katılımcıları</td><td>Görünen adının, konumunun ve SOS bildiriminin sürüş süresince grup üyelerine gösterilmesi</td><td>—</td></tr>
-    <tr><td>Kimlik doğrulama ve veritabanı sağlayıcısı (Supabase)</td><td>Hesap, profil ve sürüş kayıtlarının saklanması</td><td>İsviçre</td></tr>
-    <tr><td>Barındırma altyapısı</td><td>Uygulama sunucusu, ses sunucusu ve geçici konum belleği</td><td>Türkiye</td></tr>
-    <tr><td>Bildirim sağlayıcıları (Expo, Apple APNs, Google FCM)</td><td>Bildirimlerin cihaza iletilmesi</td><td>ABD / küresel</td></tr>
-    <tr><td>Uygulama mağazaları (Apple)</td><td>Uygulamanın dağıtımı</td><td>ABD / küresel</td></tr>
+    <tr><td>Kulüp üyeleri ve tablolar</td><td>Kulüp içi gönderilerin, respect puanının, rozetlerin ve pürüzsüzlük tablolarındaki sıranın kulüp üyelerine gösterilmesi</td><td>—</td></tr>
+    <tr><td>Canlı takip bağlantısını açan kişi</td><td>Bağlantıyı gönderdiğin kişinin, sürüş sürerken görünen adını, sürüş başlığını, anlık konumunu ve hızını görmesi</td><td>—</td></tr>
+    <tr><td>Anlaşmalı partner işletme</td><td>Yolda kaldığında çağırdığın çekici, servis, ekipman veya lastik bayiine konumunun ve motorunun marka/model/yıl bilgisinin iletilmesi</td><td>Türkiye</td></tr>
+    <tr><td>Barındırma altyapısı — kendi sunucumuz</td><td>Uygulama sunucusu, ses sunucusu (LiveKit) ve canlı konumun tutulduğu geçici bellek (Redis). <strong>İstanbul'da bulunan kendi sanal sunucumuz</strong>; ses ve canlı konum yurt dışına çıkmaz.</td><td>Türkiye</td></tr>
+    <tr><td>Kimlik doğrulama, veritabanı ve dosya depolama sağlayıcısı (Supabase)</td><td>Hesap, profil, sürüş, garaj, tehlike, telemetri ve topluluk kayıtlarının saklanması; yüklediğin fotoğrafların depolanması</td><td><strong>İsviçre (Zürih)</strong> — AWS <em>eu-central-2</em> bölgesi</td></tr>
+    <tr><td>Hava durumu sağlayıcısı (Open-Meteo)</td><td>Rota üstü hava durumu. Sorgu <strong>doğrudan telefonundan</strong> gönderilir; içinde yaklaşık konumun ve gittiğin yönde yaklaşık 25 km ilerideki bir nokta bulunur. Hesabın, kullanıcı kimliğin veya cihaz kimliğin gönderilmez; sorgu en fazla 20 dakikada bir tekrarlanır.</td><td>Yurt dışı</td></tr>
+    <tr><td>Harita sağlayıcıları (Apple Haritalar, Google Haritalar)</td><td>Harita karolarının cihazına indirilmesi. Karo istekleri doğrudan telefonundan işletim sisteminin harita servisine gider.</td><td>ABD / küresel</td></tr>
+    <tr><td>OpenStreetMap</td><td><strong>Yalnızca canlı takip bağlantısını açan kişinin tarayıcısında:</strong> takip sayfasındaki gömülü harita, gösterilen konumu OpenStreetMap'ten çeker. Bağlantı anahtarı bu isteğe dahil edilmez.</td><td>Yurt dışı</td></tr>
+    <tr><td>Bildirim sağlayıcıları (Expo, Apple APNs, Google FCM)</td><td>Bildirimlerin cihaza iletilmesi. Bildirim içeriğinde koordinat yer almaz.</td><td>ABD / küresel</td></tr>
+    <tr><td>Abonelik altyapısı (RevenueCat)</td><td>Rider Pro aboneliğinin doğrulanması ve yönetilmesi. RevenueCat'e yalnızca kullanıcı kimliğin ve satın alma bilgisi gider.</td><td>ABD / küresel</td></tr>
+    <tr><td>Uygulama mağazaları (Apple App Store, Google Play)</td><td>Uygulamanın dağıtımı ve satın almanın tahsilatı. <strong>Ödeme bilgin (kart numarası vb.) bize hiçbir zaman ulaşmaz</strong>; tahsilatı mağaza yapar.</td><td>ABD / küresel</td></tr>
     <tr><td>Yetkili kamu kurum ve kuruluşları</td><td>Hukuki talep ve yükümlülük halinde</td><td>Türkiye</td></tr>
   </table>
   </div>
-  <p>Yurt dışına yapılan aktarımlar, ilgili sağlayıcıların standart sözleşme hükümleri ve
-  teknik güvenlik taahhütleri kapsamında gerçekleştirilir.</p>
+
+  <div class="callout">
+    <p><strong>Yurt dışına aktarım (KVKK m.9).</strong> Yukarıdaki tablonun
+    "Türkiye" yazmayan satırları <em>yurt dışına aktarımdır</em> ve bunu tereddüde yer
+    bırakmadan belirtmek isteriz. Özellikle: <strong>hesabın, profilin, sürüş
+    geçmişin, motor garajın ve yüklediğin fotoğraflar Türkiye'de değil, İsviçre'nin
+    Zürih bölgesindeki bir veri merkezinde saklanır</strong> (Supabase, AWS
+    <em>eu-central-2</em>). Bu aktarımlar hizmetin sunulabilmesi için zorunludur ve
+    ilgili sağlayıcıların sözleşmesel ve teknik güvenlik taahhütleri kapsamında
+    gerçekleştirilir. Aktarımın hukuki dayanağını kabul etmiyorsan hizmeti
+    kullanmaman ve hesabını silmen gerekir; silme işlemi uygulama içinden anında
+    yapılabilir.</p>
+  </div>
 
   <h2>6. Saklama süreleri</h2>
   <ul>
@@ -108,6 +189,35 @@
     8 saat içinde kendiliğinden silinir.</li>
     <li><strong>Sürüş özeti ve rota çizgisi:</strong> hesap silinene kadar.</li>
     <li><strong>Sesli iletişim:</strong> saklanmaz.</li>
+    <li><strong>Garaj, bakım ve masraf kayıtları, fatura fotoğrafları:</strong> sen
+    silene ya da hesabını silene kadar. Bir motoru garajdan çıkardığında o motorun
+    hatırlatıcıları, masraf kayıtları ve fotoğrafları da birlikte silinir.</li>
+    <li><strong>Tehlike bildirimleri:</strong> her türün kendi ömrü vardır — radar
+    4 saat, polis 1 saat, kaza 2 saat, yağ ve çakıl 24 saat, yol çalışması 7 gün,
+    çukur 30 gün, hayvan 30 dakika. Süresi dolan bir bildirim artık kimseye
+    gösterilmez ve <strong>7 gün sonra tamamen silinir</strong>; yoldan geçenlerin
+    "hâlâ var" oyu süreyi yeniler, iki "yok" oyu bildirimi düşürür. Sabit EDS ve
+    kronik kaza kara noktalarından oluşan kalıcı katman süresizdir, ancak bu katman
+    kişiye bağlı değildir. Hesabını sildiğinde bildirimin ayakta kalır, fakat
+    <strong>seninle bağı koparılır</strong>.</li>
+    <li><strong>Telemetri (yatış açısı, sürüş skoru, pürüzsüzlük):</strong> ait olduğu
+    sürüş kaydıyla birlikte, hesap silinene kadar.</li>
+    <li><strong>Kaza kara kutusu:</strong> yalnızca bir SOS açıldığında yazılır —
+    hiçbir şeyin olmadığı bir sürüş sunucuda telemetri bırakmaz. Yazıldığında, ait
+    olduğu SOS kaydıyla birlikte hesap silinene kadar saklanır; istersen daha önce
+    silinmesini talep edebilirsin.</li>
+    <li><strong>Acil durum kişileri:</strong> sen silene ya da hesabını silene kadar.</li>
+    <li><strong>Canlı takip bağlantıları:</strong> varsayılan <strong>12 saat</strong>,
+    talep edilebilecek en uzun süre 24 saat. Sürüş bittiğinde bağlantı, süresi
+    dolmamış olsa bile konum döndürmeyi bırakır. İptal edilen ve süresi dolan kayıtlar
+    7 gün sonra silinir.</li>
+    <li><strong>Yol Meleği kaba konumu:</strong> gönüllü havuzunu kapattığın anda
+    kayıt tamamen silinir. 7 günden eski bir kare zaten aday olarak
+    kullanılmaz.</li>
+    <li><strong>Partner çağrı ve değerlendirme kayıtları:</strong> hesap silinene
+    kadar; hesabını sildiğinde verdiğin değerlendirme de silinir. Bir partneri
+    yalnızca gerçekten aramış olan motorcu değerlendirebilir, bu yüzden çağrı kaydı
+    değerlendirmenin dayanağıdır.</li>
     <li><strong>İşlem güvenliği kayıtları:</strong> kısa süreli; otomatik olarak silinir.</li>
     <li id="basvurular"><strong>Başvuru formları:</strong> internet sitesindeki partner ve
     kulüp/içerik üreticisi başvurularında verdiğin bilgiler yalnızca o başvuruyu
@@ -117,7 +227,16 @@
     <a href="mailto:privacy@__DOMAIN__">privacy@__DOMAIN__</a> adresine yazman yeterli.</li>
   </ul>
   <p>Hesabını uygulama içinden <strong>Hesap → Hesabı sil</strong> adımıyla kalıcı olarak
-  silebilirsin. Bu işlem geri alınamaz.</p>
+  silebilirsin. Bu işlem profilini, oluşturduğun sürüşleri, sürüş özetlerini, motor
+  garajını ve fotoğraflarını, acil durum kişilerini, SOS ve kara kutu kayıtlarını,
+  canlı takip bağlantılarını, Yol Meleği kaydını, respect puanını, rozetlerini,
+  partner çağrı ve değerlendirmelerini ve bildirim anahtarlarını siler. Bu işlem
+  geri alınamaz.</p>
+  <p>İki istisna vardır ve ikisi de senin verinle değil, başkalarının verisiyle
+  ilgilidir: bildirdiğin bir tehlike pini yoldaki diğer motorcular için anlamını
+  koruduğundan <em>seninle bağı koparılarak</em> ayakta kalabilir; birden fazla
+  kişinin katıldığı bir sürüşün kaydı da diğer katılımcıların geçmişinde adın ve
+  izin kaldırılmış olarak kalmaya devam edebilir.</p>
 
   <h2>7. Veri güvenliği</h2>
   <p>Veriler aktarım sırasında TLS ile şifrelenir. Veritabanına erişim yalnızca uygulama
@@ -140,6 +259,12 @@
     <li>Kanuna aykırı işleme sebebiyle zarara uğraman hâlinde zararın giderilmesini talep etme</li>
   </ul>
   <p>haklarına sahipsin.</p>
+  <p>Bu hakların bir kısmını başvuru beklemeden, uygulamanın içinden kendin
+  kullanabilirsin: hesabını anında silebilir, sürüş rotalarını <strong>GPX</strong>
+  olarak dışa aktarabilir, motorunun servis geçmişini <strong>motor karnesi PDF'i</strong>
+  olarak alabilir, bir kaza sonrası oluşan kara kutu kaydını görüntüleyebilir, canlı
+  takip bağlantılarını tek dokunuşla iptal edebilir ve Yol Meleği havuzundan
+  çıkabilirsin.</p>
 
   <h2>9. Başvuru usulü</h2>
   <p><em>Veri Sorumlusuna Başvuru Usul ve Esasları Hakkında Tebliğ</em> uyarınca

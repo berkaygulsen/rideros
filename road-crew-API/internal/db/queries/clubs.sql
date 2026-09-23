@@ -57,6 +57,11 @@ WHERE club_id = $1 AND status = 'joined' AND role = 'owner';
 -- name: ClubHasEntitledOwner :one
 -- A club runs while at least one of its owners is on Pro. Any owner counts, so
 -- a group whose founder lapses can hand the club to someone who has not.
+--
+-- Either route to Pro counts, and it has to: a club that spent its own till
+-- on its president would otherwise pause the moment the store subscription
+-- lapsed, which is precisely the club the till exists for. This is
+-- domain.IsPro in SQL; the two must not drift.
 SELECT EXISTS (
     SELECT 1
     FROM club_members m
@@ -64,8 +69,10 @@ SELECT EXISTS (
     WHERE m.club_id = $1
       AND m.status = 'joined'
       AND m.role = 'owner'
-      AND u.plan = 'pro'
-      AND (u.plan_expires_at IS NULL OR u.plan_expires_at > now())
+      AND (
+          (u.plan = 'pro' AND (u.plan_expires_at IS NULL OR u.plan_expires_at > now()))
+          OR u.pro_grant_until > now()
+      )
 )::bool AS active;
 
 -- name: AddClubMember :one
@@ -113,6 +120,15 @@ SELECT
     u.username,
     u.display_name,
     u.avatar_url,
+    -- Respect and badges ride along with the roster, because the club member
+    -- list is the one screen where "this person went to somebody's SOS" is
+    -- worth knowing before you ever ride with them. One query rather than a
+    -- second round trip per member.
+    u.respect,
+    u.novice,
+    COALESCE(ARRAY(
+        SELECT b.badge FROM badges b WHERE b.user_id = m.user_id ORDER BY b.awarded_at
+    ), '{}')::text[] AS badges,
     EXISTS (
         SELECT 1 FROM user_blocks b
         WHERE b.blocker_id = sqlc.arg('viewer') AND b.blocked_id = m.user_id

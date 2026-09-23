@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Yoldaki motorcuyu izle — Rider OS</title>
+<meta name="description" content="Bir motorcunun size gönderdiği canlı takip bağlantısı." />
+<!-- The token in the path is the whole credential. noindex keeps this page out
+     of a search index; the API sends X-Robots-Tag on the JSON as well, for the
+     crawler that fetches the data without ever loading the page. There is
+     deliberately no og:image and no og: description of the ride: a chat client
+     that prefetches the link must not turn it into a thumbnail saying where
+     somebody is. -->
+<meta name="robots" content="noindex, nofollow, noarchive" />
+<meta name="referrer" content="no-referrer" />
+<meta name="theme-color" content="#0a0c0f" />
+<link rel="icon" href="/mark.svg" />
+<link rel="stylesheet" href="/style.css" />
+<script src="/lang.js"></script>
+</head>
+<body>
+<!--INCLUDE:header-plain-->
+
+<main id="main" class="wrap">
+  <section class="panel">
+    <img class="mark" src="/mark.svg" alt="" width="56" height="56" />
+    <h1 id="who" data-lang="tr">Yoldaki motorcu</h1>
+    <h1 id="who-en" data-lang="en">On the road</h1>
+
+    <p class="meta" id="detail" data-lang="tr">Bağlantı kontrol ediliyor…</p>
+    <p class="meta" id="detail-en" data-lang="en">Checking the link…</p>
+
+    <p class="code" id="clock" hidden>--:--</p>
+
+    <div id="map" hidden style="margin-top:16px">
+      <!-- OpenStreetMap's own embed: no API key, no script, no third party
+           that learns who opened this link beyond the tile server. A real map
+           library here would be a dependency on a page whose entire job is to
+           show one dot. -->
+      <iframe
+        id="frame"
+        title="Harita"
+        referrerpolicy="no-referrer"
+        style="width:100%;aspect-ratio:4/3;border:1px solid #23262d;border-radius:12px"
+        src="about:blank"></iframe>
+      <div class="actions" style="justify-content:center;margin-top:12px">
+        <a class="cta" id="osm" href="#" target="_blank" rel="noopener noreferrer nofollow"
+           data-lang="tr">Haritada aç</a>
+        <a class="cta" id="osm-en" href="#" target="_blank" rel="noopener noreferrer nofollow"
+           data-lang="en">Open the map</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="doc" style="margin:0 auto">
+    <p data-lang="tr">Bu bağlantı bir motorcunun kendi isteğiyle paylaştığı <strong>süreli</strong>
+    bir takip bağlantısıdır. Sürüş bittiğinde ya da süresi dolduğunda kendiliğinden kapanır, ve
+    motorcu istediği an iptal edebilir. Kapandıktan sonra hiçbir konum göstermez.
+    Uygulama kurmanıza gerek yok.</p>
+    <p data-lang="en">This is a <strong>time-limited</strong> link a rider chose to share. It closes
+    on its own when the ride ends or the link expires, and the rider can revoke it at any moment.
+    Once closed it shows no position at all. No app needed.</p>
+  </section>
+</main>
+
+<!--INCLUDE:footer-plain-->
+<script>
+  // /takip/<token> -> <token>. Never put in a query string, never logged by
+  // the API, and not sent on as a Referer (see the meta above).
+  var token = (location.pathname.split('/').filter(Boolean).pop() || '');
+  var detail = document.getElementById('detail');
+  var detailEn = document.getElementById('detail-en');
+  var map = document.getElementById('map');
+  var clock = document.getElementById('clock');
+  var timer = null;
+
+  function dead(tr, en) {
+    detail.textContent = tr;
+    detailEn.textContent = en;
+    map.hidden = true;
+    clock.hidden = true;
+    if (timer) { clearInterval(timer); timer = null; }
+  }
+
+  function minutesAgo(iso) {
+    var seconds = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 1000));
+    if (seconds < 90) return null;
+    return Math.round(seconds / 60);
+  }
+
+  function draw(view) {
+    document.getElementById('who').textContent = view.name || 'Yoldaki motorcu';
+    document.getElementById('who-en').textContent = view.name || 'On the road';
+
+    if (view.finished) {
+      // An ended ride keeps its last position off the page entirely: where
+      // somebody stopped is their home address about half the time.
+      dead('Sürüş tamamlandı. Bu bağlantı artık konum göstermiyor.',
+           'The ride is over. This link no longer shows a position.');
+      return;
+    }
+    if (view.lat == null || view.lng == null) {
+      detail.textContent = 'Sürüş sürüyor, henüz konum yok. Telefon şebekesiz olabilir.';
+      detailEn.textContent = 'The ride is running; no position yet. The phone may be out of signal.';
+      map.hidden = true;
+      return;
+    }
+
+    var lat = view.lat, lng = view.lng;
+    var kmh = view.speed != null ? Math.round(view.speed * 3.6) : null;
+    var stale = view.at ? minutesAgo(view.at) : null;
+
+    var tr = 'Yolda';
+    var en = 'On the road';
+    if (kmh != null) { tr += ' · ' + kmh + ' km/s'; en += ' · ' + kmh + ' km/h'; }
+    if (stale != null) {
+      tr += ' · son konum ' + stale + ' dk önce';
+      en += ' · last seen ' + stale + ' min ago';
+    }
+    detail.textContent = tr;
+    detailEn.textContent = en;
+
+    var d = 0.01;
+    document.getElementById('frame').src =
+      'https://www.openstreetmap.org/export/embed.html?bbox=' +
+      (lng - d) + '%2C' + (lat - d) + '%2C' + (lng + d) + '%2C' + (lat + d) +
+      '&layer=mapnik&marker=' + lat + '%2C' + lng;
+    var link = 'https://www.openstreetmap.org/?mlat=' + lat + '&mlon=' + lng + '#map=14/' + lat + '/' + lng;
+    document.getElementById('osm').href = link;
+    document.getElementById('osm-en').href = link;
+    map.hidden = false;
+  }
+
+  function poll() {
+    fetch('__API_BASE__/v1/follow/' + encodeURIComponent(token), { referrerPolicy: 'no-referrer' })
+      .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
+      .then(draw)
+      .catch(function (status) {
+        // Expired, revoked and never-existed are one answer from the API, so
+        // they are one sentence here.
+        if (status === 404) {
+          dead('Bu bağlantı artık geçerli değil. Süresi dolmuş ya da motorcu kapatmış olabilir.',
+               'This link is no longer valid. It has expired, or the rider closed it.');
+        } else {
+          detail.textContent = 'Bağlantı kurulamadı, tekrar denenecek.';
+          detailEn.textContent = 'Could not reach the server; retrying.';
+        }
+      });
+  }
+
+  // 43 characters of base64url: 32 random bytes. Anything else never reaches
+  // the API at all.
+  if (/^[A-Za-z0-9_-]{43}$/.test(token)) {
+    poll();
+    // Half a minute. The rider's own phone reports every few seconds, but
+    // nobody watching this page needs it faster than that, and a family
+    // member leaving the tab open all afternoon should not cost a request a
+    // second.
+    timer = setInterval(poll, 30000);
+  } else {
+    dead('Geçersiz takip bağlantısı.', 'Invalid tracking link.');
+  }
+</script>
+</body>
+</html>

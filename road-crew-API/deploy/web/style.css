@@ -459,6 +459,82 @@ td { color: var(--muted); }
   margin: 0;
 }
 
+/* ---------- application forms ---------- */
+
+/* One shape for both forms on the site — the partner application and the club
+   programme. Same surface and border as .card, so a form reads as one of the
+   panels the rest of the page is built from rather than a browser default. */
+.form {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 1.8rem;
+  margin: 2rem 0 0;
+  display: grid;
+  gap: 1.1rem;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+}
+.form .wide { grid-column: 1 / -1; }
+
+.field { display: grid; gap: 0.4rem; }
+.field label { font-size: 0.88rem; font-weight: 600; color: var(--text); }
+.field .hint { font-size: 0.82rem; color: var(--faint); }
+.field .req { color: var(--accent); }
+
+.field input,
+.field select,
+.field textarea {
+  font: inherit;
+  font-size: 0.97rem;
+  color: var(--text);
+  background: var(--bg-soft);
+  border: 1px solid var(--border-bright);
+  border-radius: 12px;
+  padding: 0.7rem 0.85rem;
+  width: 100%;
+  /* iOS zooms into anything under 16px on focus; the ride is over by the time
+     the rider has pinched back out. */
+  min-height: 46px;
+}
+.field textarea { min-height: 7rem; resize: vertical; }
+.field input:focus,
+.field select:focus,
+.field textarea:focus { border-color: var(--accent); }
+/* :user-invalid, not :invalid — an empty required field is invalid the moment
+   the page loads, and a form that greets you in red is a form nobody finishes.
+   Browsers without it simply never colour the border, which is the behaviour
+   this replaced. */
+.field input:user-invalid,
+.field textarea:user-invalid { border-color: var(--danger); }
+
+/* The honeypot. Hidden from sight and from the keyboard, never from a bot
+   that fills every input it finds. Kept off screen rather than
+   display:none — some fillers skip what is not rendered. */
+.hp {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+.form-foot { grid-column: 1 / -1; display: grid; gap: 0.9rem; }
+.form-foot button {
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+  justify-self: start;
+}
+.form-foot button[disabled] { opacity: 0.55; cursor: progress; }
+.form-note { color: var(--faint); font-size: 0.87rem; margin: 0; }
+
+/* The one line that says what happened. Empty and invisible until it has
+   something to say, so a screen reader is not told about a blank box. */
+.form-msg { margin: 0; font-size: 0.95rem; }
+.form-msg:empty { display: none; }
+.form-msg.ok { color: var(--ok); }
+.form-msg.bad { color: #ff9d96; }
+
 /* ---------- footer ---------- */
 
 footer.site {

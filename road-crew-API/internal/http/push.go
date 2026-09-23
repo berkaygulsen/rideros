@@ -42,11 +42,18 @@ func (s *Server) handleDeletePushToken(w http.ResponseWriter, r *http.Request) {
 }
 
 type notificationResponse struct {
-	ID        string  `json:"id"`
-	Kind      string  `json:"kind"`
-	Subject   string  `json:"subject"`
-	RideID    *string `json:"ride_id"`
-	ClubID    *string `json:"club_id"`
+	ID      string  `json:"id"`
+	Kind    string  `json:"kind"`
+	Subject string  `json:"subject"`
+	RideID  *string `json:"ride_id"`
+	ClubID  *string `json:"club_id"`
+	// Where the row in the bell goes when it is tapped. The garage has been
+	// writing bike_id since 0011 and this response was dropping it, so every
+	// "bakım zamanı" row has been a dead end; the client has always had the
+	// field. Fixed here rather than in the segment code because the segment
+	// rows would have had exactly the same bug.
+	BikeID    *string `json:"bike_id"`
+	SegmentID *string `json:"segment_id"`
 	CreatedAt string  `json:"created_at"`
 	Read      bool    `json:"read"`
 }
@@ -89,6 +96,14 @@ func (s *Server) handleListNotifications(w http.ResponseWriter, r *http.Request)
 		if item.ClubID != nil {
 			id := item.ClubID.String()
 			row.ClubID = &id
+		}
+		if item.BikeID != nil {
+			id := item.BikeID.String()
+			row.BikeID = &id
+		}
+		if item.SegmentID != nil {
+			id := item.SegmentID.String()
+			row.SegmentID = &id
 		}
 		out = append(out, row)
 	}

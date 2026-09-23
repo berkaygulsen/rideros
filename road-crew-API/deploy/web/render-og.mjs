@@ -39,6 +39,10 @@ const targets = [
   card('og-club'),
   card('og-join-en'),
   card('og-club-en'),
+  card('og-partner'),
+  card('og-partner-en'),
+  card('og-program'),
+  card('og-program-en'),
   {
     svg: path.join(expo, 'assets/brand/rider-os-icon.svg'),
     out: path.join(here, 'icon-180.png'),

@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">
+  <!-- Turkish partner-network card. Rasterised into og-partner.png by render-og.mjs; never hand-edit the PNG.
+
+       Same night ground, grid and dashed route as og-join.svg, so a link to
+       this page reads as the same product as every other card.
+
+       MARK below is where render-og.mjs drops mark.svg, which is why this file
+       does not render on its own. -->
+  <defs>
+    <radialGradient id="headlamp" cx="0.5" cy="0.1" r="0.9">
+      <stop offset="0%" stop-color="#ff6a00" stop-opacity="0.30" />
+      <stop offset="100%" stop-color="#ff6a00" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <rect width="1200" height="630" fill="#0a0c0f" />
+  <rect width="1200" height="630" fill="url(#headlamp)" />
+  <g stroke="#161c27" stroke-width="1.5">
+    <path d="M0 140h1200M0 300h1200M0 470h1200" />
+    <path d="M200 0v630M520 0v630M900 0v630" />
+  </g>
+  <!-- The route stays on the left, behind the mark: it is texture, not something
+       to read through the headline. -->
+  <path d="M-60 620 C 80 560, 130 470, 210 390 S 320 250, 400 150"
+        fill="none" stroke="#ff6a00" stroke-width="4" stroke-dasharray="14 16" opacity="0.35" />
+
+  <g transform="translate(92, 150) scale(0.32)"><!--MARK--></g>
+
+  <text x="456" y="190" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
+        font-size="46" font-weight="700" fill="#f4f6f8" letter-spacing="-1">Rider OS</text>
+
+  <!-- The badge says what kind of link this is; the headline says it is an
+       invitation. Together that is everything a stranger may learn from it. -->
+  <rect x="456" y="214" width="200" height="42" rx="21"
+        fill="#ff6a00" fill-opacity="0.12" stroke="#ff6a00" stroke-opacity="0.35" />
+  <text x="482" y="242" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
+        font-size="20" font-weight="700" fill="#ff6a00" letter-spacing="2.5">İŞ ORTAKLIĞI</text>
+
+  <text x="456" y="336" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
+        font-size="50" font-weight="700" fill="#f4f6f8" letter-spacing="-1.5">Yolda kalanın listesinde ol.</text>
+  <text x="456" y="390" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="27" fill="#98a2b3">Çekici · servis · ekipman · lastik</text>
+  <text x="456" y="430" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="27" fill="#98a2b3">Fiyatın açık, puanın arayanlardan.</text>
+  <rect x="456" y="466" width="300" height="3" rx="1.5" fill="#222937" />
+  <text x="456" y="522" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="26" fill="#6b7686">rideros.com.tr</text>
+</svg>

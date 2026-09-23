@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Frequently Asked Questions — Rider OS</title>
+<meta name="description" content="How spoken warnings work, what crash detection costs in battery, what happens on a false alarm, whether the garage is free, how long a live-tracking link lives, how the Road Angel pool handles your position, and where the data is kept." />
+<meta name="theme-color" content="#0a0c0f" />
+<link rel="canonical" href="https://__DOMAIN__/en/faq" />
+<link rel="alternate" hreflang="tr" href="https://__DOMAIN__/sss" />
+<link rel="alternate" hreflang="en" href="https://__DOMAIN__/en/faq" />
+<link rel="alternate" hreflang="x-default" href="https://__DOMAIN__/sss" />
+<meta property="og:type" content="article" />
+<meta property="og:site_name" content="Rider OS" />
+<meta property="og:locale" content="en_US" />
+<meta property="og:locale:alternate" content="tr_TR" />
+<meta property="og:url" content="https://__DOMAIN__/en/faq" />
+<meta property="og:title" content="Frequently Asked Questions — Rider OS" />
+<meta property="og:description" content="Spoken warnings, crash detection, battery, the garage, the live-tracking link, the Road Angel pool and where the data lives — as the app actually behaves." />
+<meta property="og:image" content="https://__DOMAIN__/og.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="Rider OS — everyone on the same channel" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="Frequently Asked Questions — Rider OS" />
+<meta name="twitter:description" content="Spoken warnings, crash detection, battery, the garage, the live-tracking link and the Road Angel pool — as the app actually behaves." />
+<meta name="twitter:image" content="https://__DOMAIN__/og.png" />
+<link rel="icon" href="/mark.svg" />
+<link rel="apple-touch-icon" href="/icon-180.png" />
+<link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+<!--INCLUDE:header-->
+
+<main id="main" class="wrap">
+<section class="doc">
+  <h1>Frequently asked questions</h1>
+  <p>Everything below describes what the app <strong>does today</strong>. If we have not
+  built it yet, it is not on this page. For anything you cannot find here,
+  <a href="mailto:support@__DOMAIN__">support@__DOMAIN__</a>.</p>
+
+  <div class="toc">
+    <p>On this page</p>
+    <ol>
+      <li><a href="#voice">Spoken warnings</a></li>
+      <li><a href="#crash">Crash detection and SOS</a></li>
+      <li><a href="#garage">The garage</a></li>
+      <li><a href="#tracking">Live tracking and Road Angels</a></li>
+      <li><a href="#data">Data and privacy</a></li>
+      <li><a href="#basics">The basics</a></li>
+    </ol>
+  </div>
+
+  <h2 id="voice">Spoken warnings</h2>
+  <div class="faq">
+    <details>
+      <summary>How do the spoken warnings work?</summary>
+      <p>Using the position it is already receiving during a ride, the app works out how far
+      you are from the hazard pins ahead of you. A pin is announced once at
+      <strong>1.5 km</strong>, and that same pin is never read out again on that ride.
+      A pin closer than 250 metres is not read at all — at that distance a warning only
+      eats into your braking distance. When several pins are ahead, only the nearest one
+      is spoken.</p>
+    </details>
+    <details>
+      <summary>Does it warn me about a speed trap on the other carriageway?</summary>
+      <p>No. Every pin carries the heading it was reported on, and a warning is only given
+      for pins that match your own heading within <strong>60 degrees</strong>. You are not
+      warned about a camera facing the opposite way.</p>
+    </details>
+    <details>
+      <summary>Does it talk over the group?</summary>
+      <p>No. There is a priority order: hazard warning, group voice, weather, fuel,
+      navigation. While somebody in the group is speaking a warning queues and is spoken
+      in the first gap. A warning that <strong>goes stale</strong> in that queue — because
+      you have already passed the spot — is dropped unread. A late warning is not a warning.</p>
+    </details>
+    <details>
+      <summary>Do I hear the same sentence at speed?</summary>
+      <p>No. Above <strong>100 km/h</strong> a warning shrinks to a single word ("speed
+      camera"); below it you get the distance too ("speed camera in 1 km"), rounded to
+      something a person would say out loud. The volume follows your speed as well: quieter
+      slowly, full from 120 km/h up. <em>Note:</em> the volume setting applies on Android;
+      on iOS the system volume is used and the app cannot change it.</p>
+    </details>
+    <details>
+      <summary>Which device do I hear it on? Is there anything to set up?</summary>
+      <p>No. Warnings go out of the phone's audio output, so if your intercom is paired to
+      the phone as a Bluetooth headset you hear them in the helmet. There is no separate
+      intercom integration, and none is needed.</p>
+    </details>
+    <details>
+      <summary>Can I turn the spoken warnings off?</summary>
+      <p>Yes. <strong>Settings → Spoken warnings</strong>. They are on by default. With them
+      off the pins still appear on the map, they are simply not read out. Warnings are
+      spoken in Turkish or English, following the app's language.</p>
+    </details>
+  </div>
+
+  <h2 id="crash">Crash detection and SOS</h2>
+  <div class="faq">
+    <details>
+      <summary>Will crash detection drain my battery?</summary>
+      <p>Crash detection is not the expensive part. What actually costs you during a ride is
+      GPS and the voice channel; crash detection adds the accelerometer and gyroscope on top
+      — <strong>20 samples a second</strong> while moving, dropping to <strong>5</strong>
+      when you stop. There are two protections around it: when the battery falls below
+      <strong>15%</strong> and you are not charging, the screen turns itself off while
+      measurement and audio carry on; the same happens after the screen has been on for a
+      long stretch, to limit heat. The app tells you out loud when the screen goes dark.
+      On long rides we still recommend keeping the phone on a charger.</p>
+    </details>
+    <details>
+      <summary>Can I turn crash detection off?</summary>
+      <p>Yes, entirely (<strong>Settings → Crash detection</strong>), and it is on by
+      default. You can also just change its sensitivity: <strong>city</strong> (the
+      default), <strong>trail</strong> and <strong>closed circuit</strong>. Trail and closed
+      circuit demand a harder impact and a longer stillness before they act.</p>
+    </details>
+    <details>
+      <summary>What stops it firing by accident?</summary>
+      <p>The alarm needs <strong>three signals in sequence</strong>: an impact spike, then
+      the phone lying still, then your speed at zero. There is a fourth condition as well —
+      you have to have actually been moving just before the impact, so a bike that falls
+      over on its stand starts nothing. And if you pick up speed again after the impact, the
+      countdown cancels itself.</p>
+    </details>
+    <details>
+      <summary>What do I do about a false alarm?</summary>
+      <p>The countdown runs for <strong>60 seconds</strong> in stages: vibration and an
+      audible alarm straight away, a spoken "are you all right?" at 10 seconds, a
+      notification to your group and club at <strong>30 seconds</strong>, and your emergency
+      contacts at 60. The "I'm OK" button is on screen the whole time.</p>
+      <p><strong>Cancel before the 30 second mark and nothing reaches the server at all</strong>
+      — not even a record. Cancel after that and the alarm is closed and everybody who was
+      told — group, club, emergency contacts and any volunteers who were woken — gets an
+      "all clear". The same impact will not ask you again.</p>
+    </details>
+    <details>
+      <summary>What exactly happens when an SOS goes out?</summary>
+      <p>The circle widens <strong>every 60 seconds</strong>: first the group on your ride,
+      then your club, then your emergency contacts, then Road Angels within 5 km, and
+      finally within 15 km. Your position is not broadcast at any of those rungs: the people
+      reached get a notification, and your exact position opens only to the
+      <strong>first</strong> person who says they are coming.</p>
+      <p><strong>Rider OS is not an emergency service.</strong> The app does not send SMS and
+      does not call 112; your emergency contacts are only reached if they have a Rider OS
+      account of their own. In a crash or an emergency, call the official emergency number
+      first.</p>
+    </details>
+    <details>
+      <summary>Does the medical information on my emergency card go to the server?</summary>
+      <p>No. Blood type, allergies and medication stay in the <strong>phone's own secure
+      storage</strong> and are never sent to us. The screen you show to the first person who
+      reaches you runs on the device.</p>
+    </details>
+  </div>
+
+  <h2 id="garage">The garage</h2>
+  <div class="faq">
+    <details>
+      <summary>Is the garage free?</summary>
+      <p>Yes, completely. The garage, service and paperwork reminders, the expense book and
+      the logbook need no Pro subscription. One account can hold
+      <strong>up to 12 bikes</strong>.</p>
+    </details>
+    <details>
+      <summary>Do I have to enter a number plate?</summary>
+      <p>No, the plate is optional and can be left blank. So are make, model and year — a
+      name is all the garage needs to work. If you do enter a plate, only its formatting is
+      tidied up (spacing collapsed, letters uppercased).</p>
+    </details>
+    <details>
+      <summary>Do I type the kilometres in by hand?</summary>
+      <p>No. When a ride ends its distance is added to your active bike's odometer. You can
+      always correct it by hand. Reminders can be set on distance or on a date — chain and
+      oil by kilometres, inspection, insurance and road tax by date.</p>
+    </details>
+    <details>
+      <summary>What is the logbook and where does it go?</summary>
+      <p>It puts a bike's service history and costs into one PDF: the answer to the question
+      every second-hand buyer asks. The PDF is <strong>built on your phone</strong> and sent
+      wherever you like through the normal share sheet — no copy reaches our servers.</p>
+    </details>
+  </div>
+
+  <h2 id="tracking">Live tracking and Road Angels</h2>
+  <div class="faq">
+    <details>
+      <summary>Who can see my "watch me" link?</summary>
+      <p>Anybody you give it to. The key in the link is the whole credential: whoever opens
+      it needs no account, no app and no sign-up — your mother taps the link in a message
+      and it opens in a browser. So send it <strong>only to the person you mean to</strong>.</p>
+      <p>Whoever opens it sees your display name, the ride's title, your current position
+      and speed, and when the link expires. What they do not see: your username, your
+      profile photo, your past rides, your other rides, or anyone else in the group. The
+      page is closed to search engines.</p>
+    </details>
+    <details>
+      <summary>How long does the link live?</summary>
+      <p><strong>12 hours</strong> by default, and at most <strong>24 hours</strong> if you
+      ask for longer. It dies on its own when the time is up. You can revoke it from the app
+      at any moment — and revoking closes <em>every</em> link you handed out for that ride at
+      once, so you never have to remember which one went to whom.</p>
+      <p>The moment the ride ends the link stops returning a position, even if it has not
+      expired: where a person stopped is half their home address.</p>
+    </details>
+    <details>
+      <summary>Does being a Road Angel share my position all the time?</summary>
+      <p><strong>No, and this is worth spelling out.</strong> Three decisions were made about
+      your position in the volunteer pool:</p>
+      <ul>
+        <li><strong>It is coarse.</strong> The server rounds it to two decimal places before
+        it is written — a square of roughly 1.1 km. Enough to answer "is this rider roughly
+        within 5 km", useless for following anybody.</li>
+        <li><strong>It is rare, and free.</strong> No GPS is switched on for it. The app
+        refreshes the fix it already has while it is fetching the hazard map anyway, and
+        <strong>at most once an hour</strong>. There is no extra battery cost. If you have
+        not opened the app in a week you are not even a candidate.</li>
+        <li><strong>It is shown to nobody.</strong> No screen and no endpoint returns it. Its
+        only reader is the SOS ladder, which turns it into a notification and throws the
+        coordinates away. When you are woken for a call you are given a rough distance and
+        direction, not the rider's coordinates; the exact position opens only to the first
+        person who says they are coming.</li>
+      </ul>
+      <p>When you switch the pool off the row is <strong>deleted</strong>, not flagged as
+      off — no position is kept behind.</p>
+    </details>
+  </div>
+
+  <h2 id="data">Data and privacy</h2>
+  <div class="faq">
+    <details>
+      <summary>Where is my data kept?</summary>
+      <p>Briefly: your account and ride history live in a Postgres database (Supabase), the
+      photos you upload in Supabase Storage, and your live position only in memory on our own
+      server for the length of the ride, deleted when it ends. Voice is stored nowhere: the
+      voice server relays the conversation and records nothing. Your medical details never
+      reach a server at all.</p>
+      <p>The full list of which data goes to which service, for what purpose and to which
+      country is in section 5 of the <a href="/kvkk" hreflang="tr" lang="tr">KVKK notice
+      (Turkish)</a>, with retention periods in section 6; the
+      <a href="/en/privacy">Privacy Policy</a> covers the same ground in English.</p>
+    </details>
+    <details>
+      <summary>Is there advertising or tracking?</summary>
+      <p>No. No advertising identifier, no tracking pixel, no analytics SDK. We are not
+      collecting data to sell.</p>
+    </details>
+    <details>
+      <summary>What happens if I delete my account?</summary>
+      <p><strong>Account → Delete account</strong> in the app. Your profile, the rides you
+      created, your memberships, your ride records, your garage, your emergency contacts,
+      your tracking links and your Road Angel entry are permanently deleted, and so is your
+      authentication record. It cannot be undone, and you do not have to ask us to do it.</p>
+    </details>
+  </div>
+
+  <h2 id="basics">The basics</h2>
+  <div class="faq">
+    <details>
+      <summary>Is it any use when I ride alone?</summary>
+      <p>Yes. The garage, service and paperwork reminders, hazard pins and spoken warnings,
+      lean angle, crash detection, the escalating SOS and the "watch me" link all work with
+      no group at all. Group voice and the convoy map need a group — that is what they are
+      for.</p>
+    </details>
+    <details>
+      <summary>Is the lean angle accurate?</summary>
+      <p>If you calibrated it. A phone can be clamped to a handlebar at any angle, so there
+      is a two-second "hold it level" step at the start of a ride, repeatable from settings
+      whenever you like. <strong>Without calibration the angle is not shown at all</strong> —
+      not a greyed-out number, not a zero: you get a "not calibrated" notice and a one-tap
+      calibrate button. An uncalibrated angle is a guess, not a measurement. Crash detection
+      is independent of this and needs no calibration.</p>
+    </details>
+    <details>
+      <summary>What is free, and what does Pro add?</summary>
+      <p><strong>Free:</strong> group voice, the live convoy map, SOS and the escalating help
+      circle, Road Angels, the garage, hazard pins and spoken warnings, crash detection, the
+      "watch me" link, and the last 30 days of ride history.</p>
+      <p><strong>Pro:</strong> running a club, recurring scheduled rides, history older than
+      30 days, riding statistics, GPX export, and rides of 20 riders instead of 6. You can
+      also get it without paying: if you are in a club, the club can spend the credit it has
+      earned on Pro for you — see the
+      <a href="/en/club-program">club and creator programme</a>.</p>
+    </details>
+    <details>
+      <summary>My question is not here.</summary>
+      <p>Problems and settings are on the <a href="/en/support">support page</a>. For
+      everything else, <a href="mailto:support@__DOMAIN__">support@__DOMAIN__</a> — we really
+      do read it.</p>
+    </details>
+  </div>
+</section>
+</main>
+
+<!--INCLUDE:footer-->
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "@id": "https://__DOMAIN__/en/faq#faq",
+  "inLanguage": "en",
+  "mainEntity": [
+    { "@type": "Question", "name": "How do the spoken warnings work?", "acceptedAnswer": { "@type": "Answer", "text": "Using the position it is already receiving during a ride, the app works out how far you are from the hazard pins ahead. A pin is announced once at 1.5 km and never read again on that ride. A pin closer than 250 metres is not read at all. When several pins are ahead, only the nearest one is spoken." } },
+    { "@type": "Question", "name": "Will crash detection drain my battery?", "acceptedAnswer": { "@type": "Answer", "text": "What actually costs you during a ride is GPS and the voice channel; crash detection adds the accelerometer and gyroscope on top — 20 samples a second while moving, dropping to 5 when you stop. Below 15% battery the screen turns itself off while measurement and audio carry on. On long rides we recommend keeping the phone on a charger." } },
+    { "@type": "Question", "name": "What do I do about a false alarm?", "acceptedAnswer": { "@type": "Answer", "text": "The countdown runs for 60 seconds in stages: an alarm straight away, a spoken question at 10 seconds, a notification to your group at 30 seconds, and your emergency contacts at 60. Cancel before 30 seconds and nothing reaches the server at all. Cancel later and everybody who was told gets an all clear." } },
+    { "@type": "Question", "name": "Is the garage free, and do I have to enter a number plate?", "acceptedAnswer": { "@type": "Answer", "text": "The garage, service and paperwork reminders, the expense book and the logbook need no Pro subscription; one account can hold up to 12 bikes. The plate is optional and can be left blank." } },
+    { "@type": "Question", "name": "Who can see my \"watch me\" link and how long does it live?", "acceptedAnswer": { "@type": "Answer", "text": "Anybody you give it to: the key in the link is the whole credential and whoever opens it needs no account. They see your display name, the ride's title, your current position and speed. The link lives 12 hours by default and 24 at most, you can revoke it at any moment, and it stops returning a position the moment the ride ends." } },
+    { "@type": "Question", "name": "Does being a Road Angel share my position all the time?", "acceptedAnswer": { "@type": "Answer", "text": "No. The server rounds the position to two decimal places, roughly a 1.1 km square, it is refreshed only while the app is already fetching something else and at most once an hour, and no screen or endpoint returns it. Its only reader is the SOS ladder. Switching the pool off deletes the row." } },
+    { "@type": "Question", "name": "Where is my data kept?", "acceptedAnswer": { "@type": "Answer", "text": "Your account and ride history live in a Postgres database (Supabase), uploaded photos in Supabase Storage, and your live position only in memory on our own server for the length of the ride, deleted when it ends. Voice is stored nowhere. Medical details never reach a server. The full list is in the KVKK notice and the Privacy Policy." } }
+  ]
+}
+</script>
+</body>
+</html>

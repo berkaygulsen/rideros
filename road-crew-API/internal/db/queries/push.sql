@@ -44,8 +44,8 @@ WHERE m.club_id = $1
 
 -- name: InsertNotifications :exec
 -- One row per recipient, written in a single statement.
-INSERT INTO notifications (user_id, kind, subject, ride_id, club_id)
-SELECT unnest(@user_ids::uuid[]), @kind, @subject, @ride_id, @club_id;
+INSERT INTO notifications (user_id, kind, subject, ride_id, club_id, bike_id, segment_id)
+SELECT unnest(@user_ids::uuid[]), @kind, @subject, @ride_id, @club_id, @bike_id, @segment_id;
 
 -- name: ListNotifications :many
 SELECT *
@@ -61,3 +61,12 @@ SELECT count(*) FROM notifications WHERE user_id = $1 AND read_at IS NULL;
 -- name: MarkNotificationsRead :exec
 UPDATE notifications SET read_at = now()
 WHERE user_id = $1 AND read_at IS NULL;
+
+-- name: ListUserPushTokens :many
+-- One rider's devices. Used by the notifications that are about their own
+-- things -- a service falling due, a bike left standing -- rather than about
+-- something a group did.
+SELECT p.token, u.locale
+FROM push_tokens p
+INNER JOIN users u ON u.id = p.user_id
+WHERE p.user_id = $1;

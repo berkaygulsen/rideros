@@ -44,6 +44,14 @@ type clubMemberResponse struct {
 	AvatarURL   *string    `json:"avatar_url"`
 	Role        string     `json:"role"`
 	JoinedAt    *time.Time `json:"joined_at"`
+	// What this rider has earned and what they did to earn it. On the roster
+	// because "went to somebody's SOS" is worth knowing about a person before
+	// you ever ride with them, which a number of kilometres is not.
+	Respect int      `json:"respect"`
+	Badges  []string `json:"badges"`
+	// So the group screen can say "there is a new rider with you, leave some
+	// room". Addressed at the group, never at them.
+	Novice bool `json:"novice"`
 	// Whether the caller has blocked this member. Blocked members stay on the
 	// roster -- the list is who is in the club -- but the app can grey them
 	// out and offer to undo it from here.
@@ -305,6 +313,9 @@ func (s *Server) handleListClubMembers(w http.ResponseWriter, r *http.Request) {
 			AvatarURL:   m.AvatarUrl,
 			Role:        m.Role,
 			JoinedAt:    m.JoinedAt,
+			Respect:     int(m.Respect),
+			Badges:      m.Badges,
+			Novice:      m.Novice,
 			Blocked:     m.Blocked,
 		})
 	}
@@ -668,4 +679,104 @@ func (s *Server) handleClubMedia(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusCreated, upload)
+}
+
+// --- the club's till ------------------------------------------------------
+
+type creditEventResponse struct {
+	ID string `json:"id"`
+	// Positive earned, negative spent.
+	Delta int32 `json:"delta"`
+	// "join" or "grant".
+	Kind string `json:"kind"`
+	// Who joined, or who received the Pro. Null when that account is gone.
+	Username  string    `json:"username"`
+	CreatedAt time.Time `json:"created_at"`
+}
+
+// handleClubTill is the affiliate screen.
+//
+// There is no separate affiliate code: the club's own invite code IS the
+// code, because a club that has to hand out two codes hands out the wrong
+// one, and the one that already exists is already on the poster and in the
+// WhatsApp group.
+//
+// Members see it, not only moderators. A till whose spending only the
+// president can see is a till the club stops trusting.
+func (s *Server) handleClubTill(w http.ResponseWriter, r *http.Request) {
+	userID, _ := currentUser(r)
+	clubID, ok := parseUUIDParam(w, r, "id", "club id")
+	if !ok {
+		return
+	}
+	till, err := s.Clubs.Till(r.Context(), userID, clubID)
+	if err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, tillOf(till))
+}
+
+// handleGrantPro spends the till on Pro for one member. Owner only: it is the
+// club's money, it is irreversible, and a moderator who can hand out Pro is a
+// moderator who hands it to themselves.
+func (s *Server) handleGrantPro(w http.ResponseWriter, r *http.Request) {
+	userID, _ := currentUser(r)
+	clubID, ok := parseUUIDParam(w, r, "id", "club id")
+	if !ok {
+		return
+	}
+	var body struct {
+		UserID string `json:"user_id"`
+		Months int    `json:"months"`
+	}
+	if err := decodeJSON(w, r, &body); err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	memberID, err := uuid.Parse(body.UserID)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "invalid", domain.ReasonInvalidField, "user_id")
+		return
+	}
+	if body.Months == 0 {
+		body.Months = 1
+	}
+	till, err := s.Clubs.Grant(r.Context(), userID, clubID, memberID, body.Months)
+	if err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, tillOf(till))
+}
+
+func tillOf(till club.Till) map[string]any {
+	events := make([]creditEventResponse, 0, len(till.Events))
+	for _, e := range till.Events {
+		row := creditEventResponse{
+			ID:        e.ID.String(),
+			Delta:     e.Delta,
+			Kind:      e.Kind,
+			CreatedAt: e.CreatedAt,
+		}
+		if e.Username != nil {
+			row.Username = *e.Username
+		}
+		if e.DisplayName != nil && *e.DisplayName != "" {
+			row.Username = *e.DisplayName
+		}
+		events = append(events, row)
+	}
+	return map[string]any{
+		"balance": till.Balance,
+		// The prices come from the server rather than the app: they are
+		// policy, and a client with a stale copy of one lies to a president.
+		"per_join":          till.PerJoin,
+		"per_pro_month":     till.PerProMonth,
+		"monthly_cap":       till.MonthlyCap,
+		"earned_this_month": till.EarnedThisMonth,
+		"code":              till.Code,
+		"link":              till.Link,
+		"events":            events,
+	}
 }

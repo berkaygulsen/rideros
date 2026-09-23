@@ -91,6 +91,15 @@ Client **`reason`** ile dallansın; `message` insan içindir ve değişebilir. `
 | `ride_cannot_cancel` | 409 | Cancel: ride `draft` değil |
 | `owner_cannot_leave` | 409 | Owner ayrılamaz |
 | `code_exhausted` | 409 | Benzersiz ride kodu üretilemedi (tekrar dene) |
+| `bike_not_found` | 404 | Motor yok ya da başkasının |
+| `reminder_not_found` | 404 | Hatırlatıcı yok ya da başkasının |
+| `expense_not_found` | 404 | Masraf kaydı yok ya da başkasının |
+| `reminder_kind` | 400 | Bilinmeyen bakım kalemi |
+| `reminder_axis` | 400 | Hatırlatıcıda ne kilometre ne tarih var |
+| `bike_limit` | 409 | Garajda 12 motor sınırı |
+| `hazard_not_found` | 404 | Pin yok, süresi dolmuş ya da silinmiş |
+| `hazard_kind` | 400 | Bilinmeyen tehlike türü |
+| `hazard_own_pin` | 409 | Kendi pinini doğrulayamazsın |
 | `database_unavailable` / `redis_unavailable` | 503 | Yalnız `/readyz` |
 
 ---
@@ -375,7 +384,7 @@ Konum yalnız ride `live` iken ve **joined** üye için çalışır. Ham GPS Pos
 { "lat": 41.0082, "lng": 28.9784, "heading": 92.5, "speed": 21.4, "accuracy": 8, "ts": 1757846400000 }
 ```
 
-`heading` 0–359.99 derece, `speed` m/s (0–200), `ts` epoch **milisaniye** (yoksa sunucu saati). Yanıt:
+`heading` 0–359.99 derece, `speed` m/s (0–200), `ts` epoch **milisaniye** (yoksa sunucu saati). Opsiyonel `range_km` (0–2000) telefonun kendi hesapladığı kalan menzildir; grupta en az menzilli motoru bulmak için taşınır. Yanıt:
 
 ```json
 { "accepted": true }
@@ -389,7 +398,8 @@ Konum yalnız ride `live` iken ve **joined** üye için çalışır. Ham GPS Pos
 {
   "riders": [
     { "user_id": "…", "lat": 41.0082, "lng": 28.9784, "heading": 92.5,
-      "speed": 21.4, "ts": "2026-09-14T09:20:00Z", "online": true, "distance_m": 14320 }
+      "speed": 21.4, "ts": "2026-09-14T09:20:00Z", "online": true, "distance_m": 14320,
+      "range_km": 180 }
   ]
 }
 ```
@@ -566,6 +576,233 @@ UPDATE users SET plan = 'pro' WHERE username = 'ada';
 
 `plan_expires_at` geçmişte kalırsa kullanıcı kendiliğinden free'ye düşer —
 kaçan bir yenileme webhook'u Pro'yu sonsuza kadar açık bırakmasın diye.
+
+---
+
+## Garaj
+
+Bir motorcunun motorları, kilometresi, bakımı, masrafı ve park yeri. Tüm uçlar
+auth'lu ve yalnız kendi motorlarını görür: başkasının motoru `bike_not_found`.
+
+**Kilometre kendiliğinden işler.** Sürüş bittiğinde (`POST /v1/rides/{id}/end`,
+history yazıldıktan sonra) her binicinin `ride_sessions.distance_m` değeri
+kendi **aktif** motorunun kilometresine eklenir. Tam bir kez: oturum satırı
+işlendiği anda damgalanır, tekrar çalışan bir `end` sayacı iki kez artırmaz.
+Aktif motoru olmayan binicinin oturumu damgalanmaz, yarın motor eklerse yarınki
+sürüşler işlenir.
+
+Tel üzerinde mesafeler **kilometre** (`odometer_km`, `interval_km`); sunucu
+metre tutar, çeviriyi kendi kenarında yapar. Para **kuruş** (`amount_minor`).
+
+| Method | Path | Not |
+|---|---|---|
+| GET | `/v1/garage/bikes` | `{"bikes":[...]}`, aktif olan başta |
+| POST | `/v1/garage/bikes` | `{"name","make","model","year","plate","odometer_km"}` — `name` dışı hepsi opsiyonel. İlk motor otomatik aktif olur ve zincir/yağ/lastik hatırlatıcıları bugünkü kilometreden kurulur |
+| GET | `/v1/garage/bikes/{bikeId}` | motor + hatırlatıcılar + masraflar + yıllık toplamlar |
+| PATCH | `/v1/garage/bikes/{bikeId}` | `odometer_km` elle düzeltme; `year`/`plate`/`photo_url` için `null` = temizle, alanı hiç göndermemek = dokunma |
+| DELETE | `/v1/garage/bikes/{bikeId}` | hatırlatıcılar ve masraf defteri de gider |
+| POST | `/v1/garage/bikes/{bikeId}/active` | kilometreyi bu motora taşır |
+| POST | `/v1/garage/bikes/{bikeId}/parking` | `{"lat","lng"}` — park yeri |
+| POST | `/v1/garage/bikes/{bikeId}/fuel` | `{"tank_l","consumption_l_100km","filled"}` — yakıt menzili, aşağıda |
+| POST | `/v1/garage/bikes/{bikeId}/media` | multipart `file`; motor fotoğrafı ve fatura fotoğrafı aynı uç |
+| POST | `/v1/garage/bikes/{bikeId}/reminders` | `{"kind","label","interval_km","due_at","interval_days"}` |
+| PATCH | `/v1/garage/reminders/{reminderId}` | aralığı değiştir; `null` = ekseni kaldır |
+| POST | `/v1/garage/reminders/{reminderId}/done` | sayaç sıfırlanır; `amount_minor`/`photo_url`/`note` verilirse masraf defterine de düşer |
+| DELETE | `/v1/garage/reminders/{reminderId}` | |
+| POST | `/v1/garage/bikes/{bikeId}/expenses` | `{"title","amount_minor","photo_url","note","occurred_at"}` |
+| DELETE | `/v1/garage/expenses/{expenseId}` | |
+
+**Hatırlatıcı iki eksenli.** `interval_km` kilometre, `due_at` tarih; ikisi
+birden olabilir ve hangisi önce gelirse o düşer, ikisi birden yoksa
+`reminder_axis`. `interval_days` verilirse "yapıldı" tarihi kendiliğinden
+ileri atar (fren hidroliği iki yılda bir), verilmezse tek seferliktir
+(bu yılın muayenesi).
+
+`kind` değerleri — `chain`, `oil`, `tyres`, `brake_pads`, `air_filter`,
+`inspection`, `insurance`, `kasko`, `mtv`, `brake_fluid`, `tyre_age`,
+`custom`. `custom` kendi `label`'ını taşır. Liste `0011_garage` içindeki CHECK
+ile aynıdır; yenisini eklemek migration demektir.
+
+**Bildirim.** Sunucu saatte bir eşik tarar ve mevcut push altyapısından
+gönderir: `service_due` (bakıma 500 km kaldı), `document_due` (evrağa 14 gün
+kaldı), `bike_idle` (motor kendi `idle_days` süresince durdu, varsayılan 20).
+Her biri döngü başına bir kez: satır gönderildiği anda damgalanır, "yapıldı"
+damgayı temizler. Bildirim satırı `bike_id` taşır, uygulama ona dokununca
+motorun ekranı açılır.
+
+---
+
+## Tehlike haritası
+
+Yoldaki radar, polis, kaza, yağ, çakıl, yol çalışması, çukur ve hayvan. Tüm
+uçlar auth'lu; harita herkesindir, pin bildirenindir.
+
+**Asıl iş pin toplamak değil, atmak.** İki haftalık bir "radar" pini haritayı
+çöplüğe çevirir: üç kez boşa fren yapan motorcu dördüncüde gerçek olanı
+umursamaz. Bu yüzden her şey unutmaya doğru eğilir:
+
+- Her bildirilen pin, türünün ömrüyle birlikte doğar (`domain.HazardLives`):
+  radar 4 saat, polis 1 saat, kaza 2 saat, yağ ve çakıl 24 saat, yol çalışması
+  7 gün, çukur 30 gün, hayvan 30 dakika. Süresi dolan pin hiçbir sorguya gelmez.
+- Yanından geçene "hâlâ var mı?" diye sorulur. **Evet** ömrü baştan başlatır
+  (ama kısaltmaz), **iki hayır** pini haritadan düşürür. Bir binici bir pine bir
+  kez oy verir; ikinci oy hiçbir şeyi değiştirmez.
+- Aynı yere, aynı türde, aynı yöne ikinci bildirim **yeni pin değil, onaydır**
+  (150 m içinde). Aynı çakıla basan altı kişilik grup altı pin değil, altı
+  onaylı bir pin bırakır.
+- Kimse kendi pinini doğrulayamaz — tek telefon bir pini sonsuza kadar ayakta
+  tutabilirdi.
+
+**Kalıcı katman.** `permanent: true` olan pinlerin ömrü yoktur: sabit EDS
+direkleri ve kronik kaza kara noktaları. Resmî bir veri kaynağı yok, elle ya da
+seed ile eklenir (`0012_hazards` içinde örnek INSERT var). Onları düşürmek
+2 değil 6 "yok" ister.
+
+**Yön filtresi.** Pin, bildirildiği andaki `heading`'i saklar. Sorguya
+`heading` verilirse karşı şeritteki pin dönmez (60 derece tolerans). Heading
+bilinmiyorsa — pinde ya da sorguda — uyarı yapılır: karşı şerit için konuşmak
+can sıkıcı, dökülen yağ için susmak tehlikeli.
+
+| Method | Path | Not |
+|---|---|---|
+| GET | `/v1/hazards?lat=&lng=&radius_km=&heading=` | `{"hazards":[...]}`. `radius_km` varsayılan 25, tavan 50; `heading` opsiyonel yön filtresi. İstemci fix başına değil, kutu başına çağırır |
+| POST | `/v1/hazards` | `{"kind","lat","lng","heading"}` → 201. Yakında aynısı varsa o pin onaylanmış olarak döner |
+| POST | `/v1/hazards/{hazardId}/vote` | `{"still_there": true\|false}` |
+| DELETE | `/v1/hazards/{hazardId}` | yalnız pini bildiren; eldivenle yanlış tuşa basmanın geri alınması |
+
+`kind` değerleri — `speed_camera`, `police`, `accident`, `oil`, `gravel`,
+`roadworks`, `pothole`, `animal`. Liste `0012_hazards` içindeki CHECK ile
+aynıdır; yenisini eklemek migration demektir.
+
+**Coğrafi sorgu PostGIS değil.** `(lat, lng)` üzerinde düz bir btree ve
+bounding box; gerçek mesafe ve yön Go tarafında, kutudan dönen birkaç yüz satır
+üzerinde ölçülür. Tavan kabaca bir milyon canlı pin ya da bir şehirden geniş
+sorgu kutusu; ötesinde PostGIS + GiST ya da geohash öneki. `Nearby()` zaten
+merkez ve yarıçap alıyor, üst katman farkı görmez.
+
+---
+
+## Yakıt menzili
+
+Hiçbir motosiklet telefona depoda ne kaldığını söylemez, bu yüzden hesap
+motorcunun bildiği üç sayıdan çıkar: depo hacmi, ortalama tüketim ve son
+dolumdaki kilometre. Üçü de opsiyoneldir; biri eksikse menzil gösterilmez —
+dağ yolunda uydurma bir sayı, boş bir alandan kötüdür.
+
+| Method | Path | Not |
+|---|---|---|
+| POST | `/v1/garage/bikes/{bikeId}/fuel` | `{"tank_l","consumption_l_100km","filled"}`; `null` = alanı temizle, `filled: true` = bugünkü kilometreyi işaret al |
+
+`bikes` yanıtı `tank_l`, `consumption_l_100km` ve `filled_at_km` taşır.
+Menzil hesabı istemcide yapılır: sunucunun kilometre sayacı yalnız sürüş
+bitince artar, sürüş **sırasındaki** kilometreyi ise yalnız telefon bilir.
+
+Hesaplanan menzil konum akışına da binebilir: `PUT /v1/rides/{id}/location`
+gövdesindeki opsiyonel `range_km`, `GET /v1/rides/{id}/locations` yanıtında
+binici başına geri döner. Grupta molayı en az menzilli motor belirler ve bu,
+yirmi telefonun garajını ayrı ayrı sormadan öğrenilen tek sayıdır.
+
+---
+
+## Telemetri ve güvenlik
+
+Kaza algılama, kademeli SOS çemberi, kara kutu, acil kişiler ve "beni izle"
+bağlantısı. Biri hariç hepsi auth'lu; istisna takip bağlantısının kendisi,
+çünkü onu açan kişinin hesabı yok.
+
+**SOS artık tırmanıyor.** Eski `POST /v1/rides/{id}/sos` yerinde duruyor ama
+yalnız o sürüşün üyelerine ulaşır — tek başına çıkan motorcu için bu *hiç
+kimse* demektir, yani özelliğin var olma sebebinin tam olarak kaçırıldığı
+durum. Yeni uç bir ride'a bağlı değildir ve kademe kademe genişler:
+
+| Kademe | Kime | Ne zaman |
+|---|---|---|
+| 0 `group` | sürüşün üyeleri | hemen |
+| 1 `club` | motorcunun üyesi olduğu tüm kulüpler | +60 sn |
+| 2 `contacts` | kayıtlı acil kişiler | +120 sn |
+| 3 `done` | — | tırmanma biter |
+
+Kademe atlama **tabloyla** yürür (`sos_alerts.next_at`), goroutine'le değil:
+bir eskalasyonun yapmaması gereken tek şey, ikinci ve üçüncü kademe arasında
+deploy olduğu için durmaktır. Sweep 5 saniyede bir, `FOR UPDATE SKIP LOCKED`
+ile, yani iki API örneği aynı kademeyi iki kez göndermez.
+
+**İlk yanıt tırmanmayı durdurur.** Biri `ack` derse `next_at` null olur ve
+motorcuya "yardım yolda" push'u gider. Motorcunun kendisi `resolve` derse
+(uygulamadaki **BEN İYİYİM**) alarm kapanır ve *uyandırılan herkese* "alarm
+kapandı" gider — bu olmadan bir sonraki gerçek SOS "geçen hafta da böyle
+yapmıştı" ile karşılanır. `sos_alerts` üzerindeki CHECK, yanıtlanmış bir
+alarmın tekrar zamanlanmasını veritabanı seviyesinde engeller.
+
+| Method | Path | Not |
+|---|---|---|
+| POST | `/v1/safety/sos` | `{"ride_id"?,"source":"manual"\|"crash","lat","lng","note","black_box":[...]}` → 201. `ride_id` opsiyonel: işe giderken sürüş yoktur |
+| POST | `/v1/safety/sos/{alertId}/ack` | "yoldayım". İlk yanıt kazanır; ikincisi 409 `alert_closed` alır ve gövdede kimin geldiği döner |
+| POST | `/v1/safety/sos/{alertId}/resolve` | yalnız alarmın sahibi |
+| GET | `/v1/safety/sos` | kendi alarm geçmişi |
+
+**Acil kişiler.** Ad, telefon, yakınlık; en fazla 3. Telefon E.164 olarak
+doğrulanmaz — eldivenle benzinlikte "0532 111 22 33" yazan motorcuyu reddetmek,
+güvenlik özelliğinin kapatılma yoludur. Yalnız sahibine döner; gruba bir acil
+kişiye *ulaşıldığı* söylenir, kimin ya da hangi numaranın olduğu asla.
+
+| Method | Path |
+|---|---|
+| GET / POST | `/v1/safety/contacts` |
+| PATCH / DELETE | `/v1/safety/contacts/{contactId}` |
+
+Acil kişinin Rider OS hesabı varsa (`contact_id`) son kademe push ile gider.
+Yoksa sunucu ona ulaşamaz: bu kod tabanında SMS sağlayıcısı yok. Bugünkü
+karşılığı telefonun kendi `sms:` bağlantısı — yaralı ama bilinci yerinde
+motorcuyu kapsar, baygın olanı kapsamaz. Yükseltme yolu `internal/safety`
+içinde `ponytail:` ile yazılı.
+
+**Kara kutu.** Kaza anından önceki ~60 saniyenin hız/açı/konum kaydı. Telefonda
+halka tamponda tutulur, üzerine yazılır, **yalnız bir şey olunca** yazıya
+dökülür: hiçbir şey olmayan sürüş sunucuda hiç telemetri bırakmaz. En fazla
+1200 örnek; her örnek `{t, lat, lng, speed, lean}` ve `t` kaza anına göre
+negatif milisaniyedir (telefonun saatine bağlı olmasın diye).
+
+| Method | Path | Not |
+|---|---|---|
+| POST | `/v1/safety/black-box` | tek başına yükleme; alarmla birlikte gönderilen kayıt için ayrı istek gerekmez |
+| GET | `/v1/safety/black-box?ride_id=` | yalnız kendi kayıtları |
+
+**Sürüş telemetrisi.** Ani fren, sert gaz sayıları ve maksimum yatış açıları
+`ride_sessions` üzerinde. Skoru telefon hesaplar; sunucuya yalnız beş sayı
+gelir, sayıların çıktığı örnekler telefondan hiç çıkmaz. Bu fazdan önceki bir
+sürüşte hepsi `null` — bu "skor yok" diye okunmalı, sıfır diye değil.
+
+| Method | Path | Not |
+|---|---|---|
+| PUT | `/v1/rides/{id}/telemetry` | `{"score","harsh_brakes","harsh_accels","max_lean_left_deg","max_lean_right_deg"}` |
+| GET | `/v1/rides/{id}/telemetry` | kendi satırı |
+
+**"Beni izle".** Aileye gönderilen, uygulama gerektirmeyen bağlantı. Token 32
+rastgele bayt; **sunucu yalnız SHA-256'sını saklar**, yani `follow_links`
+tablosunun bir kopyası hiçbir işe yaramaz ve kaybolan bağlantı geri getirilemez
+(iptal edilip yenisi alınır). Varsayılan ömrü 12 saat, tavan 24; sürüş bitince
+konum dönmeyi zaten keser, çünkü birinin *durduğu* yer yarı yarıya ev adresidir.
+
+| Method | Path | Not |
+|---|---|---|
+| POST | `/v1/rides/{id}/follow` | `{"ttl_s"?}` → `{"id","url","expires_at"}`. `url` bir kez döner |
+| DELETE | `/v1/rides/{id}/follow` | o sürüşteki tüm bağlantıları iptal eder; eldivenle tek tuş |
+| GET | `/v1/safety/follow` | aktif bağlantılar, token'sız |
+| GET | `/v1/follow/{token}` | **auth yok.** `{"name","title","status","lat","lng","speed","at","expires_at","finished"}` |
+
+Auth'suz uçta üç şey taşıyıcı: `logRequests` bu path'i loglamadan önce
+kırpıyor (`/v1/follow/…`), yanıt `X-Robots-Tag: noindex` ve `Cache-Control:
+no-store` taşıyor, ve sürüş bitince konum hiç dönmüyor. Süresi dolmuş, iptal
+edilmiş ve hiç var olmamış token tek bir 404 `follow_not_found`; deneyen kişi
+hangisi olduğunu öğrenemez. Web tarafı `deploy/web/takip.html`, nginx'te
+`access_log off` ve `Referrer-Policy: no-referrer` ile servis edilir.
+
+**Sunucuda olmayan:** kan grubu, alerji, kullanılan ilaç. Bunlar KVKK m. 6
+anlamında özel nitelikli kişisel veridir ve gerekli oldukları tek an,
+motorcunun yanında duran birinin motorcunun **kendi telefonunu** okuduğu
+andır — sunucu gerektirmez. Acil Durum Kartı telefonun keychain'inde durur,
+hiçbir uca gönderilmez.
 
 ---
 
@@ -864,6 +1101,59 @@ SOS'u güvenlik verisidir.
 | `report_reason` | 400 | `reason` listede değil |
 | `block_self` | 400 | Kendini engelleme/engel kaldırma |
 | `already_reported` | 409 | Aynı kişi aynı içeriği zaten raporladı |
+
+---
+
+## Başvuru formları (internet sitesi)
+
+Sitedeki iki form — `deploy/web/partner.html` ve `deploy/web/kulup-programi.html`
+(ve `en/` karşılıkları) — tek bir uca yazar. **Auth yok**, çünkü başvuran kişinin
+henüz hesabı yok; zaten başvurduğu şey bu.
+
+| Method | Path | Not |
+|---|---|---|
+| POST | `/v1/applications` | **auth yok.** `201 {"status":"received"}` |
+
+Gövde:
+
+```json
+{
+  "kind": "partner",          // partner | affiliate
+  "category": "tow",          // partner: tow|service|gear|tyre — partner.ValidKind ile aynı dört string
+                              // affiliate: club | creator
+  "name": "Ahmet Yılmaz",     // zorunlu, 2–120
+  "company": "Yılmaz Çekici", // 0–120
+  "city": "Bolu",             // 0–80
+  "phone": "0555 000 00 00",  // 0–32
+  "email": "a@example.com",   // zorunlu, 5–160
+  "note": "7/24 çekici",      // 0–1000
+  "website": ""               // honeypot — dolu gelirse 201 döner ve satır yazılmaz
+}
+```
+
+Hata kodları: `application_kind` / `application_category` (400),
+`invalid_field` (400, alan adı `message` içinde), `apply_throttled` (429).
+
+**CAPTCHA yok, üç savunma var:** gizli `website` alanı (bot doldurur, insan
+doldurmaz); IP başına dakikada bir gönderim (`location.Allow`, SOS ve partner
+çağrısıyla aynı limiter — rota `middleware.RealIP` ile sarılı); ve uzunluk
+sınırları, `0018_applications` CHECK'leriyle birebir.
+
+Yanıt hiçbir zaman yazılan satırı döndürmez: bu ucu okuyan taraf herkese açık
+bir sayfadaki tarayıcı ve o sayfanın kendi formuna yazılanı geri okuyabilmesi
+için bir sebep yok. Okuma ucu da yok — satırlara psql'den bakılır, çünkü
+auth'suz kişisel veriyi listeleyen bir uç, bir gün birinin token'ın arkasına
+koymayı unutacağı bir uçtur.
+
+Tarayıcıdan çağrıldığı için `withCORS(WEB_ORIGINS)` altında ve preflight'a
+gerçek cevap veriyor (`Access-Control-Allow-Headers: Content-Type`). Sayfadaki
+`<form>` üzerinde `action` **yok**: sitenin kendi CSP'si `form-action 'self'`
+diyor, ve cross-origin bir POST kullanıcıyı ham JSON'a götürürdü. Form
+`deploy/web/apply.js` ile gönderilir; JavaScript kapalıysa sayfa bir
+`<noscript>` ile e-posta adresini gösterir.
+
+KVKK: veriler yalnız başvuruyu değerlendirmek için işlenir, `/kvkk#basvurular`
+maddesinde yazılı, hesapla ilişkilendirilmez.
 
 ---
 

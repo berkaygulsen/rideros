@@ -97,7 +97,7 @@ func (s *Service) Create(ctx context.Context, userID uuid.UUID, in CreateInput) 
 	if err != nil {
 		return sqlcdb.RideSchedule{}, err
 	}
-	if !domain.IsPro(owner.Plan, owner.PlanExpiresAt) {
+	if !domain.IsPro(owner.Plan, owner.PlanExpiresAt, owner.ProGrantUntil) {
 		return sqlcdb.RideSchedule{}, domain.E(domain.ErrForbidden, domain.ReasonProRequired,
 			"recurring rides are a Pro feature")
 	}
@@ -238,7 +238,7 @@ func (s *Service) createOccurrence(ctx context.Context, row sqlcdb.RideSchedule,
 		s.log.WarnContext(ctx, "schedule owner", "schedule_id", row.ID, "err", err)
 		return
 	}
-	if !domain.IsPro(owner.Plan, owner.PlanExpiresAt) {
+	if !domain.IsPro(owner.Plan, owner.PlanExpiresAt, owner.ProGrantUntil) {
 		s.log.InfoContext(ctx, "schedule skipped: owner is not on Pro",
 			"schedule_id", row.ID, "user_id", row.OwnerID)
 		return

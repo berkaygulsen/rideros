@@ -15,7 +15,7 @@ import (
 const createUser = `-- name: CreateUser :one
 INSERT INTO users (id, username, display_name, avatar_url, locale, unit_system)
 VALUES ($1, $2, $3, $4, $5, $6)
-RETURNING id, username, display_name, avatar_url, locale, unit_system, created_at, updated_at, plan, plan_expires_at
+RETURNING id, username, display_name, avatar_url, locale, unit_system, created_at, updated_at, plan, plan_expires_at, respect, novice, board_opt_in, pro_grant_until
 `
 
 type CreateUserParams struct {
@@ -48,6 +48,10 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 		&i.UpdatedAt,
 		&i.Plan,
 		&i.PlanExpiresAt,
+		&i.Respect,
+		&i.Novice,
+		&i.BoardOptIn,
+		&i.ProGrantUntil,
 	)
 	return i, err
 }
@@ -100,7 +104,7 @@ func (q *Queries) DetachEventsOfUser(ctx context.Context, userID *uuid.UUID) err
 }
 
 const getUser = `-- name: GetUser :one
-SELECT id, username, display_name, avatar_url, locale, unit_system, created_at, updated_at, plan, plan_expires_at FROM users
+SELECT id, username, display_name, avatar_url, locale, unit_system, created_at, updated_at, plan, plan_expires_at, respect, novice, board_opt_in, pro_grant_until FROM users
 WHERE id = $1
 `
 
@@ -118,6 +122,10 @@ func (q *Queries) GetUser(ctx context.Context, id uuid.UUID) (User, error) {
 		&i.UpdatedAt,
 		&i.Plan,
 		&i.PlanExpiresAt,
+		&i.Respect,
+		&i.Novice,
+		&i.BoardOptIn,
+		&i.ProGrantUntil,
 	)
 	return i, err
 }
@@ -153,7 +161,7 @@ SET plan = $2,
     plan_expires_at = $3::timestamptz,
     updated_at = now()
 WHERE id = $1
-RETURNING id, username, display_name, avatar_url, locale, unit_system, created_at, updated_at, plan, plan_expires_at
+RETURNING id, username, display_name, avatar_url, locale, unit_system, created_at, updated_at, plan, plan_expires_at, respect, novice, board_opt_in, pro_grant_until
 `
 
 type SetUserPlanParams struct {
@@ -177,6 +185,10 @@ func (q *Queries) SetUserPlan(ctx context.Context, arg SetUserPlanParams) (User,
 		&i.UpdatedAt,
 		&i.Plan,
 		&i.PlanExpiresAt,
+		&i.Respect,
+		&i.Novice,
+		&i.BoardOptIn,
+		&i.ProGrantUntil,
 	)
 	return i, err
 }
@@ -191,7 +203,7 @@ SET
     unit_system = COALESCE($6, unit_system),
     updated_at = now()
 WHERE id = $7
-RETURNING id, username, display_name, avatar_url, locale, unit_system, created_at, updated_at, plan, plan_expires_at
+RETURNING id, username, display_name, avatar_url, locale, unit_system, created_at, updated_at, plan, plan_expires_at, respect, novice, board_opt_in, pro_grant_until
 `
 
 type UpdateUserParams struct {
@@ -226,6 +238,10 @@ func (q *Queries) UpdateUser(ctx context.Context, arg UpdateUserParams) (User, e
 		&i.UpdatedAt,
 		&i.Plan,
 		&i.PlanExpiresAt,
+		&i.Respect,
+		&i.Novice,
+		&i.BoardOptIn,
+		&i.ProGrantUntil,
 	)
 	return i, err
 }

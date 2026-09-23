@@ -29,6 +29,9 @@ PAIRS = {
     "gizlilik.html": "en/privacy.html",
     "kullanim-sartlari.html": "en/terms.html",
     "destek.html": "en/support.html",
+    "sss.html": "en/faq.html",
+    "partner.html": "en/partner.html",
+    "kulup-programi.html": "en/club-program.html",
 }
 ALT = dict(PAIRS)
 ALT.update({v: k for k, v in PAIRS.items()})
@@ -91,12 +94,22 @@ def build(out: Path, subs: dict[str, str]) -> int:
         (out / name).write_text(text)
         count += 1
 
+    # apply.js posts to the API, so it is templated like a page rather than
+    # copied. It is the only asset that carries a placeholder.
+    js = (SRC / "apply.js").read_text()
+    for key, value in subs.items():
+        js = js.replace(key, value)
+    (out / "apply.js").write_text(js)
+    count += 1
+
     # Assets copied as-is. og.svg ships too: it is the source of og.png and
     # costs nothing to serve. The og-*.svg invite cards do not: they are
     # templates render-og.mjs completes, and would render without the mark.
     for name in (
         "style.css", "lang.js", "mark.svg", "og.svg", "og.png",
         "og-join.png", "og-club.png", "og-join-en.png", "og-club-en.png",
+        "og-partner.png", "og-partner-en.png",
+        "og-program.png", "og-program-en.png",
         "icon-180.png",
     ):
         shutil.copy2(SRC / name, out / name)

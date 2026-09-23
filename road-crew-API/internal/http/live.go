@@ -36,6 +36,9 @@ type locationRequest struct {
 	Heading  *float64 `json:"heading"`
 	Speed    *float64 `json:"speed"`
 	Accuracy *float64 `json:"accuracy"`
+	// Kilometres left in the tank, worked out on the phone from the active
+	// bike. Absent when the rider has not told the garage what it holds.
+	RangeKM *float64 `json:"range_km"`
 	// Epoch milliseconds. Absent means "now".
 	TS *int64 `json:"ts"`
 }
@@ -47,6 +50,7 @@ func (b locationRequest) point() location.Point {
 		Heading:  b.Heading,
 		Speed:    b.Speed,
 		Accuracy: b.Accuracy,
+		RangeKM:  b.RangeKM,
 	}
 	if b.TS != nil {
 		p.At = time.UnixMilli(*b.TS)

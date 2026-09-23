@@ -128,7 +128,7 @@ func (s *Service) Create(ctx context.Context, userID uuid.UUID, in CreateInput) 
 	if err != nil {
 		return Detail{}, err
 	}
-	if !domain.IsPro(creator.Plan, creator.PlanExpiresAt) {
+	if !domain.IsPro(creator.Plan, creator.PlanExpiresAt, creator.ProGrantUntil) {
 		return Detail{}, domain.E(domain.ErrForbidden, domain.ReasonProRequired,
 			"keeping a club is a Pro feature")
 	}
@@ -434,14 +434,28 @@ func (s *Service) Join(ctx context.Context, userID, clubID uuid.UUID, in JoinInp
 
 		if found {
 			_, err = q.RejoinClubMember(ctx, sqlcdb.RejoinClubMemberParams{ClubID: clubID, UserID: userID})
-			return err
+			if err != nil {
+				return err
+			}
+			// A rejoin still calls this, and this still pays nothing: the
+			// ledger key is the rider, so the club was already paid the first
+			// time. Calling it anyway rather than branching means there is
+			// one place the rule lives, and it is the unique index.
+			s.creditJoin(ctx, q, clubID, userID)
+			return nil
 		}
-		_, err = q.AddClubMember(ctx, sqlcdb.AddClubMemberParams{
+		if _, err := q.AddClubMember(ctx, sqlcdb.AddClubMemberParams{
 			ClubID: clubID,
 			UserID: userID,
 			Role:   domain.ClubMember,
-		})
-		return err
+		}); err != nil {
+			return err
+		}
+		// The affiliate credit, inside the join's own transaction: a join
+		// that rolls back takes its credit with it. It never fails the join
+		// -- see the package comment on credits.go.
+		s.creditJoin(ctx, q, clubID, userID)
+		return nil
 	})
 	if err != nil {
 		return Detail{}, err

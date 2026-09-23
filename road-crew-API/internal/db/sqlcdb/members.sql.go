@@ -15,7 +15,7 @@ import (
 const addRideMember = `-- name: AddRideMember :one
 INSERT INTO ride_members (ride_id, user_id, role, status, joined_at)
 VALUES ($1, $2, $3, 'joined', now())
-RETURNING ride_id, user_id, role, status, joined_at, left_at
+RETURNING ride_id, user_id, role, status, joined_at, left_at, duty, checked_in_at, checkin_lat, checkin_lng
 `
 
 type AddRideMemberParams struct {
@@ -34,6 +34,10 @@ func (q *Queries) AddRideMember(ctx context.Context, arg AddRideMemberParams) (R
 		&i.Status,
 		&i.JoinedAt,
 		&i.LeftAt,
+		&i.Duty,
+		&i.CheckedInAt,
+		&i.CheckinLat,
+		&i.CheckinLng,
 	)
 	return i, err
 }
@@ -63,7 +67,7 @@ func (q *Queries) CountJoinedMembers(ctx context.Context, rideID uuid.UUID) (int
 }
 
 const getRideMember = `-- name: GetRideMember :one
-SELECT ride_id, user_id, role, status, joined_at, left_at FROM ride_members
+SELECT ride_id, user_id, role, status, joined_at, left_at, duty, checked_in_at, checkin_lat, checkin_lng FROM ride_members
 WHERE ride_id = $1 AND user_id = $2
 `
 
@@ -82,6 +86,10 @@ func (q *Queries) GetRideMember(ctx context.Context, arg GetRideMemberParams) (R
 		&i.Status,
 		&i.JoinedAt,
 		&i.LeftAt,
+		&i.Duty,
+		&i.CheckedInAt,
+		&i.CheckinLat,
+		&i.CheckinLng,
 	)
 	return i, err
 }
@@ -90,7 +98,7 @@ const kickRideMember = `-- name: KickRideMember :one
 UPDATE ride_members
 SET status = 'kicked', left_at = now()
 WHERE ride_id = $1 AND user_id = $2 AND status = 'joined'
-RETURNING ride_id, user_id, role, status, joined_at, left_at
+RETURNING ride_id, user_id, role, status, joined_at, left_at, duty, checked_in_at, checkin_lat, checkin_lng
 `
 
 type KickRideMemberParams struct {
@@ -108,6 +116,10 @@ func (q *Queries) KickRideMember(ctx context.Context, arg KickRideMemberParams) 
 		&i.Status,
 		&i.JoinedAt,
 		&i.LeftAt,
+		&i.Duty,
+		&i.CheckedInAt,
+		&i.CheckinLat,
+		&i.CheckinLng,
 	)
 	return i, err
 }
@@ -116,7 +128,7 @@ const leaveRideMember = `-- name: LeaveRideMember :one
 UPDATE ride_members
 SET status = 'left', left_at = now()
 WHERE ride_id = $1 AND user_id = $2 AND status = 'joined'
-RETURNING ride_id, user_id, role, status, joined_at, left_at
+RETURNING ride_id, user_id, role, status, joined_at, left_at, duty, checked_in_at, checkin_lat, checkin_lng
 `
 
 type LeaveRideMemberParams struct {
@@ -134,12 +146,16 @@ func (q *Queries) LeaveRideMember(ctx context.Context, arg LeaveRideMemberParams
 		&i.Status,
 		&i.JoinedAt,
 		&i.LeftAt,
+		&i.Duty,
+		&i.CheckedInAt,
+		&i.CheckinLat,
+		&i.CheckinLng,
 	)
 	return i, err
 }
 
 const listJoinedMembers = `-- name: ListJoinedMembers :many
-SELECT ride_id, user_id, role, status, joined_at, left_at FROM ride_members
+SELECT ride_id, user_id, role, status, joined_at, left_at, duty, checked_in_at, checkin_lat, checkin_lng FROM ride_members
 WHERE ride_id = $1 AND status = 'joined'
 `
 
@@ -159,6 +175,10 @@ func (q *Queries) ListJoinedMembers(ctx context.Context, rideID uuid.UUID) ([]Ri
 			&i.Status,
 			&i.JoinedAt,
 			&i.LeftAt,
+			&i.Duty,
+			&i.CheckedInAt,
+			&i.CheckinLat,
+			&i.CheckinLng,
 		); err != nil {
 			return nil, err
 		}
@@ -178,9 +198,16 @@ SELECT
     m.status,
     m.joined_at,
     m.left_at,
+    m.duty,
+    m.checked_in_at,
+    m.checkin_lat,
+    m.checkin_lng,
     u.username,
     u.display_name,
-    u.avatar_url
+    u.avatar_url,
+    -- So the group screen can say "there is a new rider with you, leave some
+    -- room". Addressed at the group and never at them, and it ranks nothing.
+    u.novice
 FROM ride_members m
 INNER JOIN users u ON u.id = m.user_id
 WHERE m.ride_id = $1
@@ -194,9 +221,14 @@ type ListRideMembersRow struct {
 	Status      string     `json:"status"`
 	JoinedAt    *time.Time `json:"joined_at"`
 	LeftAt      *time.Time `json:"left_at"`
+	Duty        *string    `json:"duty"`
+	CheckedInAt *time.Time `json:"checked_in_at"`
+	CheckinLat  *float64   `json:"checkin_lat"`
+	CheckinLng  *float64   `json:"checkin_lng"`
 	Username    string     `json:"username"`
 	DisplayName string     `json:"display_name"`
 	AvatarUrl   *string    `json:"avatar_url"`
+	Novice      bool       `json:"novice"`
 }
 
 func (q *Queries) ListRideMembers(ctx context.Context, rideID uuid.UUID) ([]ListRideMembersRow, error) {
@@ -215,9 +247,14 @@ func (q *Queries) ListRideMembers(ctx context.Context, rideID uuid.UUID) ([]List
 			&i.Status,
 			&i.JoinedAt,
 			&i.LeftAt,
+			&i.Duty,
+			&i.CheckedInAt,
+			&i.CheckinLat,
+			&i.CheckinLng,
 			&i.Username,
 			&i.DisplayName,
 			&i.AvatarUrl,
+			&i.Novice,
 		); err != nil {
 			return nil, err
 		}
@@ -233,7 +270,7 @@ const rejoinRideMember = `-- name: RejoinRideMember :one
 UPDATE ride_members
 SET status = 'joined', role = $3, joined_at = now(), left_at = NULL
 WHERE ride_id = $1 AND user_id = $2 AND status = 'left'
-RETURNING ride_id, user_id, role, status, joined_at, left_at
+RETURNING ride_id, user_id, role, status, joined_at, left_at, duty, checked_in_at, checkin_lat, checkin_lng
 `
 
 type RejoinRideMemberParams struct {
@@ -252,6 +289,10 @@ func (q *Queries) RejoinRideMember(ctx context.Context, arg RejoinRideMemberPara
 		&i.Status,
 		&i.JoinedAt,
 		&i.LeftAt,
+		&i.Duty,
+		&i.CheckedInAt,
+		&i.CheckinLat,
+		&i.CheckinLng,
 	)
 	return i, err
 }
@@ -260,7 +301,7 @@ const setMemberRole = `-- name: SetMemberRole :one
 UPDATE ride_members
 SET role = $3
 WHERE ride_id = $1 AND user_id = $2 AND status = 'joined'
-RETURNING ride_id, user_id, role, status, joined_at, left_at
+RETURNING ride_id, user_id, role, status, joined_at, left_at, duty, checked_in_at, checkin_lat, checkin_lng
 `
 
 type SetMemberRoleParams struct {
@@ -279,6 +320,10 @@ func (q *Queries) SetMemberRole(ctx context.Context, arg SetMemberRoleParams) (R
 		&i.Status,
 		&i.JoinedAt,
 		&i.LeftAt,
+		&i.Duty,
+		&i.CheckedInAt,
+		&i.CheckinLat,
+		&i.CheckinLng,
 	)
 	return i, err
 }

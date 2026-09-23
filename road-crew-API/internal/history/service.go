@@ -203,7 +203,7 @@ func (s *Service) entitled(ctx context.Context, userID uuid.UUID) (bool, error) 
 	if err != nil {
 		return false, err
 	}
-	return domain.IsPro(u.Plan, u.PlanExpiresAt), nil
+	return domain.IsPro(u.Plan, u.PlanExpiresAt, u.ProGrantUntil), nil
 }
 
 func (s *Service) List(ctx context.Context, userID uuid.UUID, limit, offset int) ([]Summary, error) {

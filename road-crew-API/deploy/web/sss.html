@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Sık Sorulan Sorular — Rider OS</title>
+<meta name="description" content="Sesli uyarılar nasıl çalışır, kaza algılama pili nasıl etkiler, yanlış alarmda ne olur, garaj ücretsiz mi, canlı takip linki ne kadar yaşar, Yol Meleği konumu nasıl paylaşır ve veriler nerede tutulur." />
+<meta name="theme-color" content="#0a0c0f" />
+<link rel="canonical" href="https://__DOMAIN__/sss" />
+<link rel="alternate" hreflang="tr" href="https://__DOMAIN__/sss" />
+<link rel="alternate" hreflang="en" href="https://__DOMAIN__/en/faq" />
+<link rel="alternate" hreflang="x-default" href="https://__DOMAIN__/sss" />
+<meta property="og:type" content="article" />
+<meta property="og:site_name" content="Rider OS" />
+<meta property="og:locale" content="tr_TR" />
+<meta property="og:locale:alternate" content="en_US" />
+<meta property="og:url" content="https://__DOMAIN__/sss" />
+<meta property="og:title" content="Sık Sorulan Sorular — Rider OS" />
+<meta property="og:description" content="Sesli uyarılar, kaza algılama, pil, garaj, canlı takip linki, Yol Meleği ve verilerin nerede tutulduğu — gerçek davranışıyla." />
+<meta property="og:image" content="https://__DOMAIN__/og.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="Rider OS — grup sürüşünde herkes aynı kanalda" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="Sık Sorulan Sorular — Rider OS" />
+<meta name="twitter:description" content="Sesli uyarılar, kaza algılama, pil, garaj, canlı takip linki ve Yol Meleği — gerçek davranışıyla." />
+<meta name="twitter:image" content="https://__DOMAIN__/og.png" />
+<link rel="icon" href="/mark.svg" />
+<link rel="apple-touch-icon" href="/icon-180.png" />
+<link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+<!--INCLUDE:header-->
+
+<main id="main" class="wrap">
+<section class="doc">
+  <h1>Sık sorulan sorular</h1>
+  <p>Aşağıdakilerin hepsi uygulamanın <strong>bugün yaptığı şeyi</strong> anlatır. Henüz
+  yapmadığımız bir şey varsa burada yazmıyor. Cevabını bulamadığın bir soru için
+  <a href="mailto:support@__DOMAIN__">support@__DOMAIN__</a>.</p>
+
+  <div class="toc">
+    <p>Bu sayfada</p>
+    <ol>
+      <li><a href="#ses">Sesli uyarılar</a></li>
+      <li><a href="#kaza">Kaza algılama ve SOS</a></li>
+      <li><a href="#garaj">Motor garajı</a></li>
+      <li><a href="#takip">Canlı takip ve Yol Meleği</a></li>
+      <li><a href="#veri">Veriler ve gizlilik</a></li>
+      <li><a href="#temel">Temel sorular</a></li>
+    </ol>
+  </div>
+
+  <h2 id="ses">Sesli uyarılar</h2>
+  <div class="faq">
+    <details>
+      <summary>Sesli uyarılar nasıl çalışıyor?</summary>
+      <p>Uygulama sürüş boyunca zaten aldığı konum bilgisiyle önündeki tehlike pinlerine
+      olan mesafeni hesaplar. Bir pine <strong>1,5 km</strong> kala uyarı bir kez
+      seslendirilir ve o sürüş boyunca aynı pin bir daha okunmaz. 250 metreden yakın bir
+      pin hiç okunmaz — o mesafede haber vermek fren mesafeni kısaltmaktan başka bir işe
+      yaramaz. Aynı anda birden fazla pin görüş alanındaysa sadece en yakını seslendirilir.</p>
+    </details>
+    <details>
+      <summary>Ters yöndeki radar için de uyarıyor mu?</summary>
+      <p>Hayır. Her pin bildirildiği yönü de taşır; uyarı yalnızca senin gittiğin yöne
+      <strong>60 derecelik</strong> bir toleransla uyan pinler için verilir. Karşı şeritteki
+      bir radar için uyarılmazsın.</p>
+    </details>
+    <details>
+      <summary>Ses grup konuşmasının üstüne mi biniyor?</summary>
+      <p>Hayır. Uygulamada bir ses önceliği sırası var: tehlike uyarısı, grup konuşması, hava,
+      yakıt, navigasyon. Gruptan biri konuşurken uyarı kuyruğa girer ve ilk boşlukta
+      seslendirilir. Kuyrukta bekleyip <strong>geçerliliğini yitiren</strong> bir uyarı
+      —ilgili noktayı çoktan geçmişsen— hiç okunmadan düşer; geç gelen uyarı, uyarı değildir.</p>
+    </details>
+    <details>
+      <summary>Hızlıyken de aynı cümleyi mi duyuyorum?</summary>
+      <p>Hayır. <strong>100 km/s üstünde</strong> uyarı tek kelimeye iner ("radar"),
+      altında mesafeli cümle kurulur ("1 km sonra radar"). Mesafe konuşma diline
+      yuvarlanır. Ses seviyesi de hıza göre açılır: düşük hızda kısık, 120 km/s ve
+      üstünde tam. <em>Not:</em> ses seviyesi ayarı Android'de uygulanır; iOS'ta sistem
+      ses seviyesi kullanılır, bunu uygulama değiştiremez.</p>
+    </details>
+    <details>
+      <summary>Hangi cihazdan duyarım, ayrı bir kurulum gerekiyor mu?</summary>
+      <p>Hayır. Uyarılar telefonun ses çıkışından gider; intercom'un telefona Bluetooth
+      kulaklık olarak bağlıysa kaskta duyarsın. İntercom'la ayrı bir entegrasyon yok,
+      olması da gerekmiyor.</p>
+    </details>
+    <details>
+      <summary>Sesli uyarıları kapatabilir miyim?</summary>
+      <p>Evet. <strong>Ayarlar → Sesli uyarılar</strong>. Varsayılan olarak açıktır.
+      Kapattığında pinler haritada görünmeye devam eder, sadece okunmaz. Uyarılar Türkçe
+      ve İngilizce olarak, uygulamanın dilinde seslendirilir.</p>
+    </details>
+  </div>
+
+  <h2 id="kaza">Kaza algılama ve SOS</h2>
+  <div class="faq">
+    <details>
+      <summary>Kaza algılama pilimi bitirir mi?</summary>
+      <p>Kaza algılama kendi başına en pahalı parça değil. Sürüş sırasındaki tüketimi asıl
+      yapan GPS ve ses kanalıdır; kaza algılama bunların üstüne ivmeölçer ve jiroskobu
+      ekler — hareket halindeyken <strong>saniyede 20 örnek</strong>, durduğunda
+      <strong>5 örneğe</strong> düşer. Buna karşılık uygulamada iki koruma var:
+      pil <strong>%15'in altına</strong> indiğinde (ve şarjda değilsen) ekran kendiliğinden
+      kapanır, ölçüm ve ses devam eder; ekran uzun süre açık kaldığında da ısınmayı
+      sınırlamak için aynı şey olur. Ekran karardığında bunu sana sesli söyler.
+      Uzun sürüşlerde yine de telefonu şarjda tutmanı öneririz.</p>
+    </details>
+    <details>
+      <summary>Kaza algılamayı kapatabilir miyim?</summary>
+      <p>Evet, tamamen kapatılabilir (<strong>Ayarlar → Kaza algılama</strong>) ve
+      varsayılan olarak açıktır. Kapatmadan da hassasiyetini seçebilirsin:
+      <strong>şehir</strong> (varsayılan), <strong>arazi</strong> ve <strong>pist</strong>.
+      Arazi ve pist modları daha sert bir darbe ve daha uzun bir hareketsizlik ister.</p>
+    </details>
+    <details>
+      <summary>Yanlışlıkla tetiklenmemesi için ne yapılıyor?</summary>
+      <p>Alarmın çalması için <strong>üç işaretin arka arkaya</strong> gerçekleşmesi gerekir:
+      bir darbe piki, ardından telefonun hareketsiz kalması, ve hızın sıfıra düşmüş olması.
+      Üçüncü bir koşul daha var: darbeden hemen önce gerçekten yol alıyor olman gerekir —
+      park halindeyken düşen bir motor alarm başlatmaz. Darbeden sonra tekrar hızlanırsan
+      geri sayım kendiliğinden iptal edilir.</p>
+    </details>
+    <details>
+      <summary>Yanlış alarm olursa ne yaparım?</summary>
+      <p>Geri sayım <strong>60 saniye</strong> sürer ve kademelidir: hemen titreşim ve sesli
+      alarm, 10. saniyede sesli olarak "iyi misin?" diye sorar, <strong>30. saniyede</strong>
+      gruba ve kulübüne bildirim gider, 60. saniyede acil kişilerine ulaşılır. "Ben iyiyim"
+      butonu ekranda geri sayım boyunca durur.</p>
+      <p><strong>30 saniye dolmadan iptal edersen sunucuya hiçbir şey gitmez</strong> —
+      ortada bir kayıt bile oluşmaz. Sonrasında iptal edersen alarm kapatılır ve haberi
+      verilmiş olan herkese —grup, kulüp, acil kişiler ve uyandırılmış gönüllüler—
+      "her şey yolunda" bildirimi gider. Aynı darbe seni bir daha rahatsız etmez.</p>
+    </details>
+    <details>
+      <summary>SOS verince tam olarak ne oluyor?</summary>
+      <p>Çember <strong>60 saniyede bir</strong> genişler: önce aynı sürüşteki grup,
+      sonra kulüp arkadaşların, sonra acil kişilerin, sonra 5 km yarıçaptaki Yol Melekleri,
+      en son 15 km. Konumun bu kademelerde <em>yayınlanmaz</em>: haberdar edilenlere
+      bildirim gider, tam konumun yalnızca "geliyorum" diyen <strong>ilk</strong> kişiye
+      açılır.</p>
+      <p><strong>Rider OS bir acil durum servisi değildir.</strong> Uygulama SMS
+      göndermez ve 112'yi aramaz; acil kişilerine ancak onların da Rider OS hesabı varsa
+      bildirim ulaşır. Kaza ve acil durumlarda önce resmî acil hatları ara.</p>
+    </details>
+    <details>
+      <summary>Acil Durum Kartımdaki sağlık bilgileri sunucuya gidiyor mu?</summary>
+      <p>Hayır. Kan grubu, alerji, ilaç gibi alanlar <strong>telefonun kendi güvenli
+      deposunda</strong> kalır; sunucuya hiç gönderilmez. Olay yerine ilk gelen kişiye
+      gösterilecek ekran cihazın üstünde çalışır.</p>
+    </details>
+  </div>
+
+  <h2 id="garaj">Motor garajı</h2>
+  <div class="faq">
+    <details>
+      <summary>Garaj ücretsiz mi?</summary>
+      <p>Evet, tamamen. Garaj, bakım ve evrak hatırlatıcıları, masraf defteri ve motor
+      karnesi Pro gerektirmez. Bir hesapta <strong>en fazla 12 motor</strong> olabilir.</p>
+    </details>
+    <details>
+      <summary>Plaka girmek zorunda mıyım?</summary>
+      <p>Hayır, plaka isteğe bağlıdır ve boş bırakılabilir. Marka, model ve yıl da öyle —
+      garajın işlemesi için yalnızca bir isim yeter. Plaka girersen sadece biçimi
+      düzenlenir (boşluklar sadeleştirilir, büyük harfe çevrilir).</p>
+    </details>
+    <details>
+      <summary>Kilometreyi elle mi giriyorum?</summary>
+      <p>Hayır. Sürüş bittiğinde o sürüşün mesafesi aktif motorunun kilometresine işlenir.
+      Elle düzeltme her zaman mümkün. Hatırlatıcılar hem kilometre hem tarih ekseninde
+      kurulabilir — zincir ve yağ kilometreyle, muayene, sigorta ve MTV tarihle.</p>
+    </details>
+    <details>
+      <summary>Motor karnesi nedir, nereye gidiyor?</summary>
+      <p>Motorun servis geçmişini ve masraflarını tek bir PDF'e döker; ikinci el satışta
+      alıcının sorduğu sorunun cevabıdır. PDF <strong>telefonunda oluşturulur</strong> ve
+      paylaşım sayfasıyla istediğin yere gönderirsin — sunucuya bir kopya çıkmaz.</p>
+    </details>
+  </div>
+
+  <h2 id="takip">Canlı takip ve Yol Meleği</h2>
+  <div class="faq">
+    <details>
+      <summary>"Beni izle" linkini kimler görebilir?</summary>
+      <p>Linki verdiğin herkes. Bağlantıdaki anahtar tek başına giriş yetkisidir: açan
+      kişinin hesabı, uygulaması ya da kaydolması gerekmez — annen mesajdaki bağlantıya
+      dokunur ve tarayıcıda açılır. Bu yüzden linki <strong>yalnızca görmesini istediğin
+      kişiye</strong> gönder.</p>
+      <p>Linki açan kişi şunları görür: görünen adın, sürüşün başlığı, anlık konumun,
+      hızın ve linkin ne zaman biteceği. Görmediği şeyler: kullanıcı adın, profil
+      fotoğrafın, geçmiş sürüşlerin, diğer sürüşlerin ve gruptaki diğer motorcular.
+      Sayfa arama motorlarına kapalıdır.</p>
+    </details>
+    <details>
+      <summary>Link ne kadar yaşıyor?</summary>
+      <p>Varsayılan <strong>12 saat</strong>, isteyerek uzatırsan en çok
+      <strong>24 saat</strong>. Süre dolduğunda link kendiliğinden ölür. İstediğin an
+      uygulamadan tek dokunuşla iptal edebilirsin — iptal o sürüş için verdiğin
+      <em>bütün</em> linkleri birden kapatır, hangisini kime verdiğini hatırlamak
+      zorunda kalma diye.</p>
+      <p>Sürüş bittiği anda link artık konum döndürmez, süresi dolmamış olsa bile:
+      insanın durduğu yer çoğu zaman evinin adresidir.</p>
+    </details>
+    <details>
+      <summary>Yol Meleği olmak konumumu sürekli paylaşır mı?</summary>
+      <p><strong>Hayır, ve bunu ayrıca anlatmaya değer.</strong> Yol Meleği havuzunda
+      konumun için üç karar birden verildi:</p>
+      <ul>
+        <li><strong>Kaba.</strong> Konum sunucuda, yazılmadan önce iki ondalığa yuvarlanır —
+        yaklaşık 1,1 km'lik bir kare. "Bu motorcu kabaca 5 km içinde mi?" sorusuna cevap
+        vermeye yeter, birini takip etmeye yetmez.</li>
+        <li><strong>Seyrek ve bedava.</strong> Konum için ayrıca GPS açılmaz. Uygulama
+        tehlike haritasını zaten yenilerken, <strong>saatte en fazla bir kez</strong>,
+        elindeki konumu tazeler. Ek pil tüketimi yoktur. Bir haftadır uygulamayı
+        açmadıysan aday bile değilsindir.</li>
+        <li><strong>Kimseye gösterilmez.</strong> Hiçbir ekran, hiçbir uç nokta bu konumu
+        döndürmez. Tek okuyucusu SOS merdivenidir; o da bunu bir bildirime çevirip
+        koordinatı atar. Çağrıya uyandırıldığında sana da kazazedenin koordinatı değil,
+        kaba mesafe ve yön gösterilir; tam konum yalnızca "geliyorum" diyen ilk kişiye
+        açılır.</li>
+      </ul>
+      <p>Kapatmak istediğinde kayıt <strong>silinir</strong>, "kapalı" diye işaretlenmez —
+      geriye tutulan bir konum kalmaz.</p>
+    </details>
+  </div>
+
+  <h2 id="veri">Veriler ve gizlilik</h2>
+  <div class="faq">
+    <details>
+      <summary>Verilerim nerede tutuluyor?</summary>
+      <p>Kısaca: hesabın ve sürüş geçmişin bir Postgres veritabanında (Supabase),
+      yüklediğin fotoğraflar Supabase Storage'da, canlı konum ise kendi sunucumuzda
+      yalnızca sürüş süresince bellekte durur ve sürüş bitince silinir. Ses hiçbir yerde
+      saklanmaz: ses sunucusu konuşmayı yalnızca aktarır, kayıt almaz. Sağlık bilgilerin
+      hiç sunucuya gitmez.</p>
+      <p>Hangi verinin hangi hizmete, hangi amaçla ve hangi ülkeye aktarıldığının tam
+      listesi <a href="/kvkk">KVKK Aydınlatma Metni</a>'nin 5. maddesinde, saklama
+      süreleri 6. maddesindedir.</p>
+    </details>
+    <details>
+      <summary>Reklam ve izleme var mı?</summary>
+      <p>Yok. Reklam kimliği, izleme pikseli ve analiz SDK'sı kullanmıyoruz. Satacak veri
+      toplamıyoruz.</p>
+    </details>
+    <details>
+      <summary>Hesabımı silersem ne oluyor?</summary>
+      <p>Uygulamada <strong>Hesap → Hesabı sil</strong>. Profilin, açtığın sürüşler,
+      üyeliklerin, sürüş kayıtların, garajın, acil kişilerin, canlı takip linklerin ve
+      Yol Meleği kaydın kalıcı olarak silinir; kimlik doğrulama kaydın da gider. İşlem
+      geri alınamaz ve bizden talep etmene gerek yoktur.</p>
+    </details>
+  </div>
+
+  <h2 id="temel">Temel sorular</h2>
+  <div class="faq">
+    <details>
+      <summary>Tek başıma sürerken de işe yarıyor mu?</summary>
+      <p>Evet. Garaj, bakım ve evrak hatırlatıcıları, tehlike pinleri ve sesli uyarılar,
+      yatış açısı, kaza algılama, kademeli SOS ve "beni izle" linki grup olmadan çalışır.
+      Grup sesi ve konvoy haritası grup gerektirir — o ikisi zaten grup için var.</p>
+    </details>
+    <details>
+      <summary>Yatış açısı doğru mu?</summary>
+      <p>Kalibre ettiysen. Telefon gidona her açıyla takılabildiği için sürüş başında
+      iki saniyelik bir "düz tut" adımı vardır; ayarlardan istediğin zaman
+      tekrarlayabilirsin. <strong>Kalibre etmediysen açı hiç gösterilmez</strong> —
+      gri bir sayı ya da sıfır değil, doğrudan "kalibre edilmedi" uyarısı ve tek
+      dokunuşla kalibrasyon butonu çıkar. Kalibrasyonsuz açı bir ölçüm değil, bir tahmindir.
+      Kaza algılama bundan bağımsızdır ve kalibrasyon gerektirmez.</p>
+    </details>
+    <details>
+      <summary>Neler ücretsiz, Pro ne getiriyor?</summary>
+      <p><strong>Ücretsiz:</strong> grup sesi, canlı konvoy haritası, SOS ve kademeli
+      yardım çemberi, Yol Meleği, garaj, tehlike pinleri ve sesli uyarılar, kaza algılama,
+      "beni izle" linki, son 30 günün sürüş geçmişi.</p>
+      <p><strong>Pro:</strong> kulüp kurmak, tekrarlayan sürüş planlamak, 30 günden eski
+      geçmiş, sürüş istatistikleri, GPX dışa aktarma ve 6 yerine 20 kişilik sürüşler.
+      Pro'yu satın almadan da edinebilirsin: bir kulübün üyesiysen kulübün biriktirdiği
+      krediyle sana Pro hediye edebilir — bkz.
+      <a href="/kulup-programi">kulüp ve içerik üreticisi programı</a>.</p>
+    </details>
+    <details>
+      <summary>Burada olmayan bir sorum var.</summary>
+      <p>Uygulamayla ilgili sorun ve ayar konuları <a href="/destek">destek sayfasında</a>.
+      Geri kalan her şey için <a href="mailto:support@__DOMAIN__">support@__DOMAIN__</a> —
+      gerçekten okuyoruz.</p>
+    </details>
+  </div>
+</section>
+</main>
+
+<!--INCLUDE:footer-->
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "@id": "https://__DOMAIN__/sss#faq",
+  "inLanguage": "tr",
+  "mainEntity": [
+    { "@type": "Question", "name": "Sesli uyarılar nasıl çalışıyor?", "acceptedAnswer": { "@type": "Answer", "text": "Uygulama sürüş boyunca zaten aldığı konum bilgisiyle önündeki tehlike pinlerine olan mesafeni hesaplar. Bir pine 1,5 km kala uyarı bir kez seslendirilir ve o sürüş boyunca aynı pin bir daha okunmaz. 250 metreden yakın bir pin hiç okunmaz. Aynı anda birden fazla pin görüş alanındaysa sadece en yakını seslendirilir." } },
+    { "@type": "Question", "name": "Kaza algılama pilimi bitirir mi?", "acceptedAnswer": { "@type": "Answer", "text": "Sürüş sırasındaki tüketimi asıl yapan GPS ve ses kanalıdır; kaza algılama bunların üstüne ivmeölçer ve jiroskobu ekler — hareket halindeyken saniyede 20 örnek, durduğunda 5 örnek. Pil %15'in altına indiğinde ekran kendiliğinden kapanır, ölçüm ve ses devam eder. Uzun sürüşlerde telefonu şarjda tutmanı öneririz." } },
+    { "@type": "Question", "name": "Yanlış alarm olursa ne yaparım?", "acceptedAnswer": { "@type": "Answer", "text": "Geri sayım 60 saniye sürer ve kademelidir: hemen alarm, 10. saniyede sesli soru, 30. saniyede gruba bildirim, 60. saniyede acil kişiler. 30 saniye dolmadan iptal edersen sunucuya hiçbir şey gitmez. Sonrasında iptal edersen haberi verilmiş herkese 'her şey yolunda' bildirimi gider." } },
+    { "@type": "Question", "name": "Garaj ücretsiz mi, plaka girmek zorunda mıyım?", "acceptedAnswer": { "@type": "Answer", "text": "Garaj, bakım ve evrak hatırlatıcıları, masraf defteri ve motor karnesi Pro gerektirmez; bir hesapta en fazla 12 motor olabilir. Plaka isteğe bağlıdır ve boş bırakılabilir." } },
+    { "@type": "Question", "name": "\"Beni izle\" linkini kimler görebilir ve ne kadar yaşar?", "acceptedAnswer": { "@type": "Answer", "text": "Linki verdiğin herkes: bağlantıdaki anahtar tek başına giriş yetkisidir, açan kişinin hesabı gerekmez. Açan kişi görünen adını, sürüşün başlığını, anlık konumunu ve hızını görür. Link varsayılan 12 saat, en çok 24 saat yaşar; istediğin an iptal edebilirsin ve sürüş bittiğinde konum döndürmeyi bırakır." } },
+    { "@type": "Question", "name": "Yol Meleği olmak konumumu sürekli paylaşır mı?", "acceptedAnswer": { "@type": "Answer", "text": "Hayır. Konum sunucuda iki ondalığa yuvarlanır (yaklaşık 1,1 km'lik bir kare), yalnızca uygulama başka bir iş için zaten konum alırken ve saatte en fazla bir kez tazelenir, ve hiçbir ekrana döndürülmez. Tek okuyucusu SOS merdivenidir. Havuzu kapattığında kayıt silinir." } },
+    { "@type": "Question", "name": "Verilerim nerede tutuluyor?", "acceptedAnswer": { "@type": "Answer", "text": "Hesabın ve sürüş geçmişin bir Postgres veritabanında (Supabase), fotoğraflar Supabase Storage'da, canlı konum kendi sunucumuzda yalnızca sürüş süresince bellekte durur ve sürüş bitince silinir. Ses hiçbir yerde saklanmaz. Sağlık bilgilerin hiç sunucuya gitmez. Tam liste KVKK Aydınlatma Metni'ndedir." } }
+  ]
+}
+</script>
+</body>
+</html>

@@ -10,6 +10,87 @@ import (
 	"github.com/google/uuid"
 )
 
+type Application struct {
+	ID        uuid.UUID `json:"id"`
+	Kind      string    `json:"kind"`
+	Category  string    `json:"category"`
+	Name      string    `json:"name"`
+	Company   string    `json:"company"`
+	City      string    `json:"city"`
+	Phone     string    `json:"phone"`
+	Email     string    `json:"email"`
+	Note      string    `json:"note"`
+	CreatedAt time.Time `json:"created_at"`
+}
+
+type Badge struct {
+	UserID    uuid.UUID `json:"user_id"`
+	Badge     string    `json:"badge"`
+	AwardedAt time.Time `json:"awarded_at"`
+}
+
+type Bike struct {
+	ID                uuid.UUID  `json:"id"`
+	OwnerID           uuid.UUID  `json:"owner_id"`
+	Name              string     `json:"name"`
+	Make              string     `json:"make"`
+	Model             string     `json:"model"`
+	Year              *int32     `json:"year"`
+	Plate             *string    `json:"plate"`
+	OdometerM         int64      `json:"odometer_m"`
+	PhotoUrl          *string    `json:"photo_url"`
+	Active            bool       `json:"active"`
+	ParkedLat         *float64   `json:"parked_lat"`
+	ParkedLng         *float64   `json:"parked_lng"`
+	ParkedAt          *time.Time `json:"parked_at"`
+	LastRiddenAt      *time.Time `json:"last_ridden_at"`
+	IdleDays          int32      `json:"idle_days"`
+	IdleNotifiedAt    *time.Time `json:"idle_notified_at"`
+	CreatedAt         time.Time  `json:"created_at"`
+	UpdatedAt         time.Time  `json:"updated_at"`
+	TankL             *float64   `json:"tank_l"`
+	ConsumptionL100km *float64   `json:"consumption_l_100km"`
+	FilledAtM         *int64     `json:"filled_at_m"`
+}
+
+type BikeExpense struct {
+	ID          uuid.UUID  `json:"id"`
+	BikeID      uuid.UUID  `json:"bike_id"`
+	ReminderID  *uuid.UUID `json:"reminder_id"`
+	Title       string     `json:"title"`
+	AmountMinor int64      `json:"amount_minor"`
+	Currency    string     `json:"currency"`
+	OdometerM   *int64     `json:"odometer_m"`
+	PhotoUrl    *string    `json:"photo_url"`
+	Note        string     `json:"note"`
+	OccurredAt  time.Time  `json:"occurred_at"`
+	CreatedAt   time.Time  `json:"created_at"`
+}
+
+type BikeReminder struct {
+	ID           uuid.UUID  `json:"id"`
+	BikeID       uuid.UUID  `json:"bike_id"`
+	Kind         string     `json:"kind"`
+	Label        string     `json:"label"`
+	IntervalM    *int64     `json:"interval_m"`
+	LastDoneM    *int64     `json:"last_done_m"`
+	DueAt        *time.Time `json:"due_at"`
+	IntervalDays *int32     `json:"interval_days"`
+	LastDoneAt   *time.Time `json:"last_done_at"`
+	NotifiedAt   *time.Time `json:"notified_at"`
+	CreatedAt    time.Time  `json:"created_at"`
+	UpdatedAt    time.Time  `json:"updated_at"`
+}
+
+type BlackBox struct {
+	ID        uuid.UUID  `json:"id"`
+	AlertID   *uuid.UUID `json:"alert_id"`
+	UserID    uuid.UUID  `json:"user_id"`
+	RideID    *uuid.UUID `json:"ride_id"`
+	Samples   []byte     `json:"samples"`
+	CreatedAt time.Time  `json:"created_at"`
+}
+
 type Club struct {
 	ID          uuid.UUID `json:"id"`
 	Code        string    `json:"code"`
@@ -21,6 +102,7 @@ type Club struct {
 	CreatedBy   uuid.UUID `json:"created_by"`
 	CreatedAt   time.Time `json:"created_at"`
 	UpdatedAt   time.Time `json:"updated_at"`
+	ProCredits  int32     `json:"pro_credits"`
 }
 
 type ClubChannel struct {
@@ -30,6 +112,16 @@ type ClubChannel struct {
 	PostPolicy string    `json:"post_policy"`
 	Position   int32     `json:"position"`
 	CreatedAt  time.Time `json:"created_at"`
+}
+
+type ClubCreditEvent struct {
+	ID        uuid.UUID  `json:"id"`
+	ClubID    uuid.UUID  `json:"club_id"`
+	Delta     int32      `json:"delta"`
+	Kind      string     `json:"kind"`
+	SourceKey string     `json:"source_key"`
+	UserID    *uuid.UUID `json:"user_id"`
+	CreatedAt time.Time  `json:"created_at"`
 }
 
 type ClubMember struct {
@@ -70,6 +162,67 @@ type ClubPostLike struct {
 	CreatedAt time.Time `json:"created_at"`
 }
 
+type CornerMark struct {
+	ID         uuid.UUID  `json:"id"`
+	RideID     uuid.UUID  `json:"ride_id"`
+	MarkerID   uuid.UUID  `json:"marker_id"`
+	Lat        float64    `json:"lat"`
+	Lng        float64    `json:"lng"`
+	ReleasedAt *time.Time `json:"released_at"`
+	ReleasedBy *string    `json:"released_by"`
+	CreatedAt  time.Time  `json:"created_at"`
+}
+
+type CornerMarkPass struct {
+	MarkID uuid.UUID `json:"mark_id"`
+	UserID uuid.UUID `json:"user_id"`
+	At     time.Time `json:"at"`
+}
+
+type EmergencyContact struct {
+	ID        uuid.UUID  `json:"id"`
+	UserID    uuid.UUID  `json:"user_id"`
+	Name      string     `json:"name"`
+	Phone     string     `json:"phone"`
+	Relation  string     `json:"relation"`
+	ContactID *uuid.UUID `json:"contact_id"`
+	Position  int32      `json:"position"`
+	CreatedAt time.Time  `json:"created_at"`
+	UpdatedAt time.Time  `json:"updated_at"`
+}
+
+type FollowLink struct {
+	ID        uuid.UUID  `json:"id"`
+	UserID    uuid.UUID  `json:"user_id"`
+	RideID    uuid.UUID  `json:"ride_id"`
+	TokenHash []byte     `json:"token_hash"`
+	ExpiresAt time.Time  `json:"expires_at"`
+	RevokedAt *time.Time `json:"revoked_at"`
+	CreatedAt time.Time  `json:"created_at"`
+}
+
+type Hazard struct {
+	ID         uuid.UUID  `json:"id"`
+	ReporterID *uuid.UUID `json:"reporter_id"`
+	Kind       string     `json:"kind"`
+	Lat        float64    `json:"lat"`
+	Lng        float64    `json:"lng"`
+	Heading    *float64   `json:"heading"`
+	Permanent  bool       `json:"permanent"`
+	ExpiresAt  *time.Time `json:"expires_at"`
+	Confirms   int32      `json:"confirms"`
+	Denials    int32      `json:"denials"`
+	CreatedAt  time.Time  `json:"created_at"`
+	UpdatedAt  time.Time  `json:"updated_at"`
+}
+
+type HazardVote struct {
+	HazardID   uuid.UUID `json:"hazard_id"`
+	UserID     uuid.UUID `json:"user_id"`
+	StillThere bool      `json:"still_there"`
+	CreatedAt  time.Time `json:"created_at"`
+}
+
 type Notification struct {
 	ID        uuid.UUID  `json:"id"`
 	UserID    uuid.UUID  `json:"user_id"`
@@ -79,6 +232,53 @@ type Notification struct {
 	ClubID    *uuid.UUID `json:"club_id"`
 	CreatedAt time.Time  `json:"created_at"`
 	ReadAt    *time.Time `json:"read_at"`
+	BikeID    *uuid.UUID `json:"bike_id"`
+	SegmentID *uuid.UUID `json:"segment_id"`
+}
+
+type Partner struct {
+	ID            uuid.UUID `json:"id"`
+	Kind          string    `json:"kind"`
+	Name          string    `json:"name"`
+	City          string    `json:"city"`
+	District      string    `json:"district"`
+	Phone         string    `json:"phone"`
+	Lat           *float64  `json:"lat"`
+	Lng           *float64  `json:"lng"`
+	Hours         string    `json:"hours"`
+	Open247       bool      `json:"open_247"`
+	Deals         []byte    `json:"deals"`
+	CalloutFeeTry *int32    `json:"callout_fee_try"`
+	Verified      bool      `json:"verified"`
+	RatingSum     int32     `json:"rating_sum"`
+	RatingCount   int32     `json:"rating_count"`
+	Active        bool      `json:"active"`
+	CreatedAt     time.Time `json:"created_at"`
+	UpdatedAt     time.Time `json:"updated_at"`
+}
+
+type PartnerCall struct {
+	ID        uuid.UUID  `json:"id"`
+	PartnerID uuid.UUID  `json:"partner_id"`
+	UserID    uuid.UUID  `json:"user_id"`
+	BikeText  string     `json:"bike_text"`
+	BikeID    *uuid.UUID `json:"bike_id"`
+	Lat       *float64   `json:"lat"`
+	Lng       *float64   `json:"lng"`
+	Note      string     `json:"note"`
+	CreatedAt time.Time  `json:"created_at"`
+}
+
+type PartnerReview struct {
+	ID        uuid.UUID `json:"id"`
+	PartnerID uuid.UUID `json:"partner_id"`
+	UserID    uuid.UUID `json:"user_id"`
+	Rating    int32     `json:"rating"`
+	PaidTry   *int32    `json:"paid_try"`
+	QuoteHeld *bool     `json:"quote_held"`
+	Body      string    `json:"body"`
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at"`
 }
 
 type PushToken struct {
@@ -97,6 +297,16 @@ type Report struct {
 	Reason     string    `json:"reason"`
 	Note       string    `json:"note"`
 	CreatedAt  time.Time `json:"created_at"`
+}
+
+type RespectEvent struct {
+	ID        uuid.UUID  `json:"id"`
+	UserID    uuid.UUID  `json:"user_id"`
+	Kind      string     `json:"kind"`
+	Points    int32      `json:"points"`
+	SourceKey string     `json:"source_key"`
+	RevokedAt *time.Time `json:"revoked_at"`
+	CreatedAt time.Time  `json:"created_at"`
 }
 
 type Ride struct {
@@ -128,12 +338,16 @@ type RideEvent struct {
 }
 
 type RideMember struct {
-	RideID   uuid.UUID  `json:"ride_id"`
-	UserID   uuid.UUID  `json:"user_id"`
-	Role     string     `json:"role"`
-	Status   string     `json:"status"`
-	JoinedAt *time.Time `json:"joined_at"`
-	LeftAt   *time.Time `json:"left_at"`
+	RideID      uuid.UUID  `json:"ride_id"`
+	UserID      uuid.UUID  `json:"user_id"`
+	Role        string     `json:"role"`
+	Status      string     `json:"status"`
+	JoinedAt    *time.Time `json:"joined_at"`
+	LeftAt      *time.Time `json:"left_at"`
+	Duty        *string    `json:"duty"`
+	CheckedInAt *time.Time `json:"checked_in_at"`
+	CheckinLat  *float64   `json:"checkin_lat"`
+	CheckinLng  *float64   `json:"checkin_lng"`
 }
 
 type RideRoute struct {
@@ -163,13 +377,81 @@ type RideSchedule struct {
 }
 
 type RideSession struct {
-	ID        uuid.UUID  `json:"id"`
-	RideID    uuid.UUID  `json:"ride_id"`
+	ID              uuid.UUID  `json:"id"`
+	RideID          uuid.UUID  `json:"ride_id"`
+	UserID          uuid.UUID  `json:"user_id"`
+	StartedAt       time.Time  `json:"started_at"`
+	EndedAt         *time.Time `json:"ended_at"`
+	DistanceM       int32      `json:"distance_m"`
+	DurationS       int32      `json:"duration_s"`
+	OdometerApplied bool       `json:"odometer_applied"`
+	SafetyScore     *int32     `json:"safety_score"`
+	HarshBrakes     *int32     `json:"harsh_brakes"`
+	HarshAccels     *int32     `json:"harsh_accels"`
+	MaxLeanLeftDeg  *float64   `json:"max_lean_left_deg"`
+	MaxLeanRightDeg *float64   `json:"max_lean_right_deg"`
+	MaxSpeedMs      *float64   `json:"max_speed_ms"`
+}
+
+type RoadAngel struct {
 	UserID    uuid.UUID  `json:"user_id"`
-	StartedAt time.Time  `json:"started_at"`
-	EndedAt   *time.Time `json:"ended_at"`
-	DistanceM int32      `json:"distance_m"`
-	DurationS int32      `json:"duration_s"`
+	Lat       *float64   `json:"lat"`
+	Lng       *float64   `json:"lng"`
+	SeenAt    *time.Time `json:"seen_at"`
+	CreatedAt time.Time  `json:"created_at"`
+	UpdatedAt time.Time  `json:"updated_at"`
+}
+
+type Segment struct {
+	ID         uuid.UUID  `json:"id"`
+	CreatorID  *uuid.UUID `json:"creator_id"`
+	ClubID     *uuid.UUID `json:"club_id"`
+	Name       string     `json:"name"`
+	Visibility string     `json:"visibility"`
+	Points     []byte     `json:"points"`
+	LengthM    int32      `json:"length_m"`
+	MinLat     float64    `json:"min_lat"`
+	MaxLat     float64    `json:"max_lat"`
+	MinLng     float64    `json:"min_lng"`
+	MaxLng     float64    `json:"max_lng"`
+	CreatedAt  time.Time  `json:"created_at"`
+}
+
+type SegmentPass struct {
+	ID          uuid.UUID `json:"id"`
+	SegmentID   uuid.UUID `json:"segment_id"`
+	UserID      uuid.UUID `json:"user_id"`
+	RideID      uuid.UUID `json:"ride_id"`
+	Reverse     bool      `json:"reverse"`
+	EnteredAt   time.Time `json:"entered_at"`
+	Smoothness  *int32    `json:"smoothness"`
+	HarshEvents int32     `json:"harsh_events"`
+	MaxSpeedMs  *float64  `json:"max_speed_ms"`
+	HadGap      bool      `json:"had_gap"`
+	CreatedAt   time.Time `json:"created_at"`
+}
+
+type SosAlert struct {
+	ID         uuid.UUID  `json:"id"`
+	UserID     uuid.UUID  `json:"user_id"`
+	RideID     *uuid.UUID `json:"ride_id"`
+	Source     string     `json:"source"`
+	Lat        *float64   `json:"lat"`
+	Lng        *float64   `json:"lng"`
+	Note       string     `json:"note"`
+	Stage      int32      `json:"stage"`
+	NextAt     *time.Time `json:"next_at"`
+	AckedAt    *time.Time `json:"acked_at"`
+	AckedBy    *uuid.UUID `json:"acked_by"`
+	ResolvedAt *time.Time `json:"resolved_at"`
+	CreatedAt  time.Time  `json:"created_at"`
+}
+
+type SosVolunteerPing struct {
+	AlertID   uuid.UUID `json:"alert_id"`
+	UserID    uuid.UUID `json:"user_id"`
+	RadiusKm  int32     `json:"radius_km"`
+	CreatedAt time.Time `json:"created_at"`
 }
 
 type User struct {
@@ -183,6 +465,10 @@ type User struct {
 	UpdatedAt     time.Time  `json:"updated_at"`
 	Plan          string     `json:"plan"`
 	PlanExpiresAt *time.Time `json:"plan_expires_at"`
+	Respect       int32      `json:"respect"`
+	Novice        bool       `json:"novice"`
+	BoardOptIn    bool       `json:"board_opt_in"`
+	ProGrantUntil *time.Time `json:"pro_grant_until"`
 }
 
 type UserBlock struct {

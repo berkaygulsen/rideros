@@ -40,6 +40,39 @@ type memberResponse struct {
 	Role        string     `json:"role"`
 	Status      string     `json:"status"`
 	JoinedAt    *time.Time `json:"joined_at"`
+	// Where this rider sits in the formation: lead, sweep, marker, or
+	// nothing, which is nearly everyone. See domain.Duty*.
+	Duty *string `json:"duty"`
+	// The roll call. Null for a rider who has not said they are here; the
+	// coordinates are null again for one who said so without sharing where
+	// from, which is a check-in with no ETA rather than no check-in.
+	CheckedInAt *time.Time `json:"checked_in_at"`
+	CheckinLat  *float64   `json:"checkin_lat"`
+	CheckinLng  *float64   `json:"checkin_lng"`
+	// Whether this rider has marked themselves new. The group screen turns
+	// it into "leave some room", addressed at everyone else.
+	Novice bool `json:"novice"`
+}
+
+func memberResponses(members []sqlcdb.ListRideMembersRow) []memberResponse {
+	out := make([]memberResponse, 0, len(members))
+	for _, m := range members {
+		out = append(out, memberResponse{
+			UserID:      m.UserID.String(),
+			Username:    m.Username,
+			DisplayName: m.DisplayName,
+			AvatarURL:   m.AvatarUrl,
+			Role:        m.Role,
+			Status:      m.Status,
+			JoinedAt:    m.JoinedAt,
+			Duty:        m.Duty,
+			CheckedInAt: m.CheckedInAt,
+			CheckinLat:  m.CheckinLat,
+			CheckinLng:  m.CheckinLng,
+			Novice:      m.Novice,
+		})
+	}
+	return out
 }
 
 type rideResponse struct {
@@ -78,18 +111,7 @@ func rideSummary(r sqlcdb.Ride) rideResponse {
 func rideDetail(d ride.Detail) rideResponse {
 	resp := rideSummary(d.Ride)
 	resp.Capacity = d.Capacity
-	resp.Members = make([]memberResponse, 0, len(d.Members))
-	for _, m := range d.Members {
-		resp.Members = append(resp.Members, memberResponse{
-			UserID:      m.UserID.String(),
-			Username:    m.Username,
-			DisplayName: m.DisplayName,
-			AvatarURL:   m.AvatarUrl,
-			Role:        m.Role,
-			Status:      m.Status,
-			JoinedAt:    m.JoinedAt,
-		})
-	}
+	resp.Members = memberResponses(d.Members)
 	return resp
 }
 

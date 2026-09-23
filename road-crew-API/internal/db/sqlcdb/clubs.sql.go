@@ -72,13 +72,20 @@ SELECT EXISTS (
     WHERE m.club_id = $1
       AND m.status = 'joined'
       AND m.role = 'owner'
-      AND u.plan = 'pro'
-      AND (u.plan_expires_at IS NULL OR u.plan_expires_at > now())
+      AND (
+          (u.plan = 'pro' AND (u.plan_expires_at IS NULL OR u.plan_expires_at > now()))
+          OR u.pro_grant_until > now()
+      )
 )::bool AS active
 `
 
 // A club runs while at least one of its owners is on Pro. Any owner counts, so
 // a group whose founder lapses can hand the club to someone who has not.
+//
+// Either route to Pro counts, and it has to: a club that spent its own till
+// on its president would otherwise pause the moment the store subscription
+// lapsed, which is precisely the club the till exists for. This is
+// domain.IsPro in SQL; the two must not drift.
 func (q *Queries) ClubHasEntitledOwner(ctx context.Context, clubID uuid.UUID) (bool, error) {
 	row := q.db.QueryRow(ctx, clubHasEntitledOwner, clubID)
 	var active bool
@@ -115,7 +122,7 @@ func (q *Queries) CountClubOwners(ctx context.Context, clubID uuid.UUID) (int32,
 const createClub = `-- name: CreateClub :one
 INSERT INTO clubs (id, code, name, description, visibility, invite_token, created_by)
 VALUES ($1, $2, $3, $4, $5, $6, $7)
-RETURNING id, code, name, description, avatar_url, visibility, invite_token, created_by, created_at, updated_at
+RETURNING id, code, name, description, avatar_url, visibility, invite_token, created_by, created_at, updated_at, pro_credits
 `
 
 type CreateClubParams struct {
@@ -150,6 +157,7 @@ func (q *Queries) CreateClub(ctx context.Context, arg CreateClubParams) (Club, e
 		&i.CreatedBy,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ProCredits,
 	)
 	return i, err
 }
@@ -165,7 +173,7 @@ func (q *Queries) DeleteClub(ctx context.Context, id uuid.UUID) error {
 }
 
 const getClubByCode = `-- name: GetClubByCode :one
-SELECT id, code, name, description, avatar_url, visibility, invite_token, created_by, created_at, updated_at FROM clubs
+SELECT id, code, name, description, avatar_url, visibility, invite_token, created_by, created_at, updated_at, pro_credits FROM clubs
 WHERE code = $1
 `
 
@@ -183,12 +191,13 @@ func (q *Queries) GetClubByCode(ctx context.Context, code string) (Club, error) 
 		&i.CreatedBy,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ProCredits,
 	)
 	return i, err
 }
 
 const getClubByID = `-- name: GetClubByID :one
-SELECT id, code, name, description, avatar_url, visibility, invite_token, created_by, created_at, updated_at FROM clubs
+SELECT id, code, name, description, avatar_url, visibility, invite_token, created_by, created_at, updated_at, pro_credits FROM clubs
 WHERE id = $1
 `
 
@@ -206,12 +215,13 @@ func (q *Queries) GetClubByID(ctx context.Context, id uuid.UUID) (Club, error) {
 		&i.CreatedBy,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ProCredits,
 	)
 	return i, err
 }
 
 const getClubForUpdate = `-- name: GetClubForUpdate :one
-SELECT id, code, name, description, avatar_url, visibility, invite_token, created_by, created_at, updated_at FROM clubs
+SELECT id, code, name, description, avatar_url, visibility, invite_token, created_by, created_at, updated_at, pro_credits FROM clubs
 WHERE id = $1
 FOR UPDATE
 `
@@ -231,6 +241,7 @@ func (q *Queries) GetClubForUpdate(ctx context.Context, id uuid.UUID) (Club, err
 		&i.CreatedBy,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ProCredits,
 	)
 	return i, err
 }
@@ -294,6 +305,15 @@ SELECT
     u.username,
     u.display_name,
     u.avatar_url,
+    -- Respect and badges ride along with the roster, because the club member
+    -- list is the one screen where "this person went to somebody's SOS" is
+    -- worth knowing before you ever ride with them. One query rather than a
+    -- second round trip per member.
+    u.respect,
+    u.novice,
+    COALESCE(ARRAY(
+        SELECT b.badge FROM badges b WHERE b.user_id = m.user_id ORDER BY b.awarded_at
+    ), '{}')::text[] AS badges,
     EXISTS (
         SELECT 1 FROM user_blocks b
         WHERE b.blocker_id = $1 AND b.blocked_id = m.user_id
@@ -319,6 +339,9 @@ type ListClubMembersRow struct {
 	Username    string     `json:"username"`
 	DisplayName string     `json:"display_name"`
 	AvatarUrl   *string    `json:"avatar_url"`
+	Respect     int32      `json:"respect"`
+	Novice      bool       `json:"novice"`
+	Badges      []string   `json:"badges"`
 	Blocked     bool       `json:"blocked"`
 }
 
@@ -342,6 +365,9 @@ func (q *Queries) ListClubMembers(ctx context.Context, arg ListClubMembersParams
 			&i.Username,
 			&i.DisplayName,
 			&i.AvatarUrl,
+			&i.Respect,
+			&i.Novice,
+			&i.Badges,
 			&i.Blocked,
 		); err != nil {
 			return nil, err
@@ -395,7 +421,7 @@ func (q *Queries) ListClubPushTokens(ctx context.Context, arg ListClubPushTokens
 }
 
 const listClubsForUser = `-- name: ListClubsForUser :many
-SELECT c.id, c.code, c.name, c.description, c.avatar_url, c.visibility, c.invite_token, c.created_by, c.created_at, c.updated_at, m.role
+SELECT c.id, c.code, c.name, c.description, c.avatar_url, c.visibility, c.invite_token, c.created_by, c.created_at, c.updated_at, c.pro_credits, m.role
 FROM clubs c
 INNER JOIN club_members m ON m.club_id = c.id
 WHERE m.user_id = $1 AND m.status = 'joined'
@@ -427,6 +453,7 @@ func (q *Queries) ListClubsForUser(ctx context.Context, userID uuid.UUID) ([]Lis
 			&i.Club.CreatedBy,
 			&i.Club.CreatedAt,
 			&i.Club.UpdatedAt,
+			&i.Club.ProCredits,
 			&i.Role,
 		); err != nil {
 			return nil, err
@@ -469,7 +496,7 @@ const rotateClubInvite = `-- name: RotateClubInvite :one
 UPDATE clubs
 SET code = $2, invite_token = $3, updated_at = now()
 WHERE id = $1
-RETURNING id, code, name, description, avatar_url, visibility, invite_token, created_by, created_at, updated_at
+RETURNING id, code, name, description, avatar_url, visibility, invite_token, created_by, created_at, updated_at, pro_credits
 `
 
 type RotateClubInviteParams struct {
@@ -492,6 +519,7 @@ func (q *Queries) RotateClubInvite(ctx context.Context, arg RotateClubInvitePara
 		&i.CreatedBy,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ProCredits,
 	)
 	return i, err
 }
@@ -531,7 +559,7 @@ SET name        = COALESCE($1, name),
     avatar_url  = CASE WHEN $4::bool THEN $5::text ELSE avatar_url END,
     updated_at  = now()
 WHERE id = $6
-RETURNING id, code, name, description, avatar_url, visibility, invite_token, created_by, created_at, updated_at
+RETURNING id, code, name, description, avatar_url, visibility, invite_token, created_by, created_at, updated_at, pro_credits
 `
 
 type UpdateClubParams struct {
@@ -564,6 +592,7 @@ func (q *Queries) UpdateClub(ctx context.Context, arg UpdateClubParams) (Club, e
 		&i.CreatedBy,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.ProCredits,
 	)
 	return i, err
 }

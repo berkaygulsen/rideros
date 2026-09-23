@@ -16,10 +16,13 @@ import (
 	"github.com/road-crew/api/internal/db"
 	"github.com/road-crew/api/internal/db/sqlcdb"
 	"github.com/road-crew/api/internal/domain"
+	"github.com/road-crew/api/internal/garage"
 	"github.com/road-crew/api/internal/history"
 	"github.com/road-crew/api/internal/livekitx"
 	"github.com/road-crew/api/internal/location"
 	"github.com/road-crew/api/internal/push"
+	"github.com/road-crew/api/internal/respect"
+	"github.com/road-crew/api/internal/segment"
 	"github.com/road-crew/api/internal/user"
 )
 
@@ -38,26 +41,36 @@ type VoiceRooms interface {
 // optional: unit tests leave them nil and the ride lifecycle still works,
 // only without live map state, ride history or notifications.
 type Deps struct {
-	Pool        *pgxpool.Pool
-	Users       *user.Service
-	Rooms       VoiceRooms
-	Live        *location.Service
-	History     *history.Service
-	Push        *push.Service
+	Pool    *pgxpool.Pool
+	Users   *user.Service
+	Rooms   VoiceRooms
+	Live    *location.Service
+	History *history.Service
+	Push    *push.Service
+	// Optional, like the rest: without it a ride still ends, the odometers
+	// just do not move.
+	Garage *garage.Service
+	// Optional, like the rest: without it a ride still ends, it just earns
+	// nobody anything.
+	Respect     *respect.Service
+	Segments    *segment.Service
 	JoinBaseURL string
 	Log         *slog.Logger
 }
 
 type Service struct {
-	pool    *pgxpool.Pool
-	q       *sqlcdb.Queries
-	users   *user.Service
-	lk      VoiceRooms
-	live    *location.Service
-	hist    *history.Service
-	push    *push.Service
-	joinURL string
-	log     *slog.Logger
+	pool     *pgxpool.Pool
+	q        *sqlcdb.Queries
+	users    *user.Service
+	lk       VoiceRooms
+	live     *location.Service
+	hist     *history.Service
+	push     *push.Service
+	garage   *garage.Service
+	respect  *respect.Service
+	segments *segment.Service
+	joinURL  string
+	log      *slog.Logger
 }
 
 func New(d Deps) *Service {
@@ -65,15 +78,18 @@ func New(d Deps) *Service {
 		d.Log = slog.Default()
 	}
 	return &Service{
-		pool:    d.Pool,
-		q:       sqlcdb.New(d.Pool),
-		users:   d.Users,
-		lk:      d.Rooms,
-		live:    d.Live,
-		hist:    d.History,
-		push:    d.Push,
-		joinURL: d.JoinBaseURL,
-		log:     d.Log,
+		pool:     d.Pool,
+		q:        sqlcdb.New(d.Pool),
+		users:    d.Users,
+		lk:       d.Rooms,
+		live:     d.Live,
+		hist:     d.History,
+		push:     d.Push,
+		garage:   d.Garage,
+		respect:  d.Respect,
+		segments: d.Segments,
+		joinURL:  d.JoinBaseURL,
+		log:      d.Log,
 	}
 }
 
@@ -226,7 +242,7 @@ func (s *Service) capacity(ctx context.Context, q *sqlcdb.Queries, ownerID uuid.
 	if err != nil {
 		return 0, err
 	}
-	return domain.RideCapacity(owner.Plan, owner.PlanExpiresAt), nil
+	return domain.RideCapacity(owner.Plan, owner.PlanExpiresAt, owner.ProGrantUntil), nil
 }
 
 func (s *Service) List(ctx context.Context, userID uuid.UUID, status *string) ([]sqlcdb.Ride, error) {
@@ -359,6 +375,9 @@ func (s *Service) Join(ctx context.Context, userID, rideID uuid.UUID, in JoinInp
 			return domain.E(domain.ErrForbidden, domain.ReasonKicked, "kicked from ride")
 		}
 
+		if ride.Visibility == domain.VisibilitySolo {
+			return domain.E(domain.ErrForbidden, domain.ReasonInviteRequired, "solo ride")
+		}
 		if ride.Visibility == domain.VisibilityPrivate {
 			codeOK := in.Code != "" && strings.EqualFold(in.Code, ride.Code)
 			tokenOK := in.InviteToken != "" && in.InviteToken == ride.InviteToken
@@ -446,8 +465,10 @@ func (s *Service) Start(ctx context.Context, userID, rideID uuid.UUID) (Detail, 
 	if ride.Status != domain.StatusDraft {
 		return Detail{}, errCannotStart
 	}
-	if err := s.lk.EnsureRoom(ctx, rideID); err != nil {
-		return Detail{}, err
+	if ride.Visibility != domain.VisibilitySolo {
+		if err := s.lk.EnsureRoom(ctx, rideID); err != nil {
+			return Detail{}, err
+		}
 	}
 	_, err = s.q.StartRide(ctx, rideID)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -485,6 +506,15 @@ func (s *Service) End(ctx context.Context, userID, rideID uuid.UUID) (Detail, er
 		Subject: ride.Title,
 		Data:    map[string]any{"type": "ride_ended", "ride_id": rideID.String()},
 	})
+	// What the ride went through, before Persist clears the live state: the
+	// per-rider traces only exist in Redis, and the permanent route is one
+	// track chosen to represent the group. Crediting twenty riders with the
+	// leader's riding would be worse than recording nothing.
+	//
+	// Best effort and idempotent, like the three below it.
+	if s.segments != nil {
+		s.segments.AfterRide(ctx, rideID)
+	}
 	// The ride is already ended in the database; a failed summary must not
 	// fail the request. Nothing retries this, so the error log is where a lost
 	// summary shows up — the live track stays in Redis until its TTL.
@@ -492,6 +522,25 @@ func (s *Service) End(ctx context.Context, userID, rideID uuid.UUID) (Detail, er
 		if err := s.hist.Persist(ctx, rideID); err != nil {
 			s.log.ErrorContext(ctx, "persist ride history", "ride_id", rideID, "err", err)
 		}
+	}
+	// Every rider's kilometres onto their own active bike. After Persist,
+	// because that is what writes the per-rider distances this reads, and for
+	// every member rather than only the owner ending it: a group ride is
+	// twenty odometers, not one. Best effort, like the summary above.
+	if s.garage != nil {
+		if err := s.garage.ApplyRide(ctx, rideID); err != nil {
+			s.log.ErrorContext(ctx, "apply ride to odometers", "ride_id", rideID, "err", err)
+		}
+	}
+	// What the ride earned: a smooth one, closing the door, riding with
+	// somebody new, and the friend whose first ride this was. After Persist,
+	// because every one of those reads the per-rider sessions it writes.
+	// Nothing here is paid for distance, and nothing is paid for speed.
+	//
+	// Best effort and idempotent, like the two above: every award is keyed on
+	// this ride, so a replay pays nothing twice, and it logs its own errors.
+	if s.respect != nil {
+		s.respect.AfterRide(ctx, rideID, ride.OwnerID)
 	}
 	return s.Get(ctx, userID, rideID)
 }
@@ -543,6 +592,9 @@ func (s *Service) PreviewByCode(ctx context.Context, code string) (Preview, erro
 	if err != nil {
 		return Preview{}, err
 	}
+	if ride.Visibility == domain.VisibilitySolo {
+		return Preview{}, errRideNotFound
+	}
 	count, err := s.q.CountJoinedMembers(ctx, ride.ID)
 	if err != nil {
 		return Preview{}, err
@@ -560,7 +612,7 @@ func (s *Service) PreviewByCode(ctx context.Context, code string) (Preview, erro
 		MemberCount: int(count),
 		OwnerName:   owner.DisplayName,
 		StartsAt:    ride.StartsAt,
-		Capacity:    domain.RideCapacity(owner.Plan, owner.PlanExpiresAt),
+		Capacity:    domain.RideCapacity(owner.Plan, owner.PlanExpiresAt, owner.ProGrantUntil),
 	}, nil
 }
 
@@ -571,6 +623,9 @@ func (s *Service) VoiceToken(ctx context.Context, userID, rideID uuid.UUID) (liv
 	}
 	if ride.Status != domain.StatusLive {
 		return livekitx.Token{}, domain.E(domain.ErrConflict, domain.ReasonRideNotLive, "ride is not live")
+	}
+	if ride.Visibility == domain.VisibilitySolo {
+		return livekitx.Token{}, domain.E(domain.ErrConflict, domain.ReasonRideNotLive, "solo ride has no voice room")
 	}
 	if err := s.requireJoined(ctx, s.q, rideID, userID); err != nil {
 		return livekitx.Token{}, err
@@ -933,7 +988,7 @@ func inClub(ctx context.Context, q *sqlcdb.Queries, clubID *uuid.UUID, userID uu
 }
 
 func validateVisibility(v string) error {
-	if v != domain.VisibilityPublic && v != domain.VisibilityPrivate {
+	if v != domain.VisibilityPublic && v != domain.VisibilityPrivate && v != domain.VisibilitySolo {
 		return domain.E(domain.ErrInvalid, domain.ReasonInvalidField, "visibility")
 	}
 	return nil

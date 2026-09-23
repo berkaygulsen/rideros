@@ -49,16 +49,18 @@ func (q *Queries) DeletePushTokens(ctx context.Context, dollar_1 []string) error
 }
 
 const insertNotifications = `-- name: InsertNotifications :exec
-INSERT INTO notifications (user_id, kind, subject, ride_id, club_id)
-SELECT unnest($1::uuid[]), $2, $3, $4, $5
+INSERT INTO notifications (user_id, kind, subject, ride_id, club_id, bike_id, segment_id)
+SELECT unnest($1::uuid[]), $2, $3, $4, $5, $6, $7
 `
 
 type InsertNotificationsParams struct {
-	UserIds []uuid.UUID `json:"user_ids"`
-	Kind    string      `json:"kind"`
-	Subject string      `json:"subject"`
-	RideID  *uuid.UUID  `json:"ride_id"`
-	ClubID  *uuid.UUID  `json:"club_id"`
+	UserIds   []uuid.UUID `json:"user_ids"`
+	Kind      string      `json:"kind"`
+	Subject   string      `json:"subject"`
+	RideID    *uuid.UUID  `json:"ride_id"`
+	ClubID    *uuid.UUID  `json:"club_id"`
+	BikeID    *uuid.UUID  `json:"bike_id"`
+	SegmentID *uuid.UUID  `json:"segment_id"`
 }
 
 // One row per recipient, written in a single statement.
@@ -69,6 +71,8 @@ func (q *Queries) InsertNotifications(ctx context.Context, arg InsertNotificatio
 		arg.Subject,
 		arg.RideID,
 		arg.ClubID,
+		arg.BikeID,
+		arg.SegmentID,
 	)
 	return err
 }
@@ -107,7 +111,7 @@ func (q *Queries) ListClubMemberIDs(ctx context.Context, arg ListClubMemberIDsPa
 }
 
 const listNotifications = `-- name: ListNotifications :many
-SELECT id, user_id, kind, subject, ride_id, club_id, created_at, read_at
+SELECT id, user_id, kind, subject, ride_id, club_id, created_at, read_at, bike_id, segment_id
 FROM notifications
 WHERE user_id = $1
   AND ($2::timestamptz IS NULL OR created_at < $2)
@@ -139,6 +143,8 @@ func (q *Queries) ListNotifications(ctx context.Context, arg ListNotificationsPa
 			&i.ClubID,
 			&i.CreatedAt,
 			&i.ReadAt,
+			&i.BikeID,
+			&i.SegmentID,
 		); err != nil {
 			return nil, err
 		}
@@ -217,6 +223,41 @@ func (q *Queries) ListRidePushTokens(ctx context.Context, arg ListRidePushTokens
 	items := []ListRidePushTokensRow{}
 	for rows.Next() {
 		var i ListRidePushTokensRow
+		if err := rows.Scan(&i.Token, &i.Locale); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listUserPushTokens = `-- name: ListUserPushTokens :many
+SELECT p.token, u.locale
+FROM push_tokens p
+INNER JOIN users u ON u.id = p.user_id
+WHERE p.user_id = $1
+`
+
+type ListUserPushTokensRow struct {
+	Token  string `json:"token"`
+	Locale string `json:"locale"`
+}
+
+// One rider's devices. Used by the notifications that are about their own
+// things -- a service falling due, a bike left standing -- rather than about
+// something a group did.
+func (q *Queries) ListUserPushTokens(ctx context.Context, userID uuid.UUID) ([]ListUserPushTokensRow, error) {
+	rows, err := q.db.Query(ctx, listUserPushTokens, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListUserPushTokensRow{}
+	for rows.Next() {
+		var i ListUserPushTokensRow
 		if err := rows.Scan(&i.Token, &i.Locale); err != nil {
 			return nil, err
 		}

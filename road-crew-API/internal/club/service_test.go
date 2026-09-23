@@ -7,7 +7,9 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/road-crew/api/internal/bus"
+	"github.com/road-crew/api/internal/db/sqlcdb"
 	"github.com/road-crew/api/internal/domain"
 	"github.com/road-crew/api/internal/livekitx"
 	"github.com/road-crew/api/internal/ride"
@@ -25,8 +27,12 @@ func (noRooms) CreateToken(uuid.UUID, uuid.UUID, string) (livekitx.Token, error)
 }
 
 type env struct {
-	svc     *Service
-	rides   *ride.Service
+	svc   *Service
+	rides *ride.Service
+	// Straight to the database, for the assertions a service method has no
+	// business exposing: the till's balance and its ledger.
+	pool    *pgxpool.Pool
+	q       *sqlcdb.Queries
 	newUser func() uuid.UUID
 	// newPro is a rider who may keep a club; newUser is everyone else.
 	newPro func() uuid.UUID
@@ -49,6 +55,8 @@ func setup(t *testing.T) env {
 	return env{
 		svc:     svc,
 		rides:   rides,
+		pool:    pool,
+		q:       sqlcdb.New(pool),
 		newUser: func() uuid.UUID { return testdb.NewUser(t, pool) },
 		newPro:  func() uuid.UUID { return testdb.NewProUser(t, pool) },
 	}

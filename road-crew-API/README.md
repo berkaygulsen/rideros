@@ -78,6 +78,11 @@ LiveKit runs with `room.auto_create: false` ([livekit.yaml](./livekit.yaml)): on
 | GET | `/v1/rides/{id}/invite` | yes |
 | POST | `/v1/rides/{id}/voice/token` | yes |
 
+A ride can also be `solo`: one rider, no invite, no LiveKit room. `Start` skips
+room creation, `Join` and `PreviewByCode` refuse it, and `VoiceToken` returns
+`ride_not_live`. Everything else — location, history, SOS — is an ordinary ride,
+which is why solo is a visibility and not a second data model.
+
 Private join body:
 
 ```json
@@ -85,6 +90,38 @@ Private join body:
 ```
 
 Either field is enough. Public rides can join without them.
+
+### Community (`internal/respect`)
+
+| Method | Path | Auth |
+|---|---|---|
+| GET | `/v1/respect` | yes |
+| GET | `/v1/respect/events` | yes |
+| POST | `/v1/respect/prefs` | yes |
+| GET | `/v1/respect/board` | yes |
+| GET | `/v1/respect/board/public` | yes |
+| GET | `/v1/clubs/{id}/board` | yes (member) |
+
+No endpoint accepts a number of points. Awards are decided by the server off
+something that happened — an SOS answered (`safety.Ack`), a hazard pin
+somebody else confirmed (`hazard.Vote`), service done before it fell due
+(`garage.CompleteReminder`), and the four decided at ride end
+(`respect.AfterRide`: clean ride, sweep, mentoring, first ride of somebody you
+brought). Distance on its own pays nothing and speed pays nothing ever.
+
+Four properties hold it together: awards are idempotent on
+`(user_id, kind, source_key)`; nothing self-verifies; there is a per-kind and
+an overall cap per rolling day; and a revoked event takes its points back
+while leaving the badge, which is permanent by design.
+
+`POST /v1/respect/prefs` carries only `novice` and `board_opt_in` — the two
+switches a rider owns about themselves.
+
+The boards have two axes, distance and smoothness, and no third: `ClubBoard`
+in [`internal/db/queries/respect.sql`](./internal/db/queries/respect.sql)
+returns no time column at all. A ride whose `ride_sessions.max_speed_ms` went
+past `domain.BoardSpeedCeilingMs` is excluded from the club board and counted
+so the app can say so, and is absent from the public board entirely.
 
 ## Commands
 

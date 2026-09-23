@@ -27,9 +27,16 @@ SELECT
     m.status,
     m.joined_at,
     m.left_at,
+    m.duty,
+    m.checked_in_at,
+    m.checkin_lat,
+    m.checkin_lng,
     u.username,
     u.display_name,
-    u.avatar_url
+    u.avatar_url,
+    -- So the group screen can say "there is a new rider with you, leave some
+    -- room". Addressed at the group and never at them, and it ranks nothing.
+    u.novice
 FROM ride_members m
 INNER JOIN users u ON u.id = m.user_id
 WHERE m.ride_id = $1

@@ -23,15 +23,22 @@ import (
 	"github.com/road-crew/api/internal/config"
 	"github.com/road-crew/api/internal/db"
 	"github.com/road-crew/api/internal/domain"
+	"github.com/road-crew/api/internal/formation"
+	"github.com/road-crew/api/internal/garage"
+	"github.com/road-crew/api/internal/hazard"
 	"github.com/road-crew/api/internal/history"
 	httpx "github.com/road-crew/api/internal/http"
 	"github.com/road-crew/api/internal/livekitx"
 	"github.com/road-crew/api/internal/location"
 	"github.com/road-crew/api/internal/media"
 	"github.com/road-crew/api/internal/moderation"
+	"github.com/road-crew/api/internal/partner"
 	"github.com/road-crew/api/internal/push"
+	"github.com/road-crew/api/internal/respect"
 	"github.com/road-crew/api/internal/ride"
+	"github.com/road-crew/api/internal/safety"
 	"github.com/road-crew/api/internal/schedule"
+	"github.com/road-crew/api/internal/segment"
 	"github.com/road-crew/api/internal/user"
 )
 
@@ -92,6 +99,28 @@ func main() {
 	live := location.New(rdb)
 	hist := history.New(pool, live, log)
 	pusher := push.New(pool, cfg.ExpoPushURL, log)
+	// Points for behaviour and the badges that come out of them. Built early
+	// because four other services hand it things that happened; it has no
+	// ticker of its own, because nothing here is driven by a clock.
+	merit := respect.New(respect.Deps{Pool: pool, Push: pusher, Log: log})
+	bikes := garage.New(garage.Deps{Pool: pool, Push: pusher, Respect: merit, Log: log})
+	// Service and paperwork fall due whether or not the rider opens the app,
+	// so the threshold check runs here rather than on the phone.
+	go bikes.Run(ctx)
+	hazards := hazard.New(hazard.Deps{Pool: pool, Respect: merit, Log: log})
+	// Tow trucks, service, gear and tyres. No ticker and no fan-out: it is a
+	// directory with a call button, and the one thing it never does is dial.
+	partners := partner.New(partner.Deps{Pool: pool, Log: log})
+	// Expired pins are invisible to every read already; this only stops the
+	// table growing forever.
+	go hazards.Run(ctx)
+	// Named stretches of road. No ticker: a pass is decided when a ride ends
+	// and never while one is running, because an app that told a rider how
+	// they were doing on a segment in real time would be a racing app
+	// whatever the axis was called.
+	segments := segment.New(segment.Deps{
+		Pool: pool, Live: live, Push: pusher, Respect: merit, Log: log,
+	})
 	rides := ride.New(ride.Deps{
 		Pool:        pool,
 		Users:       users,
@@ -99,9 +128,30 @@ func main() {
 		Live:        live,
 		History:     hist,
 		Push:        pusher,
+		Garage:      bikes,
+		Respect:     merit,
+		Segments:    segments,
 		JoinBaseURL: cfg.JoinBaseURL,
 		Log:         log,
 	})
+	// The crash ladder, emergency contacts, the black box and the follow link.
+	guard := safety.New(safety.Deps{
+		Pool:          pool,
+		Users:         users,
+		Live:          live,
+		Push:          pusher,
+		Respect:       merit,
+		FollowBaseURL: cfg.JoinBaseURL,
+		Log:           log,
+	})
+	// An alert climbs on a clock, and the one thing an escalation may not do
+	// is stop because a deploy happened between the second rung and the
+	// third. Hence a swept table rather than a timer per alert.
+	go guard.Run(ctx)
+	// Duties, the roll call and corner marking. No ticker: everything here is
+	// driven by a rider tapping something or riding past something.
+	crew := formation.New(formation.Deps{Pool: pool, Live: live, Log: log})
+
 	accounts := account.New(pool, lk, log)
 	events := bus.New(rdb)
 	store := media.New(cfg.SupabaseURL, cfg.MediaBucket, cfg.SupabaseServiceKey)
@@ -163,6 +213,15 @@ func main() {
 		Push:     pusher,
 		Clubs:    clubs,
 		Bus:      events,
+		Garage:   bikes,
+		Hazards:  hazards,
+		Safety:   guard,
+		Partners: partners,
+		// The group staying a group: duties, roll call, corner marking.
+		Formation: crew,
+		// Respect, badges and the two boards that are allowed to exist.
+		Respect:  merit,
+		Segments: segments,
 		Media:    store,
 
 		Moderation: mod,

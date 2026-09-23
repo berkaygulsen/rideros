@@ -47,7 +47,16 @@ type Point struct {
 	Heading  *float64
 	Speed    *float64
 	Accuracy *float64
-	At       time.Time
+	// Kilometres left in the tank, as the rider's own phone works it out from
+	// their bike's tank, consumption and last fill. It rides along with the
+	// fix rather than being fetched per rider because the group only ever
+	// wants one number out of it -- the smallest one -- and asking twenty
+	// phones for their garage would cost twenty round trips to learn it.
+	//
+	// Absent for every rider who has not filled in their bike's figures, and
+	// for every rider on a build older than this field.
+	RangeKM *float64
+	At      time.Time
 }
 
 type RiderState struct {
@@ -59,6 +68,10 @@ type RiderState struct {
 	At       time.Time `json:"ts"`
 	Online   bool      `json:"online"`
 	Distance int       `json:"distance_m"`
+	// Kilometres left in this rider's tank; absent when they have not told
+	// the garage what their bike holds. The group's stop is decided by the
+	// smallest of these.
+	RangeKM *float64 `json:"range_km,omitempty"`
 }
 
 // TrackPoint is one stored breadcrumb.
@@ -115,6 +128,11 @@ func (p Point) Validate() error {
 	if p.Speed != nil && (math.IsNaN(*p.Speed) || *p.Speed < 0 || *p.Speed > 200) {
 		return domain.E(domain.ErrInvalid, domain.ReasonInvalidField, "speed")
 	}
+	// Two thousand kilometres is past any motorcycle tank; anything beyond it
+	// is a consumption figure entered as litres per kilometre.
+	if p.RangeKM != nil && (math.IsNaN(*p.RangeKM) || *p.RangeKM < 0 || *p.RangeKM > 2000) {
+		return domain.E(domain.ErrInvalid, domain.ReasonInvalidField, "range_km")
+	}
 	return nil
 }
 
@@ -169,6 +187,7 @@ func (s *Service) Put(ctx context.Context, rideID, userID uuid.UUID, p Point) (b
 	}
 	fields = appendOptional(fields, "heading", p.Heading)
 	fields = appendOptional(fields, "speed", p.Speed)
+	fields = appendOptional(fields, "range", p.RangeKM)
 
 	// A new breadcrumb once the rider has moved far enough or enough time has passed.
 	appendTrack := true
@@ -209,6 +228,7 @@ func (s *Service) Put(ctx context.Context, rideID, userID uuid.UUID, p Point) (b
 		Lng:     p.Lng,
 		Heading: p.Heading,
 		Speed:   p.Speed,
+		RangeKM: p.RangeKM,
 		At:      p.At,
 		Online:  true,
 		// Without this every live update would reset the rider's odometer to
@@ -356,6 +376,9 @@ func riderFromHash(uid uuid.UUID, h map[string]string, now time.Time) (RiderStat
 	}
 	if v, ok := parseFloat(h["speed"]); ok {
 		state.Speed = &v
+	}
+	if v, ok := parseFloat(h["range"]); ok {
+		state.RangeKM = &v
 	}
 	if v, ok := parseFloat(h["dist"]); ok {
 		state.Distance = int(math.Round(v))

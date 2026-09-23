@@ -5,12 +5,14 @@ import (
 	"strings"
 )
 
-// withCORS allows the marketing site to read the public ride preview.
+// withCORS allows the marketing site to read the public previews and to post
+// the two application forms.
 //
-// Only that one endpoint is reachable from a browser: everything else needs a
-// bearer token and is called from the app, so it stays same-origin-only. The
-// request is a plain GET with no custom headers, so browsers send it without a
-// preflight; OPTIONS is handled anyway for the case where that changes.
+// Those are the only endpoints reachable from a browser: everything else needs
+// a bearer token and is called from the app, so it stays same-origin-only. The
+// previews are plain GETs with no custom headers and are sent without a
+// preflight; the form posts JSON, so Content-Type has to be allowed and the
+// OPTIONS below is a real preflight answer rather than a formality.
 func withCORS(allowed []string) func(http.Handler) http.Handler {
 	allow := make(map[string]bool, len(allowed))
 	for _, origin := range allowed {
@@ -24,7 +26,8 @@ func withCORS(allowed []string) func(http.Handler) http.Handler {
 			origin := r.Header.Get("Origin")
 			if origin != "" && allow[origin] {
 				w.Header().Set("Access-Control-Allow-Origin", origin)
-				w.Header().Set("Access-Control-Allow-Methods", "GET, OPTIONS")
+				w.Header().Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+				w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
 				w.Header().Set("Access-Control-Max-Age", "600")
 				w.Header().Add("Vary", "Origin")
 			}

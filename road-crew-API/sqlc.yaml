@@ -11,6 +11,14 @@ sql:
       - "migrations/0007_club_social.up.sql"
       - "migrations/0008_notifications.up.sql"
       - "migrations/0009_moderation.up.sql"
+      - "migrations/0011_garage.up.sql"
+      - "migrations/0012_hazards.up.sql"
+      - "migrations/0013_safety.up.sql"
+      - "migrations/0014_formation.up.sql"
+      - "migrations/0015_respect.up.sql"
+      - "migrations/0016_segments.up.sql"
+      - "migrations/0017_network.up.sql"
+      - "migrations/0018_applications.up.sql"
     gen:
       go:
         package: "sqlcdb"

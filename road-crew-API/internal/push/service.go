@@ -56,6 +56,37 @@ const (
 	KindClubPost    Kind = "club_post"
 	KindClubRide    Kind = "club_ride"
 	KindRideSoon    Kind = "ride_soon"
+	// Garage. Servicing and paperwork read differently on a lock screen: one
+	// is a chain that will wear out, the other is a fine.
+	KindServiceDue  Kind = "service_due"
+	KindDocumentDue Kind = "document_due"
+	KindBikeIdle    Kind = "bike_idle"
+	// Safety. The two halves of an alert that anyone who was woken by the
+	// first one needs: somebody is going, or it was a false alarm. Without
+	// the second, the next real SOS is met with "he did this last week too".
+	KindSOSAck   Kind = "sos_ack"
+	KindSOSClear Kind = "sos_clear"
+	// The volunteer rung. A separate kind from KindSOS because the recipient
+	// is a stranger and the sentence has to be different: this one names a
+	// distance and asks a question, where KindSOS tells somebody their friend
+	// is down. The payload behind it carries no coordinates at all.
+	KindAngelCall Kind = "angel_call"
+	// Community. The only notification here that is purely good news, which
+	// is why it exists at all: a badge nobody is told about is a row in a
+	// table. Subject is the badge's own name in the rider's language, which
+	// the caller renders because it holds the locale.
+	KindBadge Kind = "badge"
+	// Segments. Two, and deliberately not a third: a rider is told when they
+	// beat themselves, and when somebody in their own club edged past them on
+	// a smoothness board. Nobody is ever told that a stranger beat them --
+	// that is the notification that sends somebody out at night to take it
+	// back, and it is the one the competitor's product is built around.
+	//
+	// The wording of both is checked against the same test: would a rider
+	// read this at a petrol station and set off faster? "Acelesi yok" is in
+	// the copy because it is the actual rule -- the board is not timed.
+	KindSegmentRecord Kind = "segment_record"
+	KindSegmentBoard  Kind = "segment_board"
 )
 
 type text struct{ Title, Body string }
@@ -86,6 +117,45 @@ var texts = map[Kind]map[string]text{
 		"en": {"Ride starts soon", "%s starts in half an hour"},
 		"tr": {"Sürüş yaklaşıyor", "%s yarım saat sonra başlıyor"},
 	},
+	KindServiceDue: {
+		"en": {"Service due", "%s is due for service"},
+		"tr": {"Bakım zamanı", "%s için bakım zamanı geldi"},
+	},
+	KindDocumentDue: {
+		"en": {"Paperwork due", "%s has paperwork about to expire"},
+		"tr": {"Evrak süresi doluyor", "%s için evrak süresi doluyor"},
+	},
+	KindBikeIdle: {
+		"en": {"Standing a while", "%s has not been ridden — check the battery and tyre pressure"},
+		"tr": {"Uzun süredir duruyor", "%s bir süredir sürülmedi — akü ve lastik basıncına bak"},
+	},
+	KindSOSAck: {
+		"en": {"Help is coming", "%s is on their way"},
+		"tr": {"Yardım yolda", "%s yola çıktı"},
+	},
+	KindSOSClear: {
+		"en": {"All clear", "%s is fine — the alert is over"},
+		"tr": {"Alarm kapandı", "%s iyi — alarm sona erdi"},
+	},
+	// A question, not an instruction. Nobody is obliged to go, the rider is
+	// a stranger, and the copy says how far away rather than where -- because
+	// that is all the payload has.
+	KindAngelCall: {
+		"en": {"A rider needs help nearby", "%s is stopped near you — can you go?"},
+		"tr": {"Yakınında bir motorcu yardım istiyor", "%s yakınında kaldı — gidebilir misin?"},
+	},
+	KindBadge: {
+		"en": {"New badge", "%s"},
+		"tr": {"Yeni rozet", "%s"},
+	},
+	KindSegmentRecord: {
+		"en": {"Your own best", "Your smoothest run yet through %s"},
+		"tr": {"Kendi rekorun", "%s üzerindeki en pürüzsüz geçişin bu oldu"},
+	},
+	KindSegmentBoard: {
+		"en": {"The board moved", "Someone in the club edged past you on %s — it is scored on smoothness, there is no hurry"},
+		"tr": {"Tahtada yer değişti", "Kulüpten biri %s tahtasında seni geçti — puan pürüzsüzlükte, acelesi yok"},
+	},
 }
 
 // Notification is one push, rendered per recipient locale.
@@ -99,6 +169,13 @@ type Notification struct {
 	// can open the same screen the push would have.
 	RideID *uuid.UUID
 	ClubID *uuid.UUID
+	// Set by the garage notifications, so the row in the bell opens the bike
+	// it is about rather than the list.
+	BikeID *uuid.UUID
+	// Set by the segment notifications, so "you beat your own best" opens the
+	// board it is about. Without it the row is a dead end and the whole
+	// notification is pointless.
+	SegmentID *uuid.UUID
 }
 
 func (n Notification) render(locale string) (string, string) {
@@ -162,11 +239,13 @@ func (s *Service) record(ctx context.Context, userIDs []uuid.UUID, n Notificatio
 		return
 	}
 	err := s.q.InsertNotifications(ctx, sqlcdb.InsertNotificationsParams{
-		UserIds: userIDs,
-		Kind:    string(n.Kind),
-		Subject: n.Subject,
-		RideID:  n.RideID,
-		ClubID:  n.ClubID,
+		UserIds:   userIDs,
+		Kind:      string(n.Kind),
+		Subject:   n.Subject,
+		RideID:    n.RideID,
+		ClubID:    n.ClubID,
+		BikeID:    n.BikeID,
+		SegmentID: n.SegmentID,
 	})
 	if err != nil {
 		s.log.WarnContext(ctx, "record notifications", "kind", n.Kind, "err", err)
@@ -224,6 +303,27 @@ func (s *Service) NotifyClub(ctx context.Context, clubID, exceptUserID uuid.UUID
 	})
 	if err != nil {
 		s.log.WarnContext(ctx, "club push tokens", "club_id", clubID, "err", err)
+		return
+	}
+	byLocale := map[string][]string{}
+	for _, row := range rows {
+		byLocale[row.Locale] = append(byLocale[row.Locale], row.Token)
+	}
+	for locale, tokens := range byLocale {
+		title, body := n.render(locale)
+		s.send(ctx, tokens, title, body, n)
+	}
+}
+
+// NotifyUser sends to one rider's own devices. Unlike the ride and club
+// variants there is nobody to exclude: this is the rider's own bike telling
+// them something. Best effort, like the others.
+func (s *Service) NotifyUser(ctx context.Context, userID uuid.UUID, n Notification) {
+	s.record(ctx, []uuid.UUID{userID}, n)
+
+	rows, err := s.q.ListUserPushTokens(ctx, userID)
+	if err != nil {
+		s.log.WarnContext(ctx, "user push tokens", "user_id", userID, "err", err)
 		return
 	}
 	byLocale := map[string][]string{}

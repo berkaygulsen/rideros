@@ -258,10 +258,27 @@ export default function ClubScreen() {
           ) : null}
           <Pressable
             accessibilityRole="button"
+            onPress={() => router.push(`/(app)/clubs/${club.id}/board`)}
+            style={({ pressed }) => [styles.membersButton, pressed && styles.membersPressed]}
+          >
+            <Text style={styles.membersLabel}>{t('board.short')}</Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
             onPress={() => router.push(`/(app)/clubs/${club.id}/members`)}
             style={({ pressed }) => [styles.membersButton, pressed && styles.membersPressed]}
           >
             <Text style={styles.membersLabel}>{t('club.membersShort')}</Text>
+          </Pressable>
+          {/* The till. Every member can read it, not just the president: a
+              club whose balance only one person can see is a club that stops
+              believing the number. */}
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.push(`/(app)/clubs/${club.id}/credits`)}
+            style={({ pressed }) => [styles.membersButton, pressed && styles.membersPressed]}
+          >
+            <Text style={styles.membersLabel}>{t('till.short')}</Text>
           </Pressable>
         </View>
 

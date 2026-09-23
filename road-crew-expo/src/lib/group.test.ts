@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { formation, maxSpeed, metresBetween, type Positioned } from './group.ts';
+import {
+  formation,
+  maxSpeed,
+  metresBetween,
+  routeLengthM,
+  type Positioned,
+} from './group.ts';
 
 /** One degree of latitude is a shade over 111 km everywhere. */
 const rider = (
@@ -121,4 +127,16 @@ test('max speed needs a long enough gap to divide by', () => {
 test('an empty or single-point track has no speed to report', () => {
   assert.equal(maxSpeed([]), undefined);
   assert.equal(maxSpeed([{ lat: 41, lng: 29, ts: '2026-09-20T08:00:00Z' }]), undefined);
+});
+
+test('a route is as long as the ground under it', () => {
+  // Two legs of a known length: the figure a rider watches while they pick
+  // the two ends of a new segment, and the one the server measures again.
+  const a = { lat: 41.0, lng: 29.0 };
+  const b = { lat: 41.0, lng: 29.02 };
+  const c = { lat: 41.02, lng: 29.02 };
+  const expected = metresBetween(a, b) + metresBetween(b, c);
+  assert.ok(Math.abs(routeLengthM([a, b, c]) - expected) < 0.001);
+  assert.equal(routeLengthM([]), 0);
+  assert.equal(routeLengthM([a]), 0, 'one fix is a place, not a road');
 });

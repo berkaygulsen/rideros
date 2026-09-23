@@ -16,7 +16,7 @@ import {
 import { syncBilling, type BillingState } from '@/lib/api';
 import { formatDateTime } from '@/lib/format';
 import { requireToken } from '@/lib/session';
-import { useAuthStore } from '@/store/auth';
+import { useAuthStore, useIsPro } from '@/store/auth';
 import { colors, fonts, radius, space, type } from '@/theme/tokens';
 
 /** Everything Pro opens, in the order a rider cares about it. */
@@ -28,7 +28,7 @@ const MANAGE_URL = 'https://apps.apple.com/account/subscriptions';
 export default function PaywallScreen() {
   const { t, i18n } = useTranslation();
   const refreshProfile = useAuthStore((state) => state.refreshProfile);
-  const isPro = useAuthStore((state) => state.profile?.plan === 'pro');
+  const isPro = useIsPro();
 
   const [packages, setPackages] = useState<Package[]>([]);
   const [selected, setSelected] = useState<string | null>(null);

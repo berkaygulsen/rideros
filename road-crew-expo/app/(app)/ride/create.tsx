@@ -11,7 +11,7 @@ import { TextField } from '@/components/ui/TextField';
 import { createRide, type RideVisibility } from '@/lib/api';
 import { rideErrorKey } from '@/lib/ride-errors';
 import { requireToken } from '@/lib/session';
-import { useAuthStore } from '@/store/auth';
+import { useIsPro } from '@/store/auth';
 import { colors, fonts, hitTarget, radius, space, type } from '@/theme/tokens';
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -22,7 +22,7 @@ const SEATS = { free: 6, pro: 20 } as const;
 
 export default function CreateRideScreen() {
   const { t, i18n } = useTranslation();
-  const isPro = useAuthStore((state) => state.profile?.plan === 'pro');
+  const isPro = useIsPro();
   const [title, setTitle] = useState('');
   const [visibility, setVisibility] = useState<RideVisibility>('private');
   const [startsAt, setStartsAt] = useState<Date | null>(null);

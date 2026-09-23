@@ -17,6 +17,8 @@ import { useEffect } from 'react';
 
 import '@/i18n';
 import { registerLiveKitGlobals } from '@/lib/livekit';
+import { loadPrefs } from '@/lib/prefs';
+import { loadOffline } from '@/lib/offline-store';
 import { payloadOf, registerForPush } from '@/lib/push';
 import { stopOrphanedTracking } from '@/lib/ride-tracking';
 import { isAuthReady, useAuthStore } from '@/store/auth';
@@ -57,6 +59,12 @@ export default function RootLayout() {
 
   useEffect(() => {
     void bootstrap();
+    // Glove mode and the spoken warnings are read synchronously by the
+    // background location task, which cannot await storage on every fix.
+    void loadPrefs();
+    // The offline queue and the road cache, read once so the location task
+    // never has to await a disk read on a fix. Same reasoning as loadPrefs.
+    void loadOffline();
     // A force-kill leaves the location task running; nothing else stops it.
     void stopOrphanedTracking();
   }, [bootstrap]);
@@ -74,6 +82,19 @@ export default function RootLayout() {
       return;
     }
     const payload = payloadOf(lastNotification);
+    // A volunteer call first: it is the only notification here where somebody
+    // is on the floor and this rider is a stranger who has to decide quickly.
+    if (payload.type === 'angel_call' && payload.alert_id) {
+      router.push({
+        pathname: '/(app)/angel/[alertId]',
+        params: {
+          alertId: payload.alert_id,
+          distance: String(payload.distance_m ?? ''),
+          bearing: String(payload.bearing ?? ''),
+        },
+      });
+      return;
+    }
     // A club ride notification carries both ids; the ride is the useful one.
     if (payload.ride_id) {
       router.push(`/(app)/ride/${payload.ride_id}`);

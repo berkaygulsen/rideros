@@ -10,13 +10,13 @@ import { getRideStats, listHistory, type HistoryItem, type RideStats } from '@/l
 import { distanceParts, formatDateTime, formatDistance, formatDuration } from '@/lib/format';
 import { rideErrorKey } from '@/lib/ride-errors';
 import { requireToken } from '@/lib/session';
-import { useAuthStore } from '@/store/auth';
+import { useAuthStore, useIsPro } from '@/store/auth';
 import { colors, fonts, radius, space, type } from '@/theme/tokens';
 
 export default function HistoryScreen() {
   const { t, i18n } = useTranslation();
   const unit = useAuthStore((state) => state.profile?.unit_system ?? 'metric');
-  const isPro = useAuthStore((state) => state.profile?.plan === 'pro');
+  const isPro = useIsPro();
   const [rides, setRides] = useState<HistoryItem[]>([]);
   const [stats, setStats] = useState<RideStats | null>(null);
   const [errorKey, setErrorKey] = useState<string | null>(null);

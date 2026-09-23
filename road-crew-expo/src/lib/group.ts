@@ -36,8 +36,11 @@ const EARTH_RADIUS_M = 6_371_008.8;
 
 const toRadians = (degrees: number) => (degrees * Math.PI) / 180;
 
+/** Anything with coordinates: a rider, a hazard pin, a point on a track. */
+export type Coords = { lat: number; lng: number };
+
 /** Great-circle distance in metres. */
-export function metresBetween(a: Positioned, b: Positioned): number {
+export function metresBetween(a: Coords, b: Coords): number {
   const dLat = toRadians(b.lat - a.lat);
   const dLng = toRadians(b.lng - a.lng);
   const lat1 = toRadians(a.lat);
@@ -159,14 +162,27 @@ export function maxSpeed(route: Trace[]): number | undefined {
     if (elapsed < MIN_SEGMENT_MS) {
       continue; // too short to divide by; wait for the next fix
     }
-    const speed = metresBetween(
-      { user_id: '', online: true, ...anchor.point },
-      { user_id: '', online: true, ...point },
-    ) / (elapsed / 1000);
+    const speed = metresBetween(anchor.point, point) / (elapsed / 1000);
     if (speed <= MAX_PLAUSIBLE_MS) {
       best = best == null ? speed : Math.max(best, speed);
     }
     anchor = { point, at };
   }
   return best;
+}
+
+/**
+ * How far a stretch of a saved track actually runs, along the ground.
+ *
+ * Here rather than in segments.ts because this module already owns route
+ * geometry, and because the figure a rider watches while they drag the two
+ * ends of a new segment has to be the same figure the server measures when
+ * it decides whether what they picked is a road or a corner.
+ */
+export function routeLengthM(route: Coords[]): number {
+  let total = 0;
+  for (let i = 1; i < route.length; i += 1) {
+    total += metresBetween(route[i - 1], route[i]);
+  }
+  return total;
 }

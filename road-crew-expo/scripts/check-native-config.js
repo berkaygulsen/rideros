@@ -90,6 +90,12 @@ if (!plist.NSLocationAlwaysAndWhenInUseUsageDescription) {
 }
 // Apple rejects uploads without a purpose string for APIs the binary links
 // (error 90683), and rejects the dependency's generic placeholder text.
+// expo-sensors reads Core Motion for the lean angle and the crash detector.
+// Without this string iOS denies the sensor and the review rejects the build.
+if (!plist.NSMotionUsageDescription) {
+  problems.push('NSMotionUsageDescription is missing; expo-sensors (lean angle, crash detection) needs it');
+}
+
 if (!plist.NSCameraUsageDescription) {
   problems.push('NSCameraUsageDescription is missing; Apple rejects the upload (error 90683)');
 } else if (plist.NSCameraUsageDescription.includes('$(PRODUCT_NAME)')) {

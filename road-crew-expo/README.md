@@ -84,7 +84,34 @@ A live ride is one screen: the map with everyone on it, the voice dock, and SOS.
 Still to verify on real devices: lock screen on Android 14+ and iOS, Cardo/Sena routing
 (POC 2–4), and a full two-hour ride (POC 7).
 
-Not in this slice: Bluetooth device picker, offline maps, route planner.
+Not in this slice: Bluetooth device picker, route planner.
+
+### Offline: what actually happens with no signal
+
+**There are no offline map tiles and there cannot be with what is installed.**
+`react-native-maps` renders Apple Maps on iOS and Google Maps on Android. Apple's SDK
+has no tile export at all, and Google's offline areas belong to the Google Maps app
+rather than to an embedded `MapView`. In a valley on the D915 the map rectangle may be
+blank, and no code in this repo changes that. Anything claiming otherwise in a store
+listing would be a lie.
+
+What does work, in [`src/lib/offline.ts`](./src/lib/offline.ts) and
+[`src/lib/offline-store.ts`](./src/lib/offline-store.ts):
+
+- the rider's own trace, the hazard pins and the segment lines are kept on the phone and
+  drawn over whatever the map manages to show — a line and dots in the right relative
+  places still answer "did I pass that junction?";
+- nothing crashes: every read is guarded and a corrupt cache reads as "nothing cached";
+- position fixes that got no reply at all are queued (bounded, oldest dropped, stale ones
+  discarded) and sent when the signal comes back.
+
+The upgrade to real offline tiles is a phase of its own, marked `ponytail:` in
+`src/lib/offline.ts`: replace `react-native-maps` with
+`@maplibre/maplibre-react-native` and serve vector tiles, roughly 40–80 MB per Turkish
+province at zoom 14. That is a new native module (**dev client rebuild required**), a
+tile host or a licence, a download manager with resume, and a storage budget screen.
+
+No native module was added in this phase, so the existing dev client still works.
 
 ## Brand assets
 
@@ -100,6 +127,133 @@ npm run brand     # re-render icons, splash and favicon from the SVGs
 
 The iOS icon is flattened (App Store Connect rejects icons with an alpha
 channel); the Android layers keep transparency and stay inside the 66% safe zone.
+
+## Garage
+
+Every rider's own bikes, at `app/(app)/garage`. A bike carries its make, model,
+year, an optional plate (a bike in transfer or off the road has none), the
+odometer and a photo. One bike is **active** and that is the one a finished
+ride writes its kilometres to — the rider never types a number, which is the
+whole point of the feature.
+
+Reminders fall due on two axes and a row may carry both, whichever arrives
+first: **kilometres** (chain 500, oil 5.000, tyres 15.000 by default, all of
+them editable, plus anything the rider adds) and **dates** — muayene, trafik
+sigortası, kasko and MTV, the ones that cost a fine rather than a part. The
+server checks the thresholds on its own hourly loop and pushes through the
+existing `/v1/notifications` plumbing, because a due date does not wait for
+the app to be opened. A bike standing longer than its own window (20 days by
+default) earns the battery-and-tyre warning.
+
+Money is kept in kuruş, never in a float, and every service can carry an
+invoice photo. **Motor Karnesi** renders the whole book — kilometres, service
+history and yearly totals — into a PDF with `expo-print` and hands it to the
+share sheet, which is what a second-hand buyer asks for.
+
+> **`expo-print` is a new native module.** A dev client built before this
+> lands does not contain it and the logbook screen will fail at the share
+> step. Rebuild with `npx expo run:ios` / `npx expo run:android` once.
+
+## Road intelligence
+
+What is on the road ahead, and how long anyone should believe it. A hazard —
+speed trap, police, crash, spilled oil, gravel, roadworks, a pothole, an
+animal — goes on the map with one tap on a glove-sized target, and comes off
+it again on its own: every kind carries its own lifetime (a speed trap four
+hours, roadworks a week, an animal half an hour), riders who pass are asked
+"is it still there?", a yes buys it another full life and two noes take it
+down. Fixed camera gantries and chronic black spots are a permanent layer with
+no clock, kept honest by the same votes. A pin reported heading north is never
+shown to a rider heading south.
+
+Warnings are **spoken**, once each, a kilometre to a kilometre and a half out,
+from the background location task — so they arrive with the screen off and the
+phone locked, which is where a phone in a tank bag spends a ride. The helmet
+has an order of precedence: the group channel first, then hazards, then
+weather, then fuel, then navigation. A warning that arrives while someone is
+talking waits for the gap, and one that waits too long is dropped rather than
+spoken late — "gravel in one kilometre" over the gravel is worse than silence.
+Volume follows road speed and so does brevity: "one kilometre to a speed trap"
+at 60, just "radar" at 140.
+
+Weather comes from [Open-Meteo](https://open-meteo.com), which needs no API
+key, for the rider's position and a point up the road along their heading.
+Fuel range is arithmetic on three figures the rider gives the garage once —
+tank, consumption, and the odometer at the last fill — and rides along on the
+location fix, so a group learns whose tank is lowest without asking twenty
+phones. **Glove mode** (Settings) enlarges the targets and adds a hold-to-open
+lock against the phantom touches a wet capacitive screen invents.
+
+> **`expo-speech` is a new native module.** A dev client built before this
+> lands does not contain it: warnings stay silent (the on-screen banner still
+> works). Rebuild with `npx expo run:ios` / `npx expo run:android` once.
+
+Reporting a hazard from a headset's media button is **not implemented** — no
+Expo or React Native API delivers remote media-key events, so it needs a
+native module of its own. The pad and the voice cover the same ground today.
+
+## Telemetry and safety
+
+Lean angle is not read off the accelerometer, because a motorcycle in a steady
+corner is balanced and an accelerometer strapped to it reads roughly zero at
+forty degrees. It comes from `tan(lean) = v · ω / g` — road speed from the
+location fix, yaw rate from the gyroscope, projected onto the measured gravity
+direction so the mount angle does not matter (`src/lib/lean.ts`). Below walking
+pace, where that formula means nothing, the tilt of the gravity vector takes
+over — and *that* needs calibrating, because a cradle angled twenty degrees
+towards the rider reads twenty degrees of lean standing still. Hence the
+two-second "hold it straight" ritual, and hence the HUD saying **KALİBRE
+EDİLMEDİ** rather than showing an angle it cannot stand behind.
+
+Crash detection needs three signals in order — an impact, then stillness, then
+a speed of nothing — plus a gate that the bike was moving beforehand
+(`src/lib/crash.ts`). Any two of them happen on every ride. Sensitivity is a
+setting (city / off road / closed circuit) because the same 4 g is a disaster
+in traffic and a Tuesday on gravel. The countdown that follows is 10 s ask,
+30 s group, 60 s emergency contact, with one fist-sized **BEN İYİYİM** that
+never moves; the server's own ladder then keeps climbing (ride → clubs →
+contacts, a minute a rung) for the rider whose phone nobody will touch again.
+
+The **Emergency Card** (blood group, allergies, medication) lives in the
+phone's keychain and never crosses the network — it is health data, and the
+only moment it matters is somebody standing over the rider with the rider's own
+phone. Opening it from the *lock screen* is **not implemented**: that needs an
+iOS Lock Screen widget or an Android quick-settings tile, both native. A crash
+brings the app to the front and the card is one large button away.
+
+The screen turns itself off below 15% battery, and after ninety minutes lit as
+a proxy for heat — no Expo surface exposes a thermal reading, so the ceiling is
+marked with a `ponytail:` comment in `src/lib/telemetry.ts`. Measuring, spoken
+warnings and crash detection all carry on behind the black screen.
+
+> **`expo-sensors` and `expo-battery` are new native modules.** A dev client
+> built before this lands does not contain them: there is no lean angle, no
+> crash detection and no cooling mode (everything else works). Rebuild with
+> `npx expo run:ios` / `npx expo run:android` once.
+
+## Community and the shareable card
+
+Respect is behaviour, not distance: answering an SOS, a hazard pin somebody
+else confirmed, service done before it fell due, a smooth ride, riding with a
+new rider, closing the door for a group, and a friend you brought who actually
+rode. Every point is decided on the server — nothing in this app posts a
+number of points, and `POST /v1/respect/prefs` only carries the two switches a
+rider owns about themselves (`novice`, `board_opt_in`).
+
+The boards have two axes, distance and smoothness, and there is no third. The
+default view is the rider's own months; the club board is a tab away; the
+public one is off until somebody turns it on. `BoardAxis` in
+[`src/lib/respect.ts`](./src/lib/respect.ts) is a closed union so that
+"fastest" cannot be added by typing it somewhere.
+
+> **The ride card needs no new native module and no rebuild.** It is drawn
+> with `react-native-svg` — already a dependency — and rasterised through the
+> `toDataURL` that `<Svg>` already has, then shared with `expo-sharing`. Do
+> not reach for `react-native-view-shot`: a drawn route is sharper, weighs a
+> few kilobytes, carries our own colours, and redistributes nobody's map
+> tiles. Layout and geometry live in
+> [`src/lib/ridecard.ts`](./src/lib/ridecard.ts) and are unit tested; only the
+> rendering is in the component.
 
 ## Shipping a build
 

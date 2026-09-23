@@ -2,12 +2,14 @@ import { useEffect, useRef } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import MapView, {
   Marker,
+  Polyline,
   PROVIDER_DEFAULT,
   type Region,
 } from "react-native-maps";
 
-import type { RideMember, RiderState } from "@/lib/api";
+import type { HazardPin, RideMember, RiderState } from "@/lib/api";
 import type { SosBroadcast } from "@/hooks/useRideSocket";
+import { HAZARD_GLYPH, hazardColor } from "@/lib/hazards-ui";
 import { colors, radius, space, type } from "@/theme/tokens";
 
 /** Roughly a city block at Istanbul's latitude: close enough to read names. */
@@ -21,6 +23,20 @@ type RideMapProps = {
   selfId: string;
   leaderId: string | null;
   alerts: SosBroadcast[];
+  /** What is on the road around here, as the road watch last fetched it. */
+  hazards?: HazardPin[];
+  /**
+   * The rider's own trace, kept on this phone.
+   *
+   * This is the whole of what survives losing signal. The tiles do not: Apple
+   * Maps and Google Maps will not let an app cache them, so the rectangle
+   * underneath this line may well be blank in a valley. A line and the pins
+   * in the right relative places still answer "did I pass that junction?",
+   * which is what a rider actually needs. See src/lib/offline.ts.
+   */
+  trace?: { lat: number; lng: number }[];
+  /** Tapping a pin: the rider wants to confirm it or take their own back. */
+  onHazardPress?: (hazard: HazardPin) => void;
   follow: FollowMode;
   /**
    * A point to jump to once, identified by `key` so the same coordinates can
@@ -37,6 +53,9 @@ export function RideMap({
   selfId,
   leaderId,
   alerts,
+  hazards = [],
+  trace = [],
+  onHazardPress,
   follow,
   focus,
   onPanned,
@@ -125,6 +144,13 @@ export function RideMap({
       toolbarEnabled={false}
       onPanDrag={onPanned}
     >
+      {trace.length > 1 ? (
+        <Polyline
+          coordinates={trace.map((p) => ({ latitude: p.lat, longitude: p.lng }))}
+          strokeColor={colors.accent}
+          strokeWidth={3}
+        />
+      ) : null}
       {riders.map((rider) => (
         <Marker
           key={rider.user_id}
@@ -141,6 +167,30 @@ export function RideMap({
             online={rider.online}
             heading={rider.heading}
           />
+        </Marker>
+      ))}
+
+      {/* Under the riders and under the alerts: a pin must never hide the
+          person it is warning, and nothing may hide an SOS. */}
+      {hazards.map((hazard) => (
+        <Marker
+          key={hazard.id}
+          coordinate={{ latitude: hazard.lat, longitude: hazard.lng }}
+          anchor={{ x: 0.5, y: 0.5 }}
+          tracksViewChanges={false}
+          onPress={onHazardPress ? () => onHazardPress(hazard) : undefined}
+        >
+          <View
+            style={[
+              styles.hazard,
+              { borderColor: hazardColor(hazard.kind) },
+              // The fixed layer reads differently on purpose: a gantry that
+              // is always there is not news, and should not look like news.
+              hazard.permanent && styles.hazardPermanent,
+            ]}
+          >
+            <Text style={styles.hazardGlyph}>{HAZARD_GLYPH[hazard.kind] ?? "⚠"}</Text>
+          </View>
         </Marker>
       ))}
 
@@ -262,6 +312,22 @@ const styles = StyleSheet.create({
     color: colors.text,
     fontSize: type.caption,
     fontWeight: "800",
+  },
+  hazard: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: colors.surface,
+    borderWidth: 2,
+  },
+  hazardPermanent: {
+    opacity: 0.75,
+    borderStyle: "dashed",
+  },
+  hazardGlyph: {
+    fontSize: 16,
   },
   sos: {
     paddingHorizontal: space.sm,

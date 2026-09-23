@@ -12,7 +12,11 @@ import { requireToken } from '@/lib/session';
 import { colors, fonts, radius, space, type } from '@/theme/tokens';
 
 /** Which kinds read as an alarm rather than news. */
-const URGENT = new Set(['sos']);
+// A volunteer call is urgent for the same reason an SOS is: somebody is on
+// the floor. It is also the one kind here with nowhere to tap through to --
+// the alert id travels in the push, not in this table, and a volunteer call
+// read three hours later is correctly inert rather than a dead link.
+const URGENT = new Set(['sos', 'angel_call', 'document_due']);
 
 export default function NotificationsScreen() {
   const { t, i18n } = useTranslation();
@@ -46,6 +50,10 @@ export default function NotificationsScreen() {
       router.push(`/(app)/ride/${item.ride_id}`);
     } else if (item.club_id) {
       router.push(`/(app)/clubs/${item.club_id}`);
+    } else if (item.bike_id) {
+      router.push(`/(app)/garage/${item.bike_id}`);
+    } else if (item.segment_id) {
+      router.push(`/(app)/segments/${item.segment_id}`);
     }
   };
 
@@ -81,7 +89,7 @@ export default function NotificationsScreen() {
           return (
             <Pressable
               accessibilityRole="button"
-              disabled={!item.ride_id && !item.club_id}
+              disabled={!item.ride_id && !item.club_id && !item.bike_id && !item.segment_id}
               onPress={() => open(item)}
               style={({ pressed }) => [
                 styles.row,
@@ -96,7 +104,15 @@ export default function NotificationsScreen() {
                   {t(`notifications.kind.${item.kind}`)}
                 </Text>
                 <Text style={styles.rowBody} numberOfLines={2}>
-                  {t(`notifications.body.${item.kind}`, { subject: item.subject })}
+                  {t(`notifications.body.${item.kind}`, {
+                    // A badge's subject is its key rather than its name: the
+                    // row is stored once and read in whichever language the
+                    // rider has the app in today.
+                    subject:
+                      item.kind === 'badge'
+                        ? t(`respect.badge.${item.subject}.name`, { defaultValue: item.subject })
+                        : item.subject,
+                  })}
                 </Text>
                 <Text style={styles.rowTime}>
                   {formatDateTime(item.created_at, i18n.language)}

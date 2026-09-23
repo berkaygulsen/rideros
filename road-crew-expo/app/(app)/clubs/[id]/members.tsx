@@ -165,7 +165,18 @@ export default function ClubMembersScreen() {
               </Text>
               <Text style={[styles.meta, item.role !== 'member' && styles.metaRank]}>
                 {t(`club.role.${item.role}`).toLocaleUpperCase('tr')}
+                {' · '}
+                {t('respect.short', { n: item.respect }).toLocaleUpperCase('tr')}
+                {item.novice ? ` · ${t('board.novice').toLocaleUpperCase('tr')}` : ''}
               </Text>
+              {/* The badges on the roster, because "went to somebody's SOS"
+                  is worth knowing about a person before you ride with them,
+                  and a number of kilometres is not. */}
+              {item.badges.length > 0 ? (
+                <Text style={styles.badges} numberOfLines={1}>
+                  {item.badges.map((b) => t(`respect.badge.${b}.name`)).join(' · ')}
+                </Text>
+              ) : null}
             </View>
             {canModerate || isOwner ? <Text style={styles.more}>⋯</Text> : null}
           </Pressable>
@@ -245,6 +256,11 @@ const styles = StyleSheet.create({
     fontFamily: fonts.mono,
     fontSize: 11,
     letterSpacing: 0.9,
+  },
+  badges: {
+    color: colors.accent,
+    fontFamily: fonts.sans,
+    fontSize: 12,
   },
   // Owners and moderators read as rank, not as a grey caption.
   metaRank: {

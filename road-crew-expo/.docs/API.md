@@ -91,6 +91,15 @@ Client **`reason`** ile dallansın; `message` insan içindir ve değişebilir. `
 | `ride_cannot_cancel` | 409 | Cancel: ride `draft` değil |
 | `owner_cannot_leave` | 409 | Owner ayrılamaz |
 | `code_exhausted` | 409 | Benzersiz ride kodu üretilemedi (tekrar dene) |
+| `bike_not_found` | 404 | Motor yok ya da başkasının |
+| `reminder_not_found` | 404 | Hatırlatıcı yok ya da başkasının |
+| `expense_not_found` | 404 | Masraf kaydı yok ya da başkasının |
+| `reminder_kind` | 400 | Bilinmeyen bakım kalemi |
+| `reminder_axis` | 400 | Hatırlatıcıda ne kilometre ne tarih var |
+| `bike_limit` | 409 | Garajda 12 motor sınırı |
+| `hazard_not_found` | 404 | Pin yok, süresi dolmuş ya da silinmiş |
+| `hazard_kind` | 400 | Bilinmeyen tehlike türü |
+| `hazard_own_pin` | 409 | Kendi pinini doğrulayamazsın |
 | `database_unavailable` / `redis_unavailable` | 503 | Yalnız `/readyz` |
 
 ---
@@ -375,7 +384,7 @@ Konum yalnız ride `live` iken ve **joined** üye için çalışır. Ham GPS Pos
 { "lat": 41.0082, "lng": 28.9784, "heading": 92.5, "speed": 21.4, "accuracy": 8, "ts": 1757846400000 }
 ```
 
-`heading` 0–359.99 derece, `speed` m/s (0–200), `ts` epoch **milisaniye** (yoksa sunucu saati). Yanıt:
+`heading` 0–359.99 derece, `speed` m/s (0–200), `ts` epoch **milisaniye** (yoksa sunucu saati). Opsiyonel `range_km` (0–2000) telefonun kendi hesapladığı kalan menzildir; grupta en az menzilli motoru bulmak için taşınır. Yanıt:
 
 ```json
 { "accepted": true }
@@ -389,7 +398,8 @@ Konum yalnız ride `live` iken ve **joined** üye için çalışır. Ham GPS Pos
 {
   "riders": [
     { "user_id": "…", "lat": 41.0082, "lng": 28.9784, "heading": 92.5,
-      "speed": 21.4, "ts": "2026-09-14T09:20:00Z", "online": true, "distance_m": 14320 }
+      "speed": 21.4, "ts": "2026-09-14T09:20:00Z", "online": true, "distance_m": 14320,
+      "range_km": 180 }
   ]
 }
 ```
@@ -569,6 +579,131 @@ kaçan bir yenileme webhook'u Pro'yu sonsuza kadar açık bırakmasın diye.
 
 ---
 
+## Garaj
+
+Bir motorcunun motorları, kilometresi, bakımı, masrafı ve park yeri. Tüm uçlar
+auth'lu ve yalnız kendi motorlarını görür: başkasının motoru `bike_not_found`.
+
+**Kilometre kendiliğinden işler.** Sürüş bittiğinde (`POST /v1/rides/{id}/end`,
+history yazıldıktan sonra) her binicinin `ride_sessions.distance_m` değeri
+kendi **aktif** motorunun kilometresine eklenir. Tam bir kez: oturum satırı
+işlendiği anda damgalanır, tekrar çalışan bir `end` sayacı iki kez artırmaz.
+Aktif motoru olmayan binicinin oturumu damgalanmaz, yarın motor eklerse yarınki
+sürüşler işlenir.
+
+Tel üzerinde mesafeler **kilometre** (`odometer_km`, `interval_km`); sunucu
+metre tutar, çeviriyi kendi kenarında yapar. Para **kuruş** (`amount_minor`).
+
+| Method | Path | Not |
+|---|---|---|
+| GET | `/v1/garage/bikes` | `{"bikes":[...]}`, aktif olan başta |
+| POST | `/v1/garage/bikes` | `{"name","make","model","year","plate","odometer_km"}` — `name` dışı hepsi opsiyonel. İlk motor otomatik aktif olur ve zincir/yağ/lastik hatırlatıcıları bugünkü kilometreden kurulur |
+| GET | `/v1/garage/bikes/{bikeId}` | motor + hatırlatıcılar + masraflar + yıllık toplamlar |
+| PATCH | `/v1/garage/bikes/{bikeId}` | `odometer_km` elle düzeltme; `year`/`plate`/`photo_url` için `null` = temizle, alanı hiç göndermemek = dokunma |
+| DELETE | `/v1/garage/bikes/{bikeId}` | hatırlatıcılar ve masraf defteri de gider |
+| POST | `/v1/garage/bikes/{bikeId}/active` | kilometreyi bu motora taşır |
+| POST | `/v1/garage/bikes/{bikeId}/parking` | `{"lat","lng"}` — park yeri |
+| POST | `/v1/garage/bikes/{bikeId}/fuel` | `{"tank_l","consumption_l_100km","filled"}` — yakıt menzili, aşağıda |
+| POST | `/v1/garage/bikes/{bikeId}/media` | multipart `file`; motor fotoğrafı ve fatura fotoğrafı aynı uç |
+| POST | `/v1/garage/bikes/{bikeId}/reminders` | `{"kind","label","interval_km","due_at","interval_days"}` |
+| PATCH | `/v1/garage/reminders/{reminderId}` | aralığı değiştir; `null` = ekseni kaldır |
+| POST | `/v1/garage/reminders/{reminderId}/done` | sayaç sıfırlanır; `amount_minor`/`photo_url`/`note` verilirse masraf defterine de düşer |
+| DELETE | `/v1/garage/reminders/{reminderId}` | |
+| POST | `/v1/garage/bikes/{bikeId}/expenses` | `{"title","amount_minor","photo_url","note","occurred_at"}` |
+| DELETE | `/v1/garage/expenses/{expenseId}` | |
+
+**Hatırlatıcı iki eksenli.** `interval_km` kilometre, `due_at` tarih; ikisi
+birden olabilir ve hangisi önce gelirse o düşer, ikisi birden yoksa
+`reminder_axis`. `interval_days` verilirse "yapıldı" tarihi kendiliğinden
+ileri atar (fren hidroliği iki yılda bir), verilmezse tek seferliktir
+(bu yılın muayenesi).
+
+`kind` değerleri — `chain`, `oil`, `tyres`, `brake_pads`, `air_filter`,
+`inspection`, `insurance`, `kasko`, `mtv`, `brake_fluid`, `tyre_age`,
+`custom`. `custom` kendi `label`'ını taşır. Liste `0011_garage` içindeki CHECK
+ile aynıdır; yenisini eklemek migration demektir.
+
+**Bildirim.** Sunucu saatte bir eşik tarar ve mevcut push altyapısından
+gönderir: `service_due` (bakıma 500 km kaldı), `document_due` (evrağa 14 gün
+kaldı), `bike_idle` (motor kendi `idle_days` süresince durdu, varsayılan 20).
+Her biri döngü başına bir kez: satır gönderildiği anda damgalanır, "yapıldı"
+damgayı temizler. Bildirim satırı `bike_id` taşır, uygulama ona dokununca
+motorun ekranı açılır.
+
+---
+
+## Tehlike haritası
+
+Yoldaki radar, polis, kaza, yağ, çakıl, yol çalışması, çukur ve hayvan. Tüm
+uçlar auth'lu; harita herkesindir, pin bildirenindir.
+
+**Asıl iş pin toplamak değil, atmak.** İki haftalık bir "radar" pini haritayı
+çöplüğe çevirir: üç kez boşa fren yapan motorcu dördüncüde gerçek olanı
+umursamaz. Bu yüzden her şey unutmaya doğru eğilir:
+
+- Her bildirilen pin, türünün ömrüyle birlikte doğar (`domain.HazardLives`):
+  radar 4 saat, polis 1 saat, kaza 2 saat, yağ ve çakıl 24 saat, yol çalışması
+  7 gün, çukur 30 gün, hayvan 30 dakika. Süresi dolan pin hiçbir sorguya gelmez.
+- Yanından geçene "hâlâ var mı?" diye sorulur. **Evet** ömrü baştan başlatır
+  (ama kısaltmaz), **iki hayır** pini haritadan düşürür. Bir binici bir pine bir
+  kez oy verir; ikinci oy hiçbir şeyi değiştirmez.
+- Aynı yere, aynı türde, aynı yöne ikinci bildirim **yeni pin değil, onaydır**
+  (150 m içinde). Aynı çakıla basan altı kişilik grup altı pin değil, altı
+  onaylı bir pin bırakır.
+- Kimse kendi pinini doğrulayamaz — tek telefon bir pini sonsuza kadar ayakta
+  tutabilirdi.
+
+**Kalıcı katman.** `permanent: true` olan pinlerin ömrü yoktur: sabit EDS
+direkleri ve kronik kaza kara noktaları. Resmî bir veri kaynağı yok, elle ya da
+seed ile eklenir (`0012_hazards` içinde örnek INSERT var). Onları düşürmek
+2 değil 6 "yok" ister.
+
+**Yön filtresi.** Pin, bildirildiği andaki `heading`'i saklar. Sorguya
+`heading` verilirse karşı şeritteki pin dönmez (60 derece tolerans). Heading
+bilinmiyorsa — pinde ya da sorguda — uyarı yapılır: karşı şerit için konuşmak
+can sıkıcı, dökülen yağ için susmak tehlikeli.
+
+| Method | Path | Not |
+|---|---|---|
+| GET | `/v1/hazards?lat=&lng=&radius_km=&heading=` | `{"hazards":[...]}`. `radius_km` varsayılan 25, tavan 50; `heading` opsiyonel yön filtresi. İstemci fix başına değil, kutu başına çağırır |
+| POST | `/v1/hazards` | `{"kind","lat","lng","heading"}` → 201. Yakında aynısı varsa o pin onaylanmış olarak döner |
+| POST | `/v1/hazards/{hazardId}/vote` | `{"still_there": true\|false}` |
+| DELETE | `/v1/hazards/{hazardId}` | yalnız pini bildiren; eldivenle yanlış tuşa basmanın geri alınması |
+
+`kind` değerleri — `speed_camera`, `police`, `accident`, `oil`, `gravel`,
+`roadworks`, `pothole`, `animal`. Liste `0012_hazards` içindeki CHECK ile
+aynıdır; yenisini eklemek migration demektir.
+
+**Coğrafi sorgu PostGIS değil.** `(lat, lng)` üzerinde düz bir btree ve
+bounding box; gerçek mesafe ve yön Go tarafında, kutudan dönen birkaç yüz satır
+üzerinde ölçülür. Tavan kabaca bir milyon canlı pin ya da bir şehirden geniş
+sorgu kutusu; ötesinde PostGIS + GiST ya da geohash öneki. `Nearby()` zaten
+merkez ve yarıçap alıyor, üst katman farkı görmez.
+
+---
+
+## Yakıt menzili
+
+Hiçbir motosiklet telefona depoda ne kaldığını söylemez, bu yüzden hesap
+motorcunun bildiği üç sayıdan çıkar: depo hacmi, ortalama tüketim ve son
+dolumdaki kilometre. Üçü de opsiyoneldir; biri eksikse menzil gösterilmez —
+dağ yolunda uydurma bir sayı, boş bir alandan kötüdür.
+
+| Method | Path | Not |
+|---|---|---|
+| POST | `/v1/garage/bikes/{bikeId}/fuel` | `{"tank_l","consumption_l_100km","filled"}`; `null` = alanı temizle, `filled: true` = bugünkü kilometreyi işaret al |
+
+`bikes` yanıtı `tank_l`, `consumption_l_100km` ve `filled_at_km` taşır.
+Menzil hesabı istemcide yapılır: sunucunun kilometre sayacı yalnız sürüş
+bitince artar, sürüş **sırasındaki** kilometreyi ise yalnız telefon bilir.
+
+Hesaplanan menzil konum akışına da binebilir: `PUT /v1/rides/{id}/location`
+gövdesindeki opsiyonel `range_km`, `GET /v1/rides/{id}/locations` yanıtında
+binici başına geri döner. Grupta molayı en az menzilli motor belirler ve bu,
+yirmi telefonun garajını ayrı ayrı sormadan öğrenilen tek sayıdır.
+
+---
+
 ## Kulüpler
 
 Kulüp, ride'ın olmadığı şey: **kalıcı grup**. Aynı insanlar, hafta hafta, arada
@@ -656,7 +791,7 @@ limiti aşamaz.
 
 | Method | Path | Not |
 |---|---|---|
-| GET | `/v1/clubs/{id}/members` | owner → moderator → member sırasıyla |
+| GET | `/v1/clubs/{id}/members` | owner → moderator → member sırasıyla. Her satırda `blocked` |
 | POST | `/v1/clubs/{id}/members/{userId}/role` | owner. `{"role":"owner\|moderator\|member"}` |
 | DELETE | `/v1/clubs/{id}/members/{userId}` | moderator+. Ban: bir daha katılamaz (`403 banned`) |
 
@@ -693,11 +828,18 @@ kaydırmaz. `limit` 1–100, varsayılan 40.
       "pinned_at": null,
       "deleted": false,
       "created_at": "…",
-      "edited_at": null
+      "edited_at": null,
+      "like_count": 3,
+      "comment_count": 2,
+      "liked": true
     }
   ]
 }
 ```
+
+`like_count`, `comment_count` ve `liked` akış sorgusunun içinde sayılır: kart
+kendi beğenisini ayrıca sormaz, yani sayfa başına post sayısı kadar fazladan
+istek yok. `liked` **çağıranın** beğenisi, postun bir özelliği değil.
 
 Silinen post akıştan kaybolmaz: `deleted: true` döner, `body` ve `attachments`
 boş gelir. Konuşmanın akışı bozulmasın diye yerinde durur.
@@ -709,6 +851,44 @@ boş gelir. Konuşmanın akışı bozulmasın diye yerinde durur.
 | DELETE | `/v1/posts/{postId}` | yazan veya moderator+ |
 | POST | `/v1/posts/{postId}/pin` | moderator+. `{"pinned":true\|false}` |
 | GET | `/v1/clubs/{id}/pinned` | kulüpteki tüm pinli postlar |
+
+### Beğeni ve yorum
+
+Beğenmek ve yorum yazmak için **kulüp üyesi olmak yeterli**: duyuru kanalında
+yalnız moderator post atar ama cevabı herkes yazar.
+
+| Method | Path | Not |
+|---|---|---|
+| POST | `/v1/posts/{postId}/like` | üye. Tekrarı hata değil, aynı sonucu döner |
+| DELETE | `/v1/posts/{postId}/like` | üye. Olmayan beğeniyi kaldırmak da hata değil |
+| GET | `/v1/posts/{postId}/comments?limit=40&after=<RFC3339>` | eskiden yeniye; `after` ekrandaki **en yeni** yorumun `created_at` değeri |
+| POST | `/v1/posts/{postId}/comments` | `{body}`. Boşsa `400 comment_empty`, 1000 karakteri aşarsa `400 invalid_field` |
+| DELETE | `/v1/comments/{commentId}` | yazan, ya da başkasınınki için moderator+ |
+
+Like uçları postun sayaç bloğunu döner:
+
+```json
+{ "post_id": "…", "like_count": 3, "comment_count": 2, "liked": true }
+```
+
+Yorum listesi:
+
+```json
+{
+  "comments": [
+    {
+      "id": "…",
+      "post_id": "…",
+      "author": { "user_id": "…", "username": "ada", "display_name": "Ada", "avatar_url": null },
+      "body": "ben de varım",
+      "created_at": "…"
+    }
+  ]
+}
+```
+
+Silinen post beğeni ve yorum almaz: `404 post_not_found`. Silinen yorum
+listeden ve sayaçtan düşer; ikinci kez silmek `404 comment_not_found`.
 
 ### Fotoğraf
 
@@ -752,6 +932,9 @@ yok, normal istek daha iyi yapar.
 {"type":"post_updated","id":"…","body":"…"}
 {"type":"post_deleted","id":"…"}
 {"type":"post_pinned","id":"…","pinned":true}
+{"type":"post_liked","id":"…","user_id":"…","liked":true,"like_count":3}
+{"type":"comment","post_id":"…","comment":{ … },"comment_count":2}
+{"type":"comment_deleted","id":"…","post_id":"…","comment_count":1}
 {"type":"member","user_id":"…","action":"joined|left|banned|role","role":"moderator"}
 {"type":"channel","id":"…","action":"created|updated|deleted"}
 {"type":"club","id":"…"}
@@ -765,6 +948,57 @@ yok, normal istek daha iyi yapar.
 Duyuru kanalına atılan post ve planlı sürüş push gönderir. **Normal sohbet
 göndermez** — her mesaja bildirim, herkese kulübü sustururdu, o zaman duyurular
 da ulaşmazdı.
+
+---
+
+## Raporlama ve engelleme
+
+App Store Guideline 1.2: kullanıcı içeriği olan her uygulamada rapor ve engel
+şart. İkisi farklı iş yapar — rapor bize yazılır ve bir insan okur; engel
+uygulamaya yazılır, anında etki eder ve engellenene hiçbir şey söylenmez.
+
+### Rapor
+
+| Method | Path | Not |
+|---|---|---|
+| POST | `/v1/reports` | Kulüp üyeliği şart. `201` → rapor |
+
+```json
+{ "target_kind": "post", "target_id": "…", "reason": "spam", "note": "isteğe bağlı" }
+```
+
+`target_kind`: `post` \| `comment`. `reason` sabit liste:
+`spam`, `harassment`, `hate`, `sexual`, `violence`, `other` — client
+`REPORT_REASONS` üzerinden map'ler, sunucuda `internal/domain` sabitleri ve
+CHECK constraint aynı listeyi tutar.
+
+Aynı kişi aynı şeyi ikinci kez raporlayamaz: `409 already_reported`. Rapor bir
+durum değil bir ifade olduğu için sessizce yutulmaz; client bunu ilk raporla
+aynı onay ekranı olarak gösterebilir — kaybolan bir şey yok.
+
+### Engel
+
+| Method | Path | Not |
+|---|---|---|
+| POST | `/v1/users/{userId}/block` | Idempotent |
+| DELETE | `/v1/users/{userId}/block` | Idempotent; olmayan engeli kaldırmak hata değil |
+| GET | `/v1/blocks` | `{"blocks":[…]}` — kendi listesi, yeniden eskiye |
+
+Engel **tek yönlü** ve **okuyucu tarafında**: A, B'yi engellerse B'nin post ve
+yorumları A'nın akışından, sabitlenenlerden ve yorum sayılarından düşer; B'nin
+gördüğü hiçbir şey değişmez. Kendini engellemek `400 block_self`.
+
+Engellenen üye **üye listesinden düşmez**, `blocked: true` ile işaretlenir —
+liste kulüpte kimin olduğudur, üye sayısıyla çelişmemesi gerekir. **Canlı
+sürüş listesi ve haritası hiç filtrelenmez**: yoldaki bir sürücünün konumu ve
+SOS'u güvenlik verisidir.
+
+| `reason` | HTTP | Anlam |
+|---|---|---|
+| `report_target` | 400 | `target_kind` listede değil |
+| `report_reason` | 400 | `reason` listede değil |
+| `block_self` | 400 | Kendini engelleme/engel kaldırma |
+| `already_reported` | 409 | Aynı kişi aynı içeriği zaten raporladı |
 
 ---
 

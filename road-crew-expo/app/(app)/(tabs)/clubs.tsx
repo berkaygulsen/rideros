@@ -8,12 +8,12 @@ import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { listClubs, type ClubSummary } from '@/lib/api';
 import { rideErrorKey } from '@/lib/ride-errors';
 import { requireToken } from '@/lib/session';
-import { useAuthStore } from '@/store/auth';
+import { useIsPro } from '@/store/auth';
 import { colors, fonts, radius, space, type } from '@/theme/tokens';
 
 export default function ClubsScreen() {
   const { t } = useTranslation();
-  const isPro = useAuthStore((state) => state.profile?.plan === 'pro');
+  const isPro = useIsPro();
   const [clubs, setClubs] = useState<ClubSummary[]>([]);
   const [errorKey, setErrorKey] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);

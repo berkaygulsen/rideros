@@ -1,6 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import { rideSocketURL, type RideStatus, type RiderState } from '@/lib/api';
+import {
+  rideSocketURL,
+  type CornerMark,
+  type Duty,
+  type GroupSignal,
+  type RideStatus,
+  type RiderState,
+} from '@/lib/api';
 import { getAccessToken } from '@/lib/supabase';
 
 /** Backoff between reconnect attempts, mirroring the voice reconnect ladder. */
@@ -11,6 +18,13 @@ const ONLINE_WINDOW_MS = 30_000;
 
 /** How often stale riders are re-evaluated so markers fade without new fixes. */
 const FRESHNESS_TICK_MS = 10_000;
+
+/** Somebody pressing one of the three one-tap buttons. */
+export type SignalBroadcast = {
+  user_id: string;
+  kind: GroupSignal;
+  at: string;
+};
 
 export type SosBroadcast = {
   id: string;
@@ -26,7 +40,20 @@ type Frame =
   | { type: 'snapshot'; riders: RiderState[] }
   | { type: 'location'; rider: RiderState }
   | ({ type: 'sos' } & SosBroadcast)
+  // The two halves of an alert ending. Both take it off this screen: an
+  // alarm nobody has cleared, still sitting over the map an hour later, is
+  // how a rider learns to swipe the next one away without reading it.
+  | { type: 'sos_ack'; id: string; acked_by: string }
+  | { type: 'sos_clear'; id: string }
   | { type: 'member'; user_id: string; action: 'joined' | 'left' | 'kicked' }
+  // Group integrity, all of it on the socket that was already open. A duty
+  // or a check-in changes the member list, so both are followed by the same
+  // refetch a join is; a corner mark and a signal are live-only state that
+  // no screen reloads for.
+  | { type: 'duty'; user_id: string; duty: Duty | null }
+  | { type: 'checkin'; user_id: string; lat: number | null; lng: number | null }
+  | ({ type: 'corner_mark' } & CornerMark)
+  | ({ type: 'signal' } & SignalBroadcast)
   | { type: 'owner'; user_id: string }
   | { type: 'ride'; status: RideStatus };
 
@@ -34,8 +61,23 @@ export type RideSocket = {
   riders: RiderState[];
   /** Alerts newest first; the screen decides what to show and when to clear. */
   alerts: SosBroadcast[];
+  /**
+   * Junctions being held, released ones included: the marker's screen has to
+   * be able to say "you can go" rather than simply losing the card, and the
+   * riders behind have to stop counting themselves past it.
+   */
+  marks: CornerMark[];
+  /** The last one-tap shout, or null. The screen decides how long it lives. */
+  signal: SignalBroadcast | null;
   connected: boolean;
   dismissAlert: (id: string) => void;
+  clearSignal: () => void;
+  /**
+   * Folds a mark fetched over HTTP into the live list. A phone that
+   * reconnects mid-ride has missed every broadcast so far, and the junction
+   * somebody is standing at is exactly the state it must not be missing.
+   */
+  adoptMark: (mark: CornerMark) => void;
 };
 
 type Options = {
@@ -59,6 +101,8 @@ export function useRideSocket(
 ): RideSocket {
   const [riders, setRiders] = useState<Record<string, RiderState>>({});
   const [alerts, setAlerts] = useState<SosBroadcast[]>([]);
+  const [marks, setMarks] = useState<CornerMark[]>([]);
+  const [signal, setSignal] = useState<SignalBroadcast | null>(null);
   const [connected, setConnected] = useState(false);
   // 0 until the first tick; until then the server's own flag is trusted.
   const [now, setNow] = useState(0);
@@ -77,6 +121,14 @@ export function useRideSocket(
 
   const dismissAlert = useCallback((id: string) => {
     setAlerts((current) => current.filter((alert) => alert.id !== id));
+  }, []);
+
+  const clearSignal = useCallback(() => setSignal(null), []);
+
+  const adoptMark = useCallback((mark: CornerMark) => {
+    setMarks((current) =>
+      current.some((m) => m.id === mark.id) ? current : [mark, ...current].slice(0, 8),
+    );
   }, []);
 
   useEffect(() => {
@@ -147,6 +199,24 @@ export function useRideSocket(
             break;
           case 'sos':
             setAlerts((current) => [frame, ...current.filter((a) => a.id !== frame.id)]);
+            break;
+          case 'sos_ack':
+          case 'sos_clear':
+            setAlerts((current) => current.filter((a) => a.id !== frame.id));
+            break;
+          case 'corner_mark': {
+            const { type: _type, ...mark } = frame;
+            setMarks((current) => [mark, ...current.filter((m) => m.id !== mark.id)].slice(0, 8));
+            break;
+          }
+          case 'signal': {
+            const { type: _type, ...shout } = frame;
+            setSignal(shout);
+            break;
+          }
+          case 'duty':
+          case 'checkin':
+            onMembershipChange.current?.();
             break;
           case 'member':
             if (frame.action !== 'joined') {
@@ -222,5 +292,14 @@ export function useRideSocket(
     [riders, now],
   );
 
-  return { riders: list, alerts, connected, dismissAlert };
+  return {
+    riders: list,
+    alerts,
+    marks,
+    signal,
+    connected,
+    dismissAlert,
+    clearSignal,
+    adoptMark,
+  };
 }

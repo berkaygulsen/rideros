@@ -6,15 +6,18 @@ import Svg, { Path } from 'react-native-svg';
 
 import { Screen } from '@/components/ui/Screen';
 import {
+  createRide,
   getRideStats,
   listNotifications,
   listRides,
+  startRide,
   type RideStats,
   type RideSummary,
 } from '@/lib/api';
 import { formatDistance, formatDuration } from '@/lib/format';
 import { rideErrorKey } from '@/lib/ride-errors';
 import { requireToken } from '@/lib/session';
+import { SOLO, openSolo } from '@/lib/solo';
 import { useAuthStore } from '@/store/auth';
 import { colors, fonts, radius, space, type } from '@/theme/tokens';
 
@@ -34,6 +37,7 @@ export default function HomeScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const [unread, setUnread] = useState(0);
+  const [soloBusy, setSoloBusy] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -66,6 +70,31 @@ export default function HomeScreen() {
   }, []);
 
   const live = rides.find((ride) => ride.status === 'live') ?? null;
+  const solo = openSolo(rides);
+
+  // Riding alone needs no lobby and nobody to wait for: one tap creates the
+  // ride, starts it and opens the map. A solo ride left open from before is
+  // resumed instead, so a killed app does not split one ride into two.
+  const onSolo = async () => {
+    if (soloBusy) {
+      return;
+    }
+    setSoloBusy(true);
+    try {
+      if (solo) {
+        router.push(`/(app)/ride/${solo.id}`);
+        return;
+      }
+      const token = await requireToken();
+      const draft = await createRide(token, { title: t('solo.title'), visibility: SOLO });
+      await startRide(token, draft.id);
+      router.push(`/(app)/ride/${draft.id}`);
+    } catch (error) {
+      setErrorKey(rideErrorKey(error));
+    } finally {
+      setSoloBusy(false);
+    }
+  };
   const upcoming = rides
     .filter((ride) => ride.status === 'draft')
     .sort((a, b) => (a.starts_at ?? a.created_at).localeCompare(b.starts_at ?? b.created_at));
@@ -126,6 +155,19 @@ export default function HomeScreen() {
           </Pressable>
         </View>
 
+        <Pressable
+          accessibilityRole="button"
+          disabled={soloBusy}
+          onPress={() => void onSolo()}
+          style={({ pressed }) => [styles.solo, pressed && styles.pressed]}
+        >
+          <View style={styles.soloText}>
+            <Text style={styles.soloLabel}>{solo ? t('solo.resume') : t('solo.start')}</Text>
+            <Text style={styles.soloHint}>{t('solo.hint')}</Text>
+          </View>
+          <Text style={styles.soloChevron}>→</Text>
+        </Pressable>
+
         {errorKey ? <Text style={styles.error}>{t(errorKey)}</Text> : null}
 
         {live ? (
@@ -149,7 +191,9 @@ export default function HomeScreen() {
                     : '—'
                 }
               />
-              <Tile label={t('ride.invite.label')} value={live.code} />
+              {live.visibility === SOLO ? null : (
+                <Tile label={t('ride.invite.label')} value={live.code} />
+              )}
             </View>
             <Pressable
               accessibilityRole="button"
@@ -335,6 +379,35 @@ const styles = StyleSheet.create({
   },
   pressedPrimary: {
     backgroundColor: colors.accentPressed,
+  },
+  solo: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+    borderWidth: 1,
+    borderColor: colors.accent,
+    borderRadius: radius.lg,
+    paddingVertical: space.md,
+    paddingHorizontal: space.md,
+  },
+  soloText: {
+    flex: 1,
+    gap: 2,
+  },
+  soloLabel: {
+    color: colors.text,
+    fontFamily: fonts.sansBold,
+    fontSize: 16,
+  },
+  soloHint: {
+    color: colors.muted,
+    fontFamily: fonts.sans,
+    fontSize: 13,
+  },
+  soloChevron: {
+    color: colors.accent,
+    fontFamily: fonts.sansBold,
+    fontSize: 18,
   },
   liveCard: {
     backgroundColor: colors.surface,

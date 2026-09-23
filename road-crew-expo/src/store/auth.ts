@@ -361,9 +361,17 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 }));
 
-/** What the app offers. What it allows is decided by the server. */
+/**
+ * What the app offers. What it allows is decided by the server.
+ *
+ * `pro` rather than `plan === 'pro'`, and the difference is a whole feature:
+ * a rider whose club spent its affiliate till on them is entitled with their
+ * plan still reading "free", because RevenueCat owns that column and would
+ * overwrite anything we wrote to it. The server computes the entitlement from
+ * both and every screen has to read that one answer.
+ */
 export function useIsPro(): boolean {
-  return useAuthStore((state) => state.profile?.plan === 'pro');
+  return useAuthStore((state) => state.profile?.pro === true);
 }
 
 export function isAuthReady(

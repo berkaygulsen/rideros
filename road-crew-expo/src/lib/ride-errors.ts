@@ -32,6 +32,27 @@ const byReason: Partial<Record<ApiErrorReason, string>> = {
   ride_full_free: "paywall.errors.rideFullFree",
   history_too_old: "paywall.errors.historyTooOld",
   schedule_not_found: "paywall.errors.scheduleNotFound",
+  bike_not_found: "garage.errors.bikeNotFound",
+  bike_limit: "garage.errors.bikeLimit",
+  reminder_not_found: "garage.errors.reminderNotFound",
+  reminder_kind: "garage.errors.reminderKind",
+  reminder_axis: "garage.errors.reminderAxis",
+  expense_not_found: "garage.errors.expenseNotFound",
+  hazard_not_found: "hazard.errors.notFound",
+  hazard_own_pin: "hazard.errors.ownPin",
+  hazard_kind: "hazard.errors.kind",
+  // The volunteer pool, the partner network and the club till. Each says the
+  // one thing the rider can do about it, because "something went wrong" on a
+  // hard shoulder is worse than no message at all.
+  angel_off: "angel.errors.off",
+  angel_throttled: "angel.errors.throttled",
+  alert_closed: "angel.errors.answered",
+  partner_not_found: "help.errors.notFound",
+  partner_not_called: "help.errors.callFirst",
+  partner_rating: "help.errors.rating",
+  call_throttled: "help.errors.calledRecently",
+  no_credit: "till.errors.noCredit",
+  credit_grantee: "till.errors.notAMember",
   database_unavailable: "errors.serverBusy",
   redis_unavailable: "errors.serverBusy",
 };

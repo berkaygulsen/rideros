@@ -11,6 +11,12 @@ type RiderRailProps = {
   unit: UnitSystem;
   /** Epoch milliseconds, passed in so every card ages on the same tick. */
   now: number;
+  /**
+   * Riders whose gap off the front has held long enough to be real, rather
+   * than merely large. A card in this set is drawn in danger colours; one
+   * that is only lagging stays amber, and the difference is the point.
+   */
+  detachedIds?: readonly string[];
   /** Opens the full member list, where the roles and actions live. */
   onPress: () => void;
 };
@@ -20,23 +26,25 @@ type RiderRailProps = {
  * to back. It answers "is everyone still here" in a glance, which is the only
  * question worth asking a phone while riding.
  */
-export function RiderRail({ rows, unit, now, onPress }: RiderRailProps) {
+export function RiderRail({ rows, unit, now, detachedIds, onPress }: RiderRailProps) {
   const { t } = useTranslation();
   if (rows.length === 0) {
     return null;
   }
+  const detached = new Set(detachedIds ?? []);
 
   return (
     <View style={styles.rail}>
       {rows.map((row) => {
-        const warn = row.lagging || !row.online;
+        const gone = detached.has(row.id);
+        const warn = row.lagging || !row.online || gone;
         return (
           <Pressable
             key={row.id}
             accessibilityRole="button"
             accessibilityLabel={`${row.name}, ${label(row, unit, now, t)}`}
             onPress={onPress}
-            style={[styles.card, warn && styles.cardWarn]}
+            style={[styles.card, warn && styles.cardWarn, gone && styles.cardGone]}
           >
             <View style={[styles.avatar, row.isSelf && styles.avatarSelf]}>
               <Text
@@ -52,6 +60,11 @@ export function RiderRail({ rows, unit, now, onPress }: RiderRailProps) {
             <Text style={styles.name} numberOfLines={1}>
               {row.first}
             </Text>
+            {row.duty ? (
+              <Text style={styles.duty} numberOfLines={1}>
+                {t(`crew.duty.${row.duty}.short`)}
+              </Text>
+            ) : null}
             <Text
               style={[styles.gap, row.isSelf && styles.textSelf, warn && styles.textWarn]}
               numberOfLines={1}
@@ -103,6 +116,15 @@ const styles = StyleSheet.create({
   },
   cardWarn: {
     borderColor: colors.accent,
+  },
+  cardGone: {
+    borderColor: colors.danger,
+  },
+  duty: {
+    color: colors.accent,
+    fontFamily: fonts.monoMedium,
+    fontSize: 9,
+    letterSpacing: 0.8,
   },
   avatar: {
     width: 28,

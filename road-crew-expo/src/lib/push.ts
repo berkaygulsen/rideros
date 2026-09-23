@@ -76,9 +76,19 @@ export async function unregisterPush(): Promise<void> {
 }
 
 export type PushPayload = {
-  type?: 'sos' | 'ride_started' | 'ride_ended' | 'club_post' | 'club_ride';
+  type?: 'sos' | 'ride_started' | 'ride_ended' | 'club_post' | 'club_ride' | 'angel_call';
   ride_id?: string;
   club_id?: string;
+  /**
+   * The volunteer call. `alert_id` is the whole capability -- it is how the
+   * answer screen identifies the alert -- and `distance_m` and `bearing` are
+   * deliberately all the geography it carries. There are no coordinates in
+   * this payload, not even rounded ones: the casualty's position is opened by
+   * answering, and only to whoever answers first. See angel/[alertId].tsx.
+   */
+  alert_id?: string;
+  distance_m?: number;
+  bearing?: number;
 };
 
 export function payloadOf(response: Notifications.NotificationResponse): PushPayload {

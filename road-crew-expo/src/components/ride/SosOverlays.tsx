@@ -98,12 +98,19 @@ export function SosIncoming({
   note,
   canLocate,
   onShowOnMap,
+  onGoing,
   onDismiss,
 }: {
   name: string;
   note: string;
   canLocate: boolean;
   onShowOnMap: () => void;
+  /**
+   * "I am on my way." The first answer stops the alert climbing outwards,
+   * which is the difference between one friend turning up and the rider's
+   * mother being woken about a crash somebody is already at.
+   */
+  onGoing: () => void;
   onDismiss: () => void;
 }) {
   const { t } = useTranslation();
@@ -115,9 +122,16 @@ export function SosIncoming({
         </Text>
         <Text style={styles.incomingTitle}>{t('ride.sos.alert', { name })}</Text>
         <Text style={styles.incomingBody}>{note || t('ride.sos.alertBody')}</Text>
+        <Pressable accessibilityRole="button" onPress={onGoing} style={styles.incomingPrimary}>
+          <Text style={styles.incomingPrimaryLabel}>{t('ride.sos.going')}</Text>
+        </Pressable>
         {canLocate ? (
-          <Pressable accessibilityRole="button" onPress={onShowOnMap} style={styles.incomingPrimary}>
-            <Text style={styles.incomingPrimaryLabel}>{t('ride.sos.showOnMap')}</Text>
+          <Pressable
+            accessibilityRole="button"
+            onPress={onShowOnMap}
+            style={styles.incomingSecondary}
+          >
+            <Text style={styles.incomingSecondaryLabel}>{t('ride.sos.showOnMap')}</Text>
           </Pressable>
         ) : null}
         <Pressable

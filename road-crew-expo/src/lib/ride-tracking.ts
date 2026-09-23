@@ -5,6 +5,7 @@ import { Platform } from "react-native";
 
 import i18n from "@/i18n";
 import { ApiError, getLocations, getRide, putLocation } from "@/lib/api";
+import { shouldQueue } from "@/lib/offline";
 import { formation } from "@/lib/group";
 import {
   endRideActivity,
@@ -13,6 +14,9 @@ import {
   startRideActivity,
   updateRideActivity,
 } from "@/lib/live-activity";
+import { cacheTrace, queueFix, takeQueuedFixes } from "@/lib/offline-store";
+import { observe, resetRoadWatch } from "@/lib/road-watch";
+import { startTelemetry, stopTelemetry } from "@/lib/telemetry";
 import { getAccessToken, supabase } from "@/lib/supabase";
 
 const TASK = "rider-os-ride-location";
@@ -71,15 +75,30 @@ TaskManager.defineTask<{ locations: Location.LocationObject[] }>(
     // Only the newest fix matters: the map shows where the rider is now, and the
     // server throttles anything faster than it wants anyway.
     const fix = data.locations[data.locations.length - 1];
+    // The road ahead: hazards, the weather up the route, what is left in the
+    // tank. It runs here, before the fix is posted, because this task is the
+    // only thing still running with the screen off and a warning a rider
+    // hears only when they unlock the phone is not a warning.
+    const rangeKm = watchRoad(fix, token);
+    // The trace, kept locally before anything is sent. It is what the ride
+    // screen draws when there is no signal -- over a blank map, because
+    // react-native-maps cannot cache tiles. See src/lib/offline.ts.
+    await cacheTrace({ lat: fix.coords.latitude, lng: fix.coords.longitude }).catch(() => {});
+    const body = {
+      lat: fix.coords.latitude,
+      lng: fix.coords.longitude,
+      heading: normalizeHeading(fix.coords.heading),
+      speed: normalizeSpeed(fix.coords.speed),
+      accuracy: fix.coords.accuracy ?? undefined,
+      range_km: rangeKm ?? undefined,
+      ts: Math.round(fix.timestamp),
+    };
     try {
-      await putLocation(token, rideId, {
-        lat: fix.coords.latitude,
-        lng: fix.coords.longitude,
-        heading: normalizeHeading(fix.coords.heading),
-        speed: normalizeSpeed(fix.coords.speed),
-        accuracy: fix.coords.accuracy ?? undefined,
-        ts: Math.round(fix.timestamp),
-      });
+      await putLocation(token, rideId, body);
+      // The signal is back. Anything the valley swallowed goes now, oldest
+      // first; stale fixes are dropped rather than sent, or the group map
+      // would draw the rider coming back out of the tunnel backwards.
+      await flushQueued(token, rideId);
     } catch (err) {
       if (isRideOver(err)) {
         // The ride finished while the app was not running, so nothing will ever
@@ -88,14 +107,68 @@ TaskManager.defineTask<{ locations: Location.LocationObject[] }>(
         await stopRideTracking();
         return;
       }
-      // A dropped fix is not worth retrying: another one is seconds away.
-      console.warn("location post failed", err);
+      if (shouldQueue(err instanceof ApiError ? err.status : null)) {
+        // No reply at all: the request never arrived, so the fix is worth
+        // keeping. An HTTP answer of any kind is not -- a 500 will be
+        // answered the same way by the next fix, seconds from now.
+        await queueFix({ rideId, ...body }).catch(() => {});
+      } else {
+        console.warn("location post failed", err);
+      }
     }
     // Last, and never in the way: the lock screen is the least important thing
     // this task does.
     await refreshRideActivity(token, rideId);
   },
 );
+
+/**
+ * Sends what the valley swallowed. Best effort in both directions: a flush
+ * that fails drops those fixes rather than putting them back, because they
+ * are one of a stream arriving every few seconds and retrying them forever
+ * costs more battery than they are worth.
+ */
+async function flushQueued(token: string, rideId: string): Promise<void> {
+  try {
+    const pending = await takeQueuedFixes(rideId);
+    for (const fix of pending) {
+      await putLocation(token, rideId, {
+        lat: fix.lat,
+        lng: fix.lng,
+        heading: fix.heading,
+        speed: fix.speed,
+        accuracy: fix.accuracy,
+        ts: fix.ts,
+      });
+    }
+  } catch (err) {
+    console.warn("offline flush failed", err);
+  }
+}
+
+/**
+ * Hands the fix to the road watch, and never lets it break the ride.
+ *
+ * Everything it does is a nicety next to reporting a position: if the hazard
+ * fetch throws, the weather service is down or there is no speech engine on
+ * the device, the rider is still on the map and still has SOS.
+ */
+function watchRoad(fix: Location.LocationObject, token: string): number | null {
+  try {
+    return observe(
+      {
+        lat: fix.coords.latitude,
+        lng: fix.coords.longitude,
+        heading: normalizeHeading(fix.coords.heading),
+        speed: normalizeSpeed(fix.coords.speed),
+      },
+      token,
+    );
+  } catch (err) {
+    console.warn("road watch failed", err);
+    return null;
+  }
+}
 
 /** True when the server will not accept fixes for this ride again. */
 function isRideOver(error: unknown): boolean {
@@ -267,6 +340,13 @@ export async function startRideTracking(
   mode: TrackingMode,
 ): Promise<void> {
   await AsyncStorage.setItem(RIDE_KEY, rideId);
+  // The accelerometer starts with the GPS, not with the ride screen: a rider
+  // who has come off is not looking at their phone, and a crash detector that
+  // only runs in the foreground is one that works on the sofa.
+  const accessToken = await getAccessToken();
+  if (accessToken) {
+    await startTelemetry(rideId, accessToken);
+  }
   if (await Location.hasStartedLocationUpdatesAsync(TASK)) {
     await Location.stopLocationUpdatesAsync(TASK);
   }
@@ -291,6 +371,13 @@ export async function startRideTracking(
 }
 
 export async function stopRideTracking(): Promise<void> {
+  // Yesterday's pins, yesterday's kilometres and anything half-spoken go with
+  // the ride that produced them.
+  resetRoadWatch();
+  // Including the ring buffer: a minute of telemetry from a ride that is over
+  // has nothing to be evidence of, and keeping it would mean the one place it
+  // lives stops being "only while something might happen".
+  stopTelemetry();
   await AsyncStorage.removeItem(RIDE_KEY);
   await AsyncStorage.removeItem(ACTIVITY_KEY);
   clearRideSos();

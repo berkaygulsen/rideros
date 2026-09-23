@@ -16,7 +16,7 @@ export default function ProfileScreen() {
   const { t } = useTranslation();
   const profile = useAuthStore((state) => state.profile);
   const unit = profile?.unit_system ?? 'metric';
-  const isPro = profile?.plan === 'pro';
+  const isPro = profile?.pro === true;
   const [stats, setStats] = useState<RideStats | null>(null);
 
   useFocusEffect(
@@ -52,6 +52,8 @@ export default function ProfileScreen() {
           </Text>
           <Text style={styles.plan}>
             {(isPro ? t('account.planPro') : t('account.planFree')).toLocaleUpperCase('tr')}
+            {' · '}
+            {t('respect.short', { n: profile?.respect ?? 0 }).toLocaleUpperCase('tr')}
           </Text>
         </View>
       </View>
@@ -79,7 +81,13 @@ export default function ProfileScreen() {
       ) : null}
 
       <View style={styles.rows}>
+        {/* Above the garage, because the day a rider needs this is not a day
+            they want to hunt for it. */}
+        <NavRow label={t('help.title')} onPress={() => router.push('/(app)/help')} />
+        <NavRow label={t('respect.title')} onPress={() => router.push('/(app)/respect')} />
+        <NavRow label={t('garage.title')} onPress={() => router.push('/(app)/garage')} />
         <NavRow label={t('account.myHistory')} onPress={() => router.push('/(app)/history')} />
+        <NavRow label={t('segments.title')} onPress={() => router.push('/(app)/segments')} />
         <NavRow
           label={t('home.schedules')}
           onPress={() => router.push('/(app)/schedules')}

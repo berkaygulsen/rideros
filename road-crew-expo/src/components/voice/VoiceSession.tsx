@@ -21,6 +21,7 @@ import {
 } from 'livekit-client';
 
 import { Button } from '@/components/ui/Button';
+import { setGroupSpeaking } from '@/lib/voice-activity';
 import { colors, fonts, radius, space, type } from '@/theme/tokens';
 
 const AUDIO_CAPTURE: AudioCaptureOptions = {
@@ -180,6 +181,20 @@ function VoiceControls({
   // at a glance. Someone else speaking beats your own voice: hearing yourself
   // is not news, and on a shared channel the question is always who is talking.
   const talker = speaking.find((p) => !p.isLocal) ?? speaking[0];
+
+  // The one place the app can learn that someone has the channel. The hazard
+  // voice waits on this: a rider mid-sentence to their group must not be
+  // talked over by a machine saying "radar in one kilometre".
+  //
+  // Only other riders count. Hearing the app duck out of your own voice would
+  // mean a rider who talks a lot never gets a warning at all.
+  const othersSpeaking = speaking.some((p) => !p.isLocal);
+  useEffect(() => {
+    setGroupSpeaking(othersSpeaking);
+  }, [othersSpeaking]);
+  // And the channel going away is silence, not a permanently blocked queue.
+  useEffect(() => () => setGroupSpeaking(false), []);
+
   const speakingLabel = talker
     ? talker.isLocal
       ? t('voice.youSpeaking')

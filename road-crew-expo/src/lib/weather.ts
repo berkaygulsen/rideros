@@ -175,9 +175,13 @@ export async function fetchWeather(
   if (fix.heading != null && Number.isFinite(fix.heading)) {
     points.push(pointAhead(fix, fix.heading, lookAheadKm));
   }
+  // Two decimals is ~1.1 km, which a weather model's grid cannot tell apart
+  // anyway, and it is the same coarsening the road-angel pool uses. Four
+  // decimals would hand a third party the rider's position to eleven metres
+  // for nothing in return.
   const query = new URLSearchParams({
-    latitude: points.map((p) => p.lat.toFixed(4)).join(','),
-    longitude: points.map((p) => p.lng.toFixed(4)).join(','),
+    latitude: points.map((p) => p.lat.toFixed(2)).join(','),
+    longitude: points.map((p) => p.lng.toFixed(2)).join(','),
     current: 'temperature_2m,wind_speed_10m,wind_gusts_10m',
     hourly: 'precipitation,precipitation_probability',
     forecast_hours: String(HORIZON_H + 1),

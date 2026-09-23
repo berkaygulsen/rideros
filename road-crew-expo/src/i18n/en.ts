@@ -141,7 +141,7 @@ export const en = {
     sectionRoad: "Road intelligence",
     voiceWarnings: "Spoken warnings",
     voiceWarningsHint:
-      "Hazards, rain and fuel are read out in the helmet. They wait for a gap when someone in the group is talking.",
+      "Hazards, rain and fuel are read out in the helmet. They wait for a gap when someone in the group is talking. The app does not listen to you: report with the warning button on the ride screen.",
     hazardsEnabled: "Hazard map",
     hazardsEnabledHint:
       "See the speed traps, crashes and spills on your road, and report one with a single tap.",

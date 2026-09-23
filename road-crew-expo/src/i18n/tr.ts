@@ -142,7 +142,7 @@ export const tr = {
     sectionRoad: "Yol zekâsı",
     voiceWarnings: "Sesli uyarılar",
     voiceWarningsHint:
-      "Tehlike, yağmur ve yakıt uyarıları kask içinde seslendirilir. Grupta biri konuşurken sıraya girer.",
+      "Tehlike, yağmur ve yakıt uyarıları kask içinde seslendirilir. Grupta biri konuşurken sıraya girer. Uygulama seni dinlemez: bildirmek için sürüş ekranındaki ⚠ düğmesine bas.",
     hazardsEnabled: "Tehlike haritası",
     hazardsEnabledHint:
       "Yoldaki radar, kaza ve yağ pinlerini gör ve tek dokunuşla bildir.",

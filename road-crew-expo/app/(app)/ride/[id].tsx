@@ -837,11 +837,7 @@ export default function RideScreen() {
               {ride.title}
             </Text>
           </View>
-          {solo ? (
-            <View style={styles.topButton}>
-              <Text style={styles.topLabel}>{t('solo.badge')}</Text>
-            </View>
-          ) : (
+          {solo ? null : (
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={t('ride.members.title', { n: joinedCount })}
@@ -851,6 +847,17 @@ export default function RideScreen() {
               <Text style={styles.topLabel}>{joinedCount}</Text>
             </Pressable>
           )}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={isOwner ? t('ride.end') : t('ride.leave')}
+            onPress={isOwner ? onEnd : onLeave}
+            disabled={busy}
+            style={({ pressed }) => [styles.topButton, styles.topFinish, pressed && styles.topPressed]}
+          >
+            <Text style={[styles.topLabel, styles.topFinishLabel]}>
+              {isOwner ? t('ride.end') : t('ride.leave')}
+            </Text>
+          </Pressable>
         </View>
 
         <LiveStats
@@ -1418,6 +1425,15 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  topFinish: {
+    borderColor: colors.danger,
+  },
+  topFinishLabel: {
+    color: colors.danger,
+  },
+  topPressed: {
+    opacity: 0.6,
   },
   topStatus: {
     flex: 1,

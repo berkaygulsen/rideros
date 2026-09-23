@@ -16,6 +16,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Composer } from '@/components/club/Composer';
 import { PostItem } from '@/components/club/PostItem';
 import { Button } from '@/components/ui/Button';
+import { goBack } from '@/components/ui/ScreenHeader';
 import { useClubSocket } from '@/hooks/useClubSocket';
 import {
   atLeast,
@@ -206,7 +207,7 @@ export default function ClubScreen() {
   if (!club) {
     return (
       <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
-        <Button label={t('common.back')} variant="ghost" onPress={() => router.back()} />
+        <Button label={t('common.back')} variant="ghost" onPress={() => goBack()} />
         <Text style={styles.wait}>{errorKey ? t(errorKey) : t('common.loading')}</Text>
       </SafeAreaView>
     );
@@ -221,9 +222,13 @@ export default function ClubScreen() {
         <View style={styles.header}>
           <Pressable
             accessibilityRole="button"
-            onPress={() => router.back()}
-            style={styles.headerText}
+            accessibilityLabel={t('common.back')}
+            onPress={() => goBack()}
+            style={styles.back}
           >
+            <Text style={styles.backLabel}>←</Text>
+          </Pressable>
+          <View style={styles.headerText}>
             <Text style={styles.headerTitle} numberOfLines={1}>
               {club.name}
             </Text>
@@ -231,7 +236,7 @@ export default function ClubScreen() {
               {t('club.members', { n: club.member_count })} ·{' '}
               <Text style={styles.headerRole}>{t(`club.role.${club.role}`)}</Text>
             </Text>
-          </Pressable>
+          </View>
           {canModerate ? (
             <Pressable
               accessibilityRole="button"
@@ -381,6 +386,22 @@ const styles = StyleSheet.create({
     gap: space.md,
     paddingHorizontal: space.md,
     paddingTop: space.sm,
+  },
+  back: {
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius.sm,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  backLabel: {
+    color: colors.text,
+    fontFamily: fonts.sans,
+    fontSize: 20,
+    lineHeight: 22,
   },
   headerText: {
     flex: 1,

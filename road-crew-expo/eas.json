@@ -1,0 +1,53 @@
+{
+  "cli": {
+    "version": ">= 16.0.0",
+    "appVersionSource": "local"
+  },
+  "build": {
+    "development": {
+      "developmentClient": true,
+      "distribution": "internal",
+      "env": {
+        "EXPO_PUBLIC_API_URL": "http://192.168.20.212:8080",
+        "EXPO_PUBLIC_LIVEKIT_URL": "ws://192.168.20.212:7880",
+        "EXPO_PUBLIC_SUPABASE_URL": "https://mifuqeyzgljinzckfcvu.supabase.co",
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "sb_publishable_xqD-bPViXrSh4NCIvxm6eg_PX9Iaid-",
+        "EXPO_PUBLIC_REVENUECAT_IOS_KEY": "appl_fdzlcfntcRJWoBZsKTkpEtfHcYq"
+      }
+    },
+    "preview": {
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      },
+      "ios": {
+        "simulator": false
+      },
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://api.rideros.com.tr",
+        "EXPO_PUBLIC_LIVEKIT_URL": "wss://lk.rideros.com.tr",
+        "EXPO_PUBLIC_SUPABASE_URL": "https://mifuqeyzgljinzckfcvu.supabase.co",
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "sb_publishable_xqD-bPViXrSh4NCIvxm6eg_PX9Iaid-",
+        "EXPO_PUBLIC_REVENUECAT_IOS_KEY": "appl_fdzlcfntcRJWoBZsKTkpEtfHcYq"
+      }
+    },
+    "production": {
+      "autoIncrement": true,
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://api.rideros.com.tr",
+        "EXPO_PUBLIC_LIVEKIT_URL": "wss://lk.rideros.com.tr",
+        "EXPO_PUBLIC_SUPABASE_URL": "https://mifuqeyzgljinzckfcvu.supabase.co",
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "sb_publishable_xqD-bPViXrSh4NCIvxm6eg_PX9Iaid-",
+        "EXPO_PUBLIC_REVENUECAT_IOS_KEY": "appl_fdzlcfntcRJWoBZsKTkpEtfHcYq"
+      }
+    }
+  },
+  "submit": {
+    "production": {
+      "ios": {
+        "ascAppId": "6811444430",
+        "appleTeamId": "5BB8Q38W7X"
+      }
+    }
+  }
+}

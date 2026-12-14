@@ -115,7 +115,7 @@
       <td>Showing a hazard to the rider coming up behind you, and working out whether it is still there. See <a href="#hazards">section 6</a>.</td>
     </tr>
     <tr>
-      <td><strong>Ride telemetry:</strong> the greatest left and right lean angle per ride, counts of harsh braking and harsh acceleration, a safety score, and a smoothness score on segment passes</td>
+      <td><strong>Ride telemetry:</strong> counts of harsh braking and harsh acceleration per ride, a safety score, and a smoothness score on segment passes</td>
       <td>Your ride summary and the club smoothness boards. These are worked out on your phone; only the resulting numbers reach the server.</td>
     </tr>
     <tr>
@@ -123,7 +123,7 @@
       <td>So a call for help can reach them when nobody else answers.</td>
     </tr>
     <tr>
-      <td><strong>SOS record and crash black box:</strong> whether the call was raised by hand or by crash detection, its position and note; and, <strong>only when a call is raised</strong>, samples of speed, lean angle and position from roughly the 60 seconds before it</td>
+      <td><strong>SOS record and crash black box:</strong> whether the call was raised by hand or by crash detection, its position and note; and, <strong>only when a call is raised</strong>, samples of speed and position from roughly the 60 seconds before it</td>
       <td>Getting help to you, and making it possible to understand afterwards what happened. See <a href="#telemetry">section 7</a>.</td>
     </tr>
     <tr>
@@ -153,7 +153,7 @@
   city, phone, email and free text you type into the <a href="/en/partner">partner</a> and
   <a href="/en/club-program">club and creator</a> forms are processed only to assess that
   application and reply to you; they create no account, go on no marketing list, and are
-  deleted once the application has been decided.</p>
+  deleted automatically <strong>within six months at the latest</strong>.</p>
 
   <h2 id="location">3. Location data</h2>
   <p>Location is the most sensitive thing Rider OS handles, so it gets its own section.</p>
@@ -242,13 +242,16 @@
   <p>This is the part of the app that could produce the most data and sends the
   least.</p>
   <ul>
-    <li><strong>Measurement happens on the phone.</strong> Lean angle, speed and riding
+    <li><strong>Measurement happens on the phone.</strong> Speed and riding
     character are read from your device's sensors and worked out on the device. What
-    reaches the server is not a raw sensor stream but a handful of numbers per ride: the
-    greatest left and right lean, harsh braking and acceleration counts, a safety
-    score.</li>
+    reaches the server is not a raw sensor stream but a handful of numbers per ride:
+    harsh braking and acceleration counts, and a safety score.</li>
+    <li><strong>We do not measure lean angle.</strong> We used to. We took it out:
+    what gets measured gets chased, and showing a rider how far over they got is an
+    instruction to go further. It is not calculated on the phone, not recorded and
+    not sent.</li>
     <li><strong>The black box is not a continuous recording.</strong> The last 60 seconds
-    of speed, lean and position live in a ring buffer in the phone's memory and are
+    of speed and position live in a ring buffer in the phone's memory and are
     constantly overwritten. <strong>That ring is written to the server only when a call
     for help is raised.</strong> A ride where nothing goes wrong leaves no telemetry on
     the server at all.</li>
@@ -264,7 +267,7 @@
     ladder.</strong> It cannot ring a number it has never heard of. In return, no
     endpoint returns another rider's contacts: the group is told that a contact was
     reached, never who they are or what their number is.</li>
-    <li><strong>Your calibration and sensitivity settings stay on the phone.</strong></li>
+    <li><strong>Your sensitivity setting stays on the phone.</strong></li>
   </ul>
 
   <h2 id="tracking">8. The "watch me" tracking link</h2>
@@ -349,8 +352,8 @@
     <li><strong>Location (during a ride, including in the background):</strong> for the
     live map, hazard warnings, crash detection and SOS. You can decline it; voice still
     works, you just do not appear on the map and cannot get position-based warnings.</li>
-    <li><strong>Motion and fitness sensors (accelerometer, gyroscope):</strong> for lean
-    angle, riding character and crash detection. You can turn this off in settings; the
+    <li><strong>Motion and fitness sensors (accelerometer):</strong> for riding
+    character and crash detection. You can turn this off in settings; the
     data is processed on your phone.</li>
     <li><strong>Notifications:</strong> for ride, reminder and SOS alerts. On Android it
     is also needed for the ongoing notification shown while voice runs in the
@@ -423,8 +426,11 @@
     30 minutes. An expired report is shown to nobody and is deleted entirely after
     7 days. The permanent layer of fixed cameras and chronic black spots is not tied to
     a person.</li>
-    <li><strong>Crash black box:</strong> written only when a help call is raised; once
-    written, kept until your account is deleted. You can ask for it to go sooner.</li>
+    <li><strong>Crash black box:</strong> written only when a help call is raised; deleted
+    automatically <strong>two years</strong> after it was written. After a road accident
+    the legal process and the insurance claim almost always start inside the first year;
+    the second is the buffer for a file that moves slowly. Deleting your account, or
+    asking for it to go sooner, removes it earlier.</li>
     <li><strong>Emergency contacts:</strong> until you delete them or your account.</li>
     <li><strong>Tracking links:</strong> 12 hours by default, 24 at the most; the position
     stops when the ride ends. Revoked and expired records are deleted after 7 days.</li>
@@ -432,6 +438,9 @@
     pool.</li>
     <li><strong>Push tokens:</strong> removed when you sign out, turn notifications off or
     delete your account.</li>
+    <li><strong>Website application forms:</strong> deleted automatically <strong>six
+    months</strong> after the application arrives — sooner if it has been decided before
+    then.</li>
     <li><strong>Technical logs:</strong> rotate out automatically after a short period.</li>
   </ul>
   <p><strong>You can delete your account inside the app: Account → Delete account.</strong>

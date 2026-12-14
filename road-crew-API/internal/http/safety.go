@@ -482,11 +482,9 @@ func (s *Server) handleSetTelemetry(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var body struct {
-		Score        int32   `json:"score"`
-		HarshBrakes  int32   `json:"harsh_brakes"`
-		HarshAccels  int32   `json:"harsh_accels"`
-		MaxLeanLeft  float64 `json:"max_lean_left_deg"`
-		MaxLeanRight float64 `json:"max_lean_right_deg"`
+		Score       int32 `json:"score"`
+		HarshBrakes int32 `json:"harsh_brakes"`
+		HarshAccels int32 `json:"harsh_accels"`
 		// Optional: an older build does not send it, and a ride with no top
 		// speed on file stays on the boards rather than being assumed fast.
 		MaxSpeedMs *float64 `json:"max_speed_ms"`
@@ -502,12 +500,10 @@ func (s *Server) handleSetTelemetry(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	err := s.Safety.SetTelemetry(r.Context(), userID, rideID, safety.Telemetry{
-		Score:        body.Score,
-		HarshBrakes:  body.HarshBrakes,
-		HarshAccels:  body.HarshAccels,
-		MaxLeanLeft:  body.MaxLeanLeft,
-		MaxLeanRight: body.MaxLeanRight,
-		MaxSpeedMs:   body.MaxSpeedMs,
+		Score:       body.Score,
+		HarshBrakes: body.HarshBrakes,
+		HarshAccels: body.HarshAccels,
+		MaxSpeedMs:  body.MaxSpeedMs,
 	})
 	if err != nil {
 		writeDomainError(w, err)
@@ -527,15 +523,13 @@ func (s *Server) handleGetTelemetry(w http.ResponseWriter, r *http.Request) {
 		writeDomainError(w, err)
 		return
 	}
-	// Nulls all the way down for a ride from before this feature, or one
-	// whose rider never calibrated. That has to read as "no score" rather
-	// than as zero, which would look like the worst ride ever recorded.
+	// Nulls all the way down for a ride from before this feature, or one too
+	// short to score. That has to read as "no score" rather than as zero,
+	// which would look like the worst ride ever recorded.
 	writeJSON(w, http.StatusOK, map[string]any{
-		"score":              row.SafetyScore,
-		"harsh_brakes":       row.HarshBrakes,
-		"harsh_accels":       row.HarshAccels,
-		"max_lean_left_deg":  row.MaxLeanLeftDeg,
-		"max_lean_right_deg": row.MaxLeanRightDeg,
+		"score":        row.SafetyScore,
+		"harsh_brakes": row.HarshBrakes,
+		"harsh_accels": row.HarshAccels,
 	})
 }
 

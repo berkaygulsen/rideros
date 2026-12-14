@@ -408,7 +408,21 @@ Konum yalnız ride `live` iken ve **joined** üye için çalışır. Ham GPS Pos
 
 **`GET /v1/rides/{id}/ws`** — WebSocket. Canlı haritanın asıl kanalı: konum + SOS + üyelik + ride durumu tek yerden.
 
-Handshake auth: `Authorization: Bearer …` header’ı, ya da header eklenemiyorsa `?access_token=<jwt>`. Yetki upgrade’den **önce** kontrol edilir, dolayısıyla üye olmayan gerçek bir HTTP hatası görür.
+Handshake auth: **tek kullanımlık ticket**. React Native WebSocket handshake’ine header koyamadığı için query string’e bir şey koymak zorunda; oraya bearer token koymak, nginx erişim loglarına bir saatlik tam yetkili token yazmak demekti.
+
+**`POST /v1/rides/{id}/ws/ticket`** — normal, kimliği doğrulanmış bir istek (bearer token `Authorization` header’ında). `201`:
+
+```json
+{"ticket":"…","expires_at":"2026-01-01T10:01:00Z"}
+```
+
+Ticket **60 saniye** yaşar, **bir kez** kullanılır (redeem satırı aynı ifadede siler) ve yalnız o kullanıcı + o ride için geçerlidir. Sunucu yalnızca SHA-256’sını tutar (`ws_tickets`, 0019). Soket: `?ticket=<ticket>`. Her yeniden bağlanma yeni ticket ister — eskisi tükenmiştir.
+
+Hatalar: `unauthorized/ticket_invalid` (tükenmiş, süresi geçmiş ya da hiç olmamış — üçü tek cevap), `forbidden/ticket_scope` (başka bir odanın ticket’ı).
+
+> **Geriye dönük uyumluluk (ponytail).** `?access_token=<jwt>` hâlâ kabul edilir; App Store/TestFlight’taki eski istemciler onu gönderiyor. 1.1 yaygınlaşınca `internal/http/auth.go`’daki `access_token` dalı ve bu not silinecek.
+
+Yetki (üyelik) ticket’tan bağımsız, upgrade’den **önce** kontrol edilir — dolayısıyla üye olmayan gerçek bir HTTP hatası görür. Ticket kim olduğunu ve hangi kapıya ait olduğunu söyler, yetki vermez.
 
 Sunucu → client (her biri tek satır JSON):
 
@@ -757,25 +771,28 @@ karşılığı telefonun kendi `sms:` bağlantısı — yaralı ama bilinci yeri
 motorcuyu kapsar, baygın olanı kapsamaz. Yükseltme yolu `internal/safety`
 içinde `ponytail:` ile yazılı.
 
-**Kara kutu.** Kaza anından önceki ~60 saniyenin hız/açı/konum kaydı. Telefonda
+**Kara kutu.** Kaza anından önceki ~60 saniyenin hız/konum kaydı. Telefonda
 halka tamponda tutulur, üzerine yazılır, **yalnız bir şey olunca** yazıya
 dökülür: hiçbir şey olmayan sürüş sunucuda hiç telemetri bırakmaz. En fazla
-1200 örnek; her örnek `{t, lat, lng, speed, lean}` ve `t` kaza anına göre
-negatif milisaniyedir (telefonun saatine bağlı olmasın diye).
+1200 örnek; her örnek `{t, lat, lng, speed}` ve `t` kaza anına göre
+negatif milisaniyedir (telefonun saatine bağlı olmasın diye). Yatış açısı
+kaldırıldı; eski bir istemcinin hâlâ yolladığı `lean` anahtarı okunmaz.
 
 | Method | Path | Not |
 |---|---|---|
 | POST | `/v1/safety/black-box` | tek başına yükleme; alarmla birlikte gönderilen kayıt için ayrı istek gerekmez |
 | GET | `/v1/safety/black-box?ride_id=` | yalnız kendi kayıtları |
 
-**Sürüş telemetrisi.** Ani fren, sert gaz sayıları ve maksimum yatış açıları
-`ride_sessions` üzerinde. Skoru telefon hesaplar; sunucuya yalnız beş sayı
-gelir, sayıların çıktığı örnekler telefondan hiç çıkmaz. Bu fazdan önceki bir
-sürüşte hepsi `null` — bu "skor yok" diye okunmalı, sıfır diye değil.
+**Sürüş telemetrisi.** Ani fren ve sert gaz sayıları `ride_sessions`
+üzerinde. Skoru telefon hesaplar; sunucuya yalnız dört sayı gelir, sayıların
+çıktığı örnekler telefondan hiç çıkmaz. Bu fazdan önceki bir sürüşte hepsi
+`null` — bu "skor yok" diye okunmalı, sıfır diye değil. Maksimum yatış açısı
+alanları `0020_drop_lean` ile düşürüldü: ölçülen şey hedefe dönüşür ve bir
+motorcuya kaç derece yattığını söylemek güvensiz sürüşü teşvik eder.
 
 | Method | Path | Not |
 |---|---|---|
-| PUT | `/v1/rides/{id}/telemetry` | `{"score","harsh_brakes","harsh_accels","max_lean_left_deg","max_lean_right_deg"}` |
+| PUT | `/v1/rides/{id}/telemetry` | `{"score","harsh_brakes","harsh_accels"}` |
 | GET | `/v1/rides/{id}/telemetry` | kendi satırı |
 
 **"Beni izle".** Aileye gönderilen, uygulama gerektirmeyen bağlantı. Token 32
@@ -1025,9 +1042,11 @@ Kulüp dışından biri normal kuralla, kod veya token ile katılır.
 
 ### Canlı akış
 
-**`GET /v1/clubs/{id}/ws`** — ride soketiyle aynı handshake (header ya da
-`?access_token=`). Yalnız **yazma yönünde**: akışın yukarı göndereceği bir şey
-yok, normal istek daha iyi yapar.
+**`GET /v1/clubs/{id}/ws`** — ride soketiyle aynı handshake: `POST
+/v1/clubs/{id}/ws/ticket` ile alınan tek kullanımlık ticket, `?ticket=` ile.
+Eski `?access_token=` yolu geriye dönük uyumluluk için hâlâ açık (yukarıdaki
+nota bak). Yalnız **yazma yönünde**: akışın yukarı göndereceği bir şey yok,
+normal istek daha iyi yapar.
 
 ```json
 {"type":"post","post":{ … }}

@@ -58,8 +58,8 @@
     <tr><td>Konum</td><td>Sürüş sırasındaki enlem, boylam, yön, hız, konum doğruluğu ve zaman damgası; sürüş sonrası saklanan seyreltilmiş rota çizgisi</td></tr>
     <tr><td>Araç ve garaj</td><td>Motorunun adı, markası, modeli, yılı, <strong>plakası (isteğe bağlı, boş bırakılabilir)</strong>, kilometresi, depo hacmi ve ortalama tüketimi; kilometre ve tarih bazlı bakım/evrak hatırlatıcıları (muayene, sigorta, kasko, MTV dahil); masraf kayıtları (başlık, tutar, para birimi, tarih, o günkü kilometre, not) ve eklediğin <strong>fatura fotoğrafları</strong>; motorunun son park konumu ve zamanı</td></tr>
     <tr><td>Yol ve tehlike bildirimleri</td><td>Bildirdiğin tehlikenin türü, konumu ve bildirdiğin andaki gidiş yönü; başka bir bildirime verdiğin "hâlâ var / yok" oyu</td></tr>
-    <tr><td>Telemetri ve sürüş davranışı</td><td>Sürüş başına en yüksek sol ve sağ yatış açısı, sert fren ve sert gaz sayısı, sürüş güvenlik skoru; segment geçişlerinde pürüzsüzlük puanı, sert olay sayısı ve en yüksek hız</td></tr>
-    <tr><td>Acil durum ve kaza</td><td>Acil durum kişilerinin adı, telefon numarası, yakınlık etiketi ve sırası; SOS kaydı (elle mi kaza algılamayla mı açıldığı, konumu, notu, hangi kademede olduğu, kimin yanıtladığı); <strong>kaza kara kutusu</strong> — yalnızca bir SOS açıldığında yazılan, kaza anından önceki yaklaşık 60 saniyenin zaman, konum, hız ve yatış açısı örnekleri</td></tr>
+    <tr><td>Telemetri ve sürüş davranışı</td><td>Sürüş başına sert fren ve sert gaz sayısı, sürüş güvenlik skoru; segment geçişlerinde pürüzsüzlük puanı, sert olay sayısı ve en yüksek hız</td></tr>
+    <tr><td>Acil durum ve kaza</td><td>Acil durum kişilerinin adı, telefon numarası, yakınlık etiketi ve sırası; SOS kaydı (elle mi kaza algılamayla mı açıldığı, konumu, notu, hangi kademede olduğu, kimin yanıtladığı); <strong>kaza kara kutusu</strong> — yalnızca bir SOS açıldığında yazılan, kaza anından önceki yaklaşık 60 saniyenin zaman, konum ve hız örnekleri</td></tr>
     <tr><td>Canlı takip ("beni izle") bağlantısı</td><td>Bağlantının hangi sürüşe ait olduğu, geçerlilik süresi, iptal zamanı ve bağlantı anahtarının <strong>yalnızca SHA-256 özeti</strong>; anahtarın kendisi hiçbir yerde saklanmaz</td></tr>
     <tr><td>Grup ve formasyon</td><td>Corner marking kayıtları (işaretin konumu, kimin durduğu, kimin geçtiği ve ne zaman), rol atamaları, yoklama</td></tr>
     <tr><td>Topluluk</td><td>Respect puanın ve puanı doğuran olaylar, rozetlerin, kulüp üyeliklerin, kulüp gönderilerin, yorumların ve beğenilerin, yaptığın şikâyet ve engelleme kayıtları</td></tr>
@@ -100,7 +100,7 @@
     oluşturulması</li>
     <li>Tehlike bildirimlerinin diğer motorculara gösterilmesi, oylarla güncelliğinin
     denetlenmesi ve yalnızca senin gittiğin yöne uyan bildirimlerin seslendirilmesi</li>
-    <li>Yatış açısı, sürüş skoru ve pürüzsüzlük ölçümlerinin sürüş özetinde ve
+    <li>Sürüş skoru ve pürüzsüzlük ölçümlerinin sürüş özetinde ve
     tablolarda gösterilmesi</li>
     <li>Kaza algılama, kademeli yardım çağrısı ve acil durum kişilerine ulaşılması</li>
     <li>Kaza sonrasında ne olduğunun anlaşılabilmesi ve talebin hâlinde sigorta veya
@@ -200,12 +200,14 @@
     kronik kaza kara noktalarından oluşan kalıcı katman süresizdir, ancak bu katman
     kişiye bağlı değildir. Hesabını sildiğinde bildirimin ayakta kalır, fakat
     <strong>seninle bağı koparılır</strong>.</li>
-    <li><strong>Telemetri (yatış açısı, sürüş skoru, pürüzsüzlük):</strong> ait olduğu
+    <li><strong>Telemetri (sürüş skoru, pürüzsüzlük):</strong> ait olduğu
     sürüş kaydıyla birlikte, hesap silinene kadar.</li>
     <li><strong>Kaza kara kutusu:</strong> yalnızca bir SOS açıldığında yazılır —
-    hiçbir şeyin olmadığı bir sürüş sunucuda telemetri bırakmaz. Yazıldığında, ait
-    olduğu SOS kaydıyla birlikte hesap silinene kadar saklanır; istersen daha önce
-    silinmesini talep edebilirsin.</li>
+    hiçbir şeyin olmadığı bir sürüş sunucuda telemetri bırakmaz. Yazıldıktan
+    <strong>2 yıl</strong> sonra otomatik olarak silinir: kaza sonrası hukuki süreç ve
+    sigorta talepleri neredeyse her zaman ilk yıl içinde başlar, ikinci yıl ağır
+    ilerleyen dosyalar için tampondur. Hesabını daha önce silersen ya da daha erken
+    silinmesini talep edersen yine gider.</li>
     <li><strong>Acil durum kişileri:</strong> sen silene ya da hesabını silene kadar.</li>
     <li><strong>Canlı takip bağlantıları:</strong> varsayılan <strong>12 saat</strong>,
     talep edilebilecek en uzun süre 24 saat. Sürüş bittiğinde bağlantı, süresi
@@ -222,8 +224,9 @@
     <li id="basvurular"><strong>Başvuru formları:</strong> internet sitesindeki partner ve
     kulüp/içerik üreticisi başvurularında verdiğin bilgiler yalnızca o başvuruyu
     değerlendirmek ve sana dönmek için işlenir; pazarlama amacıyla kullanılmaz, üçüncü
-    kişilerle paylaşılmaz ve bir hesap oluşturmaz. Değerlendirme sonuçlandıktan sonra
-    silinir; daha önce silinmesini istersen
+    kişilerle paylaşılmaz ve bir hesap oluşturmaz. Başvurunu aldıktan
+    <strong>en geç 6 ay</strong> sonra otomatik olarak silinir — değerlendirme daha önce
+    sonuçlanırsa daha erken; daha da önce silinmesini istersen
     <a href="mailto:privacy@__DOMAIN__">privacy@__DOMAIN__</a> adresine yazman yeterli.</li>
   </ul>
   <p>Hesabını uygulama içinden <strong>Hesap → Hesabı sil</strong> adımıyla kalıcı olarak

@@ -170,6 +170,12 @@ const (
 	ReasonApplicationKind     = "application_kind"
 	ReasonApplicationCategory = "application_category"
 	ReasonApplyThrottled      = "apply_throttled"
+	// The socket ticket. Spent, expired and never-existed are one answer, the
+	// same as a follow token: a prober learns nothing about which. A ticket
+	// minted for another room is its own reason, because that one is a client
+	// bug rather than a race, and it has to be findable in a log.
+	ReasonTicketInvalid = "ticket_invalid"
+	ReasonTicketScope   = "ticket_scope"
 )
 
 // The two forms on the website, and what each one may say it is.
@@ -768,6 +774,19 @@ const (
 	// a black box, it is a ride recording, and it does not belong on a table
 	// that exists to hold the moments around a crash.
 	MaxBlackBoxSamples = 1200
+	// How long a crash recording is kept before it deletes itself.
+	//
+	// Two years, and the reason is what the recording is for. After a road
+	// accident the paperwork that could want it -- the insurer's file, the
+	// expert's report, the case somebody opens -- is almost always started
+	// inside the first year; by the second there is nobody left asking. So
+	// the first year is the real need and the second is the buffer for the
+	// file that moves slowly, and past that the row is no longer evidence,
+	// only a minute of somebody's position and speed sitting on a disk.
+	//
+	// It is a duration rather than "until the account is deleted" because an
+	// account that is never deleted would otherwise keep it forever.
+	BlackBoxRetention = 2 * 365 * 24 * time.Hour
 )
 
 // Follow links: the "watch me get there" URL a rider sends their family.
@@ -785,9 +804,32 @@ const (
 	FollowPurgeGraceDays = 7
 )
 
-// Ride telemetry bounds. Past 65 degrees the bike is on its side rather than
-// leaning, and a phone reporting more than that has come off its mount.
-const MaxLeanDeg = 65.0
+// The WebSocket handshake ticket. See 0019_ws_tickets.
+const (
+	// A minute, and it is meant to be uncomfortable. The ticket is fetched
+	// immediately before the socket opens and is spent by the handshake, so
+	// the only thing a longer life would buy is a longer window for a
+	// credential sitting in somebody's access log.
+	WSTicketTTL = 60 * time.Second
+	// 32 bytes of crypto/rand, base64url -- the same as a follow token, and
+	// unguessable by anything that has to go through the network to guess.
+	WSTicketBytes = 32
+)
+
+// Which room a ticket opens. Stored in ws_tickets.scope, which CHECKs both.
+const (
+	WSScopeRide = "ride"
+	WSScopeClub = "club"
+)
+
+// ApplicationRetention is how long a website application form is kept.
+//
+// Six months. The row holds a name, a phone number and an e-mail belonging to
+// somebody who has no account -- the one place in the product that does -- and
+// it exists so a person can ring them back. No decision on a tow operator or a
+// club takes half a year, so by then the row has outlived its purpose, and an
+// inbox nobody empties is emptied by the clock instead.
+const ApplicationRetention = 180 * 24 * time.Hour
 
 // --- respect, badges and boards -------------------------------------------
 

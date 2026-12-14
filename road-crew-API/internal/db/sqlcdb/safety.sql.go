@@ -260,6 +260,21 @@ func (q *Queries) DeleteExpiredFollowLinks(ctx context.Context, graceDays int32)
 	return result.RowsAffected(), nil
 }
 
+const deleteOldBlackBoxes = `-- name: DeleteOldBlackBoxes :execrows
+DELETE FROM black_boxes
+WHERE created_at < now() - make_interval(days => $1::int)
+`
+
+// A crash recording has a shelf life. See domain.BlackBoxRetention for why it
+// is two years and not "until the account is deleted".
+func (q *Queries) DeleteOldBlackBoxes(ctx context.Context, maxAgeDays int32) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteOldBlackBoxes, maxAgeDays)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const getFollowTarget = `-- name: GetFollowTarget :one
 SELECT
     f.id,
@@ -310,7 +325,7 @@ func (q *Queries) GetFollowTarget(ctx context.Context, tokenHash []byte) (GetFol
 }
 
 const getRideTelemetry = `-- name: GetRideTelemetry :one
-SELECT safety_score, harsh_brakes, harsh_accels, max_lean_left_deg, max_lean_right_deg
+SELECT safety_score, harsh_brakes, harsh_accels
 FROM ride_sessions
 WHERE ride_id = $1 AND user_id = $2
 `
@@ -321,23 +336,15 @@ type GetRideTelemetryParams struct {
 }
 
 type GetRideTelemetryRow struct {
-	SafetyScore     *int32   `json:"safety_score"`
-	HarshBrakes     *int32   `json:"harsh_brakes"`
-	HarshAccels     *int32   `json:"harsh_accels"`
-	MaxLeanLeftDeg  *float64 `json:"max_lean_left_deg"`
-	MaxLeanRightDeg *float64 `json:"max_lean_right_deg"`
+	SafetyScore *int32 `json:"safety_score"`
+	HarshBrakes *int32 `json:"harsh_brakes"`
+	HarshAccels *int32 `json:"harsh_accels"`
 }
 
 func (q *Queries) GetRideTelemetry(ctx context.Context, arg GetRideTelemetryParams) (GetRideTelemetryRow, error) {
 	row := q.db.QueryRow(ctx, getRideTelemetry, arg.RideID, arg.UserID)
 	var i GetRideTelemetryRow
-	err := row.Scan(
-		&i.SafetyScore,
-		&i.HarshBrakes,
-		&i.HarshAccels,
-		&i.MaxLeanLeftDeg,
-		&i.MaxLeanRightDeg,
-	)
+	err := row.Scan(&i.SafetyScore, &i.HarshBrakes, &i.HarshAccels)
 	return i, err
 }
 
@@ -776,26 +783,21 @@ const setRideTelemetry = `-- name: SetRideTelemetry :exec
 
 INSERT INTO ride_sessions (
     ride_id, user_id, started_at,
-    safety_score, harsh_brakes, harsh_accels,
-    max_lean_left_deg, max_lean_right_deg
+    safety_score, harsh_brakes, harsh_accels
 )
-VALUES ($1, $2, now(), $3, $4, $5, $6, $7)
+VALUES ($1, $2, now(), $3, $4, $5)
 ON CONFLICT (ride_id, user_id) DO UPDATE
-SET safety_score       = EXCLUDED.safety_score,
-    harsh_brakes       = EXCLUDED.harsh_brakes,
-    harsh_accels       = EXCLUDED.harsh_accels,
-    max_lean_left_deg  = EXCLUDED.max_lean_left_deg,
-    max_lean_right_deg = EXCLUDED.max_lean_right_deg
+SET safety_score = EXCLUDED.safety_score,
+    harsh_brakes = EXCLUDED.harsh_brakes,
+    harsh_accels = EXCLUDED.harsh_accels
 `
 
 type SetRideTelemetryParams struct {
-	RideID          uuid.UUID `json:"ride_id"`
-	UserID          uuid.UUID `json:"user_id"`
-	SafetyScore     *int32    `json:"safety_score"`
-	HarshBrakes     *int32    `json:"harsh_brakes"`
-	HarshAccels     *int32    `json:"harsh_accels"`
-	MaxLeanLeftDeg  *float64  `json:"max_lean_left_deg"`
-	MaxLeanRightDeg *float64  `json:"max_lean_right_deg"`
+	RideID      uuid.UUID `json:"ride_id"`
+	UserID      uuid.UUID `json:"user_id"`
+	SafetyScore *int32    `json:"safety_score"`
+	HarshBrakes *int32    `json:"harsh_brakes"`
+	HarshAccels *int32    `json:"harsh_accels"`
 }
 
 // --- ride telemetry -------------------------------------------------------
@@ -814,8 +816,6 @@ func (q *Queries) SetRideTelemetry(ctx context.Context, arg SetRideTelemetryPara
 		arg.SafetyScore,
 		arg.HarshBrakes,
 		arg.HarshAccels,
-		arg.MaxLeanLeftDeg,
-		arg.MaxLeanRightDeg,
 	)
 	return err
 }

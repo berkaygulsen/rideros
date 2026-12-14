@@ -1,6 +1,7 @@
 package httpx
 
 import (
+	"context"
 	"net/http"
 	"strings"
 
@@ -13,8 +14,29 @@ func (s *Server) requireAuth(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		header := r.Header.Get("Authorization")
 		// Not every WebSocket client can attach headers to the handshake, so
-		// the upgrade request may carry the token in the query instead. Only
-		// there: the request log records the path without the query string.
+		// an upgrade request carries its credential in the query instead.
+		//
+		// It is a ticket rather than the bearer token: single use, dead in a
+		// minute, and good for one room. See ws_ticket.go for why. Checked
+		// before the header so that a client which sends both -- and there is
+		// no reason to -- still spends the ticket rather than leaving it live.
+		if websocket.IsWebSocketUpgrade(r) {
+			if ticket := r.URL.Query().Get("ticket"); ticket != "" {
+				userID, scope, err := s.redeemWSTicket(r.Context(), ticket)
+				if err != nil {
+					writeDomainError(w, err)
+					return
+				}
+				ctx := context.WithValue(auth.WithUserID(r.Context(), userID), ticketKey{}, scope)
+				next.ServeHTTP(w, r.WithContext(ctx))
+				return
+			}
+		}
+		// ponytail: the old way in, kept only for the builds already on the
+		// App Store and in TestFlight -- they put the Supabase access token
+		// straight in the query string, where nginx logs it. Delete this
+		// branch (and the `?access_token=` note in .docs/API.md) once 1.1 is
+		// the oldest version in the wild; nothing newer sends it.
 		if header == "" && websocket.IsWebSocketUpgrade(r) {
 			if token := r.URL.Query().Get("access_token"); token != "" {
 				header = "Bearer " + token

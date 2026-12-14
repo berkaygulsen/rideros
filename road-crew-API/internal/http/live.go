@@ -141,6 +141,9 @@ func (s *Server) handleRideWS(w http.ResponseWriter, r *http.Request) {
 	}
 	// Authorize before upgrading so a rejected client sees a real HTTP error
 	// instead of a socket that opens and immediately closes.
+	if !assertTicketScope(w, r, domain.WSScopeRide, rideID) {
+		return
+	}
 	if err := s.Rides.AssertLiveMember(r.Context(), userID, rideID); err != nil {
 		writeDomainError(w, err)
 		return
@@ -210,6 +213,9 @@ func (s *Server) handleClubWS(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// Authorize before upgrading so a rejected client sees a real HTTP error.
+	if !assertTicketScope(w, r, domain.WSScopeClub, clubID) {
+		return
+	}
 	if _, err := s.Clubs.Get(r.Context(), userID, clubID); err != nil {
 		writeDomainError(w, err)
 		return

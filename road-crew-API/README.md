@@ -77,6 +77,8 @@ LiveKit runs with `room.auto_create: false` ([livekit.yaml](./livekit.yaml)): on
 | POST | `/v1/rides/{id}/cancel` | yes (owner) |
 | GET | `/v1/rides/{id}/invite` | yes |
 | POST | `/v1/rides/{id}/voice/token` | yes |
+| POST | `/v1/rides/{id}/ws/ticket` | yes |
+| POST | `/v1/clubs/{id}/ws/ticket` | yes |
 
 A ride can also be `solo`: one rider, no invite, no LiveKit room. `Start` skips
 room creation, `Join` and `PreviewByCode` refuse it, and `VoiceToken` returns
@@ -122,6 +124,23 @@ in [`internal/db/queries/respect.sql`](./internal/db/queries/respect.sql)
 returns no time column at all. A ride whose `ride_sessions.max_speed_ms` went
 past `domain.BoardSpeedCeilingMs` is excluded from the club board and counted
 so the app can say so, and is absent from the public board entirely.
+
+### WebSocket handshake
+
+React Native cannot put a header on a WebSocket handshake, so the ride and club
+sockets have to carry a credential in the query string — and nginx writes every
+query string into its access log. They therefore take a **single-use ticket**,
+not the bearer token: `POST /v1/rides/{id}/ws/ticket` (or the club equivalent)
+with the token in the `Authorization` header, then connect with `?ticket=…`.
+A ticket lives 60 seconds (`domain.WSTicketTTL`), is destroyed by the handshake
+that spends it (`RedeemWSTicket` is a `DELETE … RETURNING`), and fits one room
+only. Only its SHA-256 is stored, like a follow token. Every reconnect mints a
+new one.
+
+`?access_token=<jwt>` is still accepted, marked `ponytail:` in
+[`internal/http/auth.go`](./internal/http/auth.go): the builds already on the
+App Store and in TestFlight send it. Delete that branch once 1.1 is the oldest
+version in the wild.
 
 ## Commands
 

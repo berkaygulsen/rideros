@@ -115,7 +115,7 @@
       <td>Yoldaki tehlikeyi arkandan gelen motorcuya göstermek ve bildirimin hâlâ geçerli olup olmadığını anlamak. Ayrıntı için <a href="#tehlike">6. bölüm</a>.</td>
     </tr>
     <tr>
-      <td><strong>Sürüş telemetrisi:</strong> sürüş başına en yüksek sol ve sağ yatış açısı, sert fren ve sert gaz sayısı, sürüş güvenlik skoru, segment geçişlerinde pürüzsüzlük puanı</td>
+      <td><strong>Sürüş telemetrisi:</strong> sürüş başına sert fren ve sert gaz sayısı, sürüş güvenlik skoru, segment geçişlerinde pürüzsüzlük puanı</td>
       <td>Sürüş özetin ve kulüp içi pürüzsüzlük tabloları. Bunlar telefonunda hesaplanır; sunucuya yalnızca sonuç sayıları gider.</td>
     </tr>
     <tr>
@@ -123,7 +123,7 @@
       <td>Kimse yanıt vermediğinde yardım çağrısının onlara ulaşabilmesi.</td>
     </tr>
     <tr>
-      <td><strong>SOS kaydı ve kaza kara kutusu:</strong> çağrının elle mi kaza algılamayla mı açıldığı, konumu ve notu; <strong>yalnızca bir çağrı açıldığında</strong> kaza öncesi yaklaşık 60 saniyenin hız, yatış açısı ve konum örnekleri</td>
+      <td><strong>SOS kaydı ve kaza kara kutusu:</strong> çağrının elle mi kaza algılamayla mı açıldığı, konumu ve notu; <strong>yalnızca bir çağrı açıldığında</strong> kaza öncesi yaklaşık 60 saniyenin hız ve konum örnekleri</td>
       <td>Yardımın ulaşması ve sonrasında ne olduğunun anlaşılabilmesi. Ayrıntı için <a href="#telemetri">7. bölüm</a>.</td>
     </tr>
     <tr>
@@ -153,7 +153,7 @@
   ve <a href="/kulup-programi">kulüp/içerik üreticisi</a> formlarına yazdığın ad soyad,
   firma, kategori, şehir, telefon, e-posta ve açıklama yalnızca o başvuruyu değerlendirmek
   ve sana dönmek için işlenir; bir hesap oluşturmaz, pazarlama listesine eklenmez ve
-  değerlendirme bitince silinir. Ayrıntı:
+  <strong>en geç 6 ay içinde</strong> otomatik olarak silinir. Ayrıntı:
   <a href="/kvkk#basvurular">KVKK Aydınlatma Metni</a>.</p>
 
   <h2 id="konum">3. Konum verisi</h2>
@@ -243,12 +243,15 @@
   <p>Bu bölüm, uygulamanın en çok veri üretebilecek ve en az veri gönderen
   kısmıdır.</p>
   <ul>
-    <li><strong>Ölçüm telefonda yapılır.</strong> Yatış açısı, hız ve sürüş karakteri
+    <li><strong>Ölçüm telefonda yapılır.</strong> Hız ve sürüş karakteri
     cihazının sensörlerinden okunur ve telefonda hesaplanır. Sunucuya gönderilen şey
-    ham sensör akışı değil, sürüş başına birkaç sayıdır: en yüksek sol ve sağ yatış
-    açısı, sert fren ve sert gaz sayısı, güvenlik skoru.</li>
-    <li><strong>Kara kutu sürekli kayıt değildir.</strong> Son 60 saniyenin hız, yatış
-    açısı ve konum örnekleri telefonun belleğinde dönen bir halkada tutulur ve sürekli
+    ham sensör akışı değil, sürüş başına birkaç sayıdır: sert fren ve sert gaz
+    sayısı, güvenlik skoru.</li>
+    <li><strong>Yatış açısı ölçmüyoruz.</strong> Bir zamanlar vardı, kaldırdık:
+    ölçülen şey hedefe dönüşür ve bir motorcuya kaç derece yattığını göstermek onu
+    daha çok yatmaya iter. Ne telefonda hesaplanır, ne kaydedilir, ne gönderilir.</li>
+    <li><strong>Kara kutu sürekli kayıt değildir.</strong> Son 60 saniyenin hız
+    ve konum örnekleri telefonun belleğinde dönen bir halkada tutulur ve sürekli
     üzerine yazılır. <strong>Bu halka yalnızca bir yardım çağrısı açıldığında</strong>
     sunucuya yazılır. Hiçbir şeyin olmadığı bir sürüş, sunucuda hiç telemetri
     bırakmaz.</li>
@@ -265,7 +268,7 @@
     yürütür.</strong> Sunucu tanımadığı bir numarayı arayamaz. Buna karşılık hiçbir uç
     nokta başka bir motorcunun acil durum kişilerini döndürmez; gruba yalnızca "acil
     kişiye ulaşıldı" bilgisi gider, kim olduğu ve numarası gitmez.</li>
-    <li><strong>Kalibrasyon ve hassasiyet ayarların telefonda kalır.</strong></li>
+    <li><strong>Hassasiyet ayarın telefonda kalır.</strong></li>
   </ul>
 
   <h2 id="takip">8. "Beni izle" takip bağlantısı</h2>
@@ -348,8 +351,8 @@
     <li><strong>Konum (sürüş sırasında ve arka planda):</strong> canlı harita, tehlike
     uyarıları, kaza algılama ve SOS için. Reddedebilirsin; ses kanalı yine çalışır,
     yalnızca haritada görünmezsin ve konuma bağlı uyarıları alamazsın.</li>
-    <li><strong>Hareket ve fitness sensörleri (ivmeölçer, jiroskop):</strong> yatış
-    açısı, sürüş karakteri ve kaza algılama için. Ayarlardan kapatabilirsin; bu
+    <li><strong>Hareket ve fitness sensörleri (ivmeölçer):</strong> sürüş
+    karakteri ve kaza algılama için. Ayarlardan kapatabilirsin; bu
     veriler telefonunda işlenir.</li>
     <li><strong>Bildirim:</strong> sürüş, hatırlatıcı ve SOS bildirimleri için.
     Android'de ayrıca, sürüş sırasında sesin arka planda çalıştığını gösteren kalıcı
@@ -424,14 +427,19 @@
     30 dakika. Süresi dolan bildirim gösterilmez ve 7 gün sonra tamamen silinir.
     Sabit EDS ve kronik kara noktalardan oluşan kalıcı katman kişiye bağlı değildir.</li>
     <li><strong>Kaza kara kutusu:</strong> yalnızca bir yardım çağrısı açıldığında yazılır;
-    yazıldıktan sonra hesabın silinene kadar saklanır. Daha erken silinmesini
-    isteyebilirsin.</li>
+    yazıldıktan <strong>2 yıl</strong> sonra otomatik olarak silinir. Kaza sonrası hukuki
+    süreç ve sigorta talepleri neredeyse her zaman ilk yıl içinde başlar; ikinci yıl
+    ağır ilerleyen dosyalar için tamponudur. Hesabını daha önce silersen ya da daha erken
+    silinmesini istersen yine gider.</li>
     <li><strong>Acil durum kişileri:</strong> sen silene ya da hesabını silene kadar.</li>
     <li><strong>Canlı takip bağlantıları:</strong> varsayılan 12, en çok 24 saat; sürüş
     bitince konum dönmez. İptal edilen ve süresi dolan kayıtlar 7 gün sonra silinir.</li>
     <li><strong>Yol Meleği kaba konumu:</strong> havuzdan çıktığın anda silinir.</li>
     <li><strong>Bildirim anahtarları:</strong> çıkış yaptığında, bildirimi kapattığında ya
     da hesabını sildiğinde silinir.</li>
+    <li><strong>İnternet sitesindeki başvuru formları:</strong> başvurunu aldıktan
+    <strong>en geç 6 ay</strong> sonra otomatik olarak silinir — değerlendirme daha önce
+    biterse daha erken.</li>
     <li><strong>Teknik kayıtlar:</strong> kısa süre içinde otomatik olarak döner ve silinir.</li>
   </ul>
   <p><strong>Hesabını uygulama içinden silebilirsin: Hesap → Hesabı sil.</strong> Bu işlem

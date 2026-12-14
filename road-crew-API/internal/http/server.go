@@ -3,6 +3,7 @@ package httpx
 import (
 	"log/slog"
 	"net/http"
+	"net/url"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -142,6 +143,10 @@ func (s *Server) Router() http.Handler {
 		r.Put("/v1/rides/{id}/location", s.handlePutLocation)
 		r.Get("/v1/rides/{id}/locations", s.handleGetLocations)
 		r.Get("/v1/rides/{id}/ws", s.handleRideWS)
+		// The handshake credential for the socket above, fetched over this
+		// ordinary request so the bearer token stays in a header. See
+		// ws_ticket.go.
+		r.Post("/v1/rides/{id}/ws/ticket", s.handleRideWSTicket)
 		r.Post("/v1/rides/{id}/sos", s.handleSOS)
 
 		// Group integrity: who is where, who closes the door, and who is
@@ -291,6 +296,7 @@ func (s *Server) Router() http.Handler {
 		r.Post("/v1/clubs/{id}/rides", s.handleScheduleClubRide)
 		r.Post("/v1/clubs/{id}/media", s.handleClubMedia)
 		r.Get("/v1/clubs/{id}/ws", s.handleClubWS)
+		r.Post("/v1/clubs/{id}/ws/ticket", s.handleClubWSTicket)
 
 		// Channels and posts carry their own UUID, and authorisation is
 		// derived from it, so they do not hang off the club path.
@@ -322,20 +328,28 @@ func (s *Server) Router() http.Handler {
 // followPrefix is the one path whose last segment is a live credential.
 const followPrefix = "/v1/follow/"
 
-// redactPath keeps secrets that live in a URL out of the log.
+// redactTarget is the only thing about a request that ever reaches a log line.
 //
-// Only one path has one: a follow token is the entire authentication for
-// "beni izle", so a log aggregator holding it is a log aggregator that can
-// watch somebody's daughter ride to Abant. Everything else is ids, which are
-// meaningless without a bearer token and are worth having in a log.
+// Two rules, and both are about credentials that have to travel in a URL.
 //
-// Kept as a prefix match rather than a pattern list because there is exactly
-// one of these and a list would be a thing to forget to add to.
-func redactPath(path string) string {
-	if len(path) > len(followPrefix) && path[:len(followPrefix)] == followPrefix {
+// A follow token is the entire authentication for "beni izle", so a log
+// aggregator holding one is a log aggregator that can watch somebody's
+// daughter ride to Abant; its path is trimmed. Everything else is ids, which
+// are meaningless without a bearer token and are worth having in a log.
+//
+// The query string is dropped outright -- it is never appended here, and that
+// is deliberate rather than accidental. A WebSocket handshake carries its
+// ticket in the query because React Native cannot give it a header (see
+// ws_ticket.go), and the same is still true of the access_token an old client
+// sends. Neither belongs in our own log, whatever nginx does upstream.
+//
+// The follow rule is a prefix match rather than a pattern list because there
+// is exactly one of them and a list would be a thing to forget to add to.
+func redactTarget(u *url.URL) string {
+	if len(u.Path) > len(followPrefix) && u.Path[:len(followPrefix)] == followPrefix {
 		return followPrefix + "…"
 	}
-	return path
+	return u.Path
 }
 
 // exceptWebSocket skips a middleware for upgrade requests. The request
@@ -361,7 +375,7 @@ func (s *Server) logRequests(next http.Handler) http.Handler {
 		s.Log.Info("http",
 			"request_id", middleware.GetReqID(r.Context()),
 			"method", r.Method,
-			"path", redactPath(r.URL.Path),
+			"path", redactTarget(r.URL),
 			"status", ww.Status(),
 			"bytes", ww.BytesWritten(),
 			"ms", time.Since(start).Milliseconds(),

@@ -428,6 +428,10 @@ func TestBlackBoxRefusesWhatIsNotARecording(t *testing.T) {
 		t.Fatal("an impossible position was accepted")
 	}
 
+	// The `lean` key is what a build from before the angle was removed still
+	// sends. It is not a field any more and is simply not read -- an old
+	// phone's recording still has to be storable, because the rider it
+	// belongs to is the one having the crash.
 	good := json.RawMessage(`[{"t":-1000,"lat":41.0,"lng":29.0,"speed":22.5,"lean":31.2},{"t":0,"lat":41.001,"lng":29.001,"speed":0}]`)
 	row, err := e.svc.StoreBlackBox(ctx, rider, nil, nil, good)
 	if err != nil {
@@ -437,8 +441,11 @@ func TestBlackBoxRefusesWhatIsNotARecording(t *testing.T) {
 	if err := json.Unmarshal(row.Samples, &back); err != nil {
 		t.Fatalf("stored samples do not read back: %v", err)
 	}
-	if len(back) != 2 || back[0].Lean == nil || *back[0].Lean != 31.2 {
+	if len(back) != 2 || back[0].Speed == nil || *back[0].Speed != 22.5 {
 		t.Fatalf("the recording came back wrong: %+v", back)
+	}
+	if back[0].T != -1000 {
+		t.Fatalf("the recording's clock came back wrong: %+v", back[0])
 	}
 }
 
@@ -498,20 +505,20 @@ func TestABadRecordingDoesNotStopTheAlert(t *testing.T) {
 
 // --- telemetry ------------------------------------------------------------
 
-// A phone that came off its mount reports a hundred degrees of lean. That is
-// not worth losing the rest of the ride's telemetry over, so it clamps.
-func TestLeanClampsRatherThanRefuses(t *testing.T) {
+// What the server learns about a rider's style is the score and the two
+// counts behind it -- how often they grabbed the brakes and how often they
+// snapped the throttle open. Both are things a rider should want fewer of.
+// There is deliberately no lean angle here and no place to put one.
+func TestTelemetryKeepsTheScoreAndTheCountsBehindIt(t *testing.T) {
 	e := setup(t)
 	ctx := context.Background()
 	rider := testdb.NewUser(t, e.pool)
 	rideID := e.ride(t, rider)
 
 	err := e.svc.SetTelemetry(ctx, rider, rideID, Telemetry{
-		Score:        72,
-		HarshBrakes:  3,
-		HarshAccels:  1,
-		MaxLeanLeft:  120,
-		MaxLeanRight: 34.5,
+		Score:       72,
+		HarshBrakes: 3,
+		HarshAccels: 1,
 	})
 	if err != nil {
 		t.Fatalf("set: %v", err)
@@ -520,11 +527,14 @@ func TestLeanClampsRatherThanRefuses(t *testing.T) {
 	if err != nil {
 		t.Fatalf("get: %v", err)
 	}
-	if row.MaxLeanLeftDeg == nil || *row.MaxLeanLeftDeg != domain.MaxLeanDeg {
-		t.Fatalf("lean did not clamp: %v", row.MaxLeanLeftDeg)
-	}
 	if row.SafetyScore == nil || *row.SafetyScore != 72 {
 		t.Fatalf("score came back as %v", row.SafetyScore)
+	}
+	if row.HarshBrakes == nil || *row.HarshBrakes != 3 {
+		t.Fatalf("harsh brakes came back as %v", row.HarshBrakes)
+	}
+	if row.HarshAccels == nil || *row.HarshAccels != 1 {
+		t.Fatalf("harsh accels came back as %v", row.HarshAccels)
 	}
 }
 

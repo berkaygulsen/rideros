@@ -142,6 +142,12 @@ WHERE user_id = $1
 ORDER BY created_at DESC
 LIMIT $2;
 
+-- name: DeleteOldBlackBoxes :execrows
+-- A crash recording has a shelf life. See domain.BlackBoxRetention for why it
+-- is two years and not "until the account is deleted".
+DELETE FROM black_boxes
+WHERE created_at < now() - make_interval(days => sqlc.arg('max_age_days')::int);
+
 -- --- follow links ---------------------------------------------------------
 
 -- name: CreateFollowLink :one
@@ -208,18 +214,15 @@ WHERE expires_at < now() - make_interval(days => sqlc.arg('grace_days')::int);
 -- whichever number is real.
 INSERT INTO ride_sessions (
     ride_id, user_id, started_at,
-    safety_score, harsh_brakes, harsh_accels,
-    max_lean_left_deg, max_lean_right_deg
+    safety_score, harsh_brakes, harsh_accels
 )
-VALUES ($1, $2, now(), $3, $4, $5, $6, $7)
+VALUES ($1, $2, now(), $3, $4, $5)
 ON CONFLICT (ride_id, user_id) DO UPDATE
-SET safety_score       = EXCLUDED.safety_score,
-    harsh_brakes       = EXCLUDED.harsh_brakes,
-    harsh_accels       = EXCLUDED.harsh_accels,
-    max_lean_left_deg  = EXCLUDED.max_lean_left_deg,
-    max_lean_right_deg = EXCLUDED.max_lean_right_deg;
+SET safety_score = EXCLUDED.safety_score,
+    harsh_brakes = EXCLUDED.harsh_brakes,
+    harsh_accels = EXCLUDED.harsh_accels;
 
 -- name: GetRideTelemetry :one
-SELECT safety_score, harsh_brakes, harsh_accels, max_lean_left_deg, max_lean_right_deg
+SELECT safety_score, harsh_brakes, harsh_accels
 FROM ride_sessions
 WHERE ride_id = $1 AND user_id = $2;

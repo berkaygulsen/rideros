@@ -59,3 +59,21 @@ func (q *Queries) CreateApplication(ctx context.Context, arg CreateApplicationPa
 	)
 	return i, err
 }
+
+const deleteOldApplications = `-- name: DeleteOldApplications :execrows
+DELETE FROM applications
+WHERE created_at < now() - make_interval(days => $1::int)
+`
+
+// The inbox empties itself.
+//
+// A row here is a name, a phone number and an e-mail belonging to somebody
+// with no account, kept only long enough to ring them back. Nobody remembers
+// to clear an inbox, so the clock does it: see domain.ApplicationRetention.
+func (q *Queries) DeleteOldApplications(ctx context.Context, maxAgeDays int32) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteOldApplications, maxAgeDays)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}

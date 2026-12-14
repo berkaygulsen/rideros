@@ -388,8 +388,6 @@ type RideSession struct {
 	SafetyScore     *int32     `json:"safety_score"`
 	HarshBrakes     *int32     `json:"harsh_brakes"`
 	HarshAccels     *int32     `json:"harsh_accels"`
-	MaxLeanLeftDeg  *float64   `json:"max_lean_left_deg"`
-	MaxLeanRightDeg *float64   `json:"max_lean_right_deg"`
 	MaxSpeedMs      *float64   `json:"max_speed_ms"`
 }
 
@@ -475,4 +473,13 @@ type UserBlock struct {
 	BlockerID uuid.UUID `json:"blocker_id"`
 	BlockedID uuid.UUID `json:"blocked_id"`
 	CreatedAt time.Time `json:"created_at"`
+}
+
+type WsTicket struct {
+	TokenHash  []byte    `json:"token_hash"`
+	UserID     uuid.UUID `json:"user_id"`
+	Scope      string    `json:"scope"`
+	ResourceID uuid.UUID `json:"resource_id"`
+	ExpiresAt  time.Time `json:"expires_at"`
+	CreatedAt  time.Time `json:"created_at"`
 }

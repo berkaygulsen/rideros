@@ -19,6 +19,8 @@ sql:
       - "migrations/0016_segments.up.sql"
       - "migrations/0017_network.up.sql"
       - "migrations/0018_applications.up.sql"
+      - "migrations/0019_ws_tickets.up.sql"
+      - "migrations/0020_drop_lean.up.sql"
     gen:
       go:
         package: "sqlcdb"

@@ -38,7 +38,6 @@ import (
 	"encoding/json"
 	"errors"
 	"log/slog"
-	"math"
 	"strings"
 	"time"
 
@@ -355,10 +354,13 @@ func (s *Service) Recent(ctx context.Context, userID uuid.UUID, limit int32) ([]
 func (s *Service) Run(ctx context.Context) {
 	t := time.NewTicker(domain.SOSSweep)
 	defer t.Stop()
-	// Dead follow links are swept on the same clock rather than on one of
-	// their own. Nothing about a second ticker would be better.
+	// Everything in this product that dies by the calendar rather than by
+	// something happening dies on this one ticker. Nothing about a second one
+	// would be better, and a second one is a second thing to forget.
 	purge := time.NewTicker(24 * time.Hour)
 	defer purge.Stop()
+	// Once at boot, so a service that is restarted daily still sweeps.
+	s.purge(ctx)
 	for {
 		select {
 		case <-ctx.Done():
@@ -368,12 +370,41 @@ func (s *Service) Run(ctx context.Context) {
 				s.log.WarnContext(ctx, "sos sweep", "err", err)
 			}
 		case <-purge.C:
-			if _, err := s.q.DeleteExpiredFollowLinks(ctx, domain.FollowPurgeGraceDays); err != nil {
-				s.log.WarnContext(ctx, "purge follow links", "err", err)
-			}
+			s.purge(ctx)
 		}
 	}
 }
+
+// purge deletes what has run out of time.
+//
+// Four unrelated tables on one clock. They are unrelated by subject -- a dead
+// follow link, a two-year-old crash recording, a form somebody filled in on
+// the website, a ticket a phone asked for and never used -- and identical in
+// shape: one DELETE with a date in it, none of it urgent to the hour, none of
+// it able to fail in a way the next pass does not fix. A failure is logged and
+// the pass carries on, because a purge that stops at the first warning is a
+// purge that quietly stops.
+func (s *Service) purge(ctx context.Context) {
+	if _, err := s.q.DeleteExpiredFollowLinks(ctx, domain.FollowPurgeGraceDays); err != nil {
+		s.log.WarnContext(ctx, "purge follow links", "err", err)
+	}
+	if _, err := s.q.DeleteOldBlackBoxes(ctx, days(domain.BlackBoxRetention)); err != nil {
+		s.log.WarnContext(ctx, "purge black boxes", "err", err)
+	}
+	// The website's inbox, swept here rather than in a loop of its own: see
+	// the comment above. Nothing in this package reads it and nothing ever
+	// will -- it is here because this is the housekeeping tick.
+	if _, err := s.q.DeleteOldApplications(ctx, days(domain.ApplicationRetention)); err != nil {
+		s.log.WarnContext(ctx, "purge applications", "err", err)
+	}
+	if _, err := s.q.DeleteExpiredWSTickets(ctx); err != nil {
+		s.log.WarnContext(ctx, "purge ws tickets", "err", err)
+	}
+}
+
+// days rounds a retention down to whole days, which is the unit the DELETEs
+// take: nothing here is decided to the hour.
+func days(d time.Duration) int32 { return int32(d / (24 * time.Hour)) }
 
 func (s *Service) sweep(ctx context.Context) error {
 	tx, err := s.pool.Begin(ctx)
@@ -645,7 +676,6 @@ type Sample struct {
 	Lat   *float64 `json:"lat,omitempty"`
 	Lng   *float64 `json:"lng,omitempty"`
 	Speed *float64 `json:"speed,omitempty"`
-	Lean  *float64 `json:"lean,omitempty"`
 }
 
 // StoreBlackBox writes down the ring buffer the phone was keeping.
@@ -824,11 +854,9 @@ func (s *Service) Follow(ctx context.Context, token string) (FollowView, error) 
 // --- ride telemetry -------------------------------------------------------
 
 type Telemetry struct {
-	Score        int32
-	HarshBrakes  int32
-	HarshAccels  int32
-	MaxLeanLeft  float64
-	MaxLeanRight float64
+	Score       int32
+	HarshBrakes int32
+	HarshAccels int32
 	// The fastest the phone saw, in m/s. Optional, and never displayed
 	// anywhere: it exists so that a ride which went past the national
 	// ceiling can be kept off the monthly boards. Absent -- an older build,
@@ -839,7 +867,7 @@ type Telemetry struct {
 
 // SetTelemetry stores how a ride was ridden.
 //
-// The counts the score comes from never leave the phone; these five numbers
+// The counts the score comes from never leave the phone; these four numbers
 // are the whole of what the server learns about a rider's style, and they are
 // only ever read back by the rider they belong to.
 func (s *Service) SetTelemetry(ctx context.Context, userID, rideID uuid.UUID, in Telemetry) error {
@@ -849,22 +877,12 @@ func (s *Service) SetTelemetry(ctx context.Context, userID, rideID uuid.UUID, in
 	if in.HarshBrakes < 0 || in.HarshAccels < 0 {
 		return domain.E(domain.ErrInvalid, domain.ReasonInvalidField, "counts")
 	}
-	left, err := validLean(in.MaxLeanLeft)
-	if err != nil {
-		return err
-	}
-	right, err := validLean(in.MaxLeanRight)
-	if err != nil {
-		return err
-	}
 	if err := s.q.SetRideTelemetry(ctx, sqlcdb.SetRideTelemetryParams{
-		RideID:          rideID,
-		UserID:          userID,
-		SafetyScore:     &in.Score,
-		HarshBrakes:     &in.HarshBrakes,
-		HarshAccels:     &in.HarshAccels,
-		MaxLeanLeftDeg:  &left,
-		MaxLeanRightDeg: &right,
+		RideID:      rideID,
+		UserID:      userID,
+		SafetyScore: &in.Score,
+		HarshBrakes: &in.HarshBrakes,
+		HarshAccels: &in.HarshAccels,
 	}); err != nil {
 		return err
 	}
@@ -896,21 +914,10 @@ func (s *Service) Telemetry(ctx context.Context, userID, rideID uuid.UUID) (sqlc
 	row, err := s.q.GetRideTelemetry(ctx, sqlcdb.GetRideTelemetryParams{RideID: rideID, UserID: userID})
 	if errors.Is(err, pgx.ErrNoRows) {
 		// No row is not an error: it is a ride from before this feature, or
-		// one whose rider never calibrated. Both read as "no score".
+		// one too short to score. Both read as "no score".
 		return sqlcdb.GetRideTelemetryRow{}, nil
 	}
 	return row, err
-}
-
-// validLean clamps rather than refuses at the top, because a phone that came
-// off its mount reports a hundred degrees and that is not worth losing the
-// rest of the ride's telemetry over. A negative or NaN angle is a bug on the
-// client and does get refused.
-func validLean(v float64) (float64, error) {
-	if math.IsNaN(v) || v < 0 {
-		return 0, domain.E(domain.ErrInvalid, domain.ReasonInvalidField, "lean")
-	}
-	return math.Min(v, domain.MaxLeanDeg), nil
 }
 
 // truncateRunes cuts on a character boundary, so a note ending in a Turkish

@@ -14,7 +14,9 @@
     "sync-docs": "./scripts/sync-docs.sh",
     "brand": "node scripts/render-brand.mjs",
     "check:native": "node scripts/check-native-config.js",
-    "bump": "node scripts/bump-version.mjs"
+    "bump": "node scripts/bump-version.mjs",
+    "release:ios": "./scripts/release-ios.sh",
+    "release:android": "./scripts/release-android.sh"
   },
   "dependencies": {
     "@config-plugins/react-native-webrtc": "13.0.0",

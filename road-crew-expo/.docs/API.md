@@ -408,7 +408,21 @@ Konum yalnız ride `live` iken ve **joined** üye için çalışır. Ham GPS Pos
 
 **`GET /v1/rides/{id}/ws`** — WebSocket. Canlı haritanın asıl kanalı: konum + SOS + üyelik + ride durumu tek yerden.
 
-Handshake auth: `Authorization: Bearer …` header’ı, ya da header eklenemiyorsa `?access_token=<jwt>`. Yetki upgrade’den **önce** kontrol edilir, dolayısıyla üye olmayan gerçek bir HTTP hatası görür.
+Handshake auth: **tek kullanımlık ticket**. React Native WebSocket handshake’ine header koyamadığı için query string’e bir şey koymak zorunda; oraya bearer token koymak, nginx erişim loglarına bir saatlik tam yetkili token yazmak demekti.
+
+**`POST /v1/rides/{id}/ws/ticket`** — normal, kimliği doğrulanmış bir istek (bearer token `Authorization` header’ında). `201`:
+
+```json
+{"ticket":"…","expires_at":"2026-01-01T10:01:00Z"}
+```
+
+Ticket **60 saniye** yaşar, **bir kez** kullanılır (redeem satırı aynı ifadede siler) ve yalnız o kullanıcı + o ride için geçerlidir. Sunucu yalnızca SHA-256’sını tutar (`ws_tickets`, 0019). Soket: `?ticket=<ticket>`. Her yeniden bağlanma yeni ticket ister — eskisi tükenmiştir.
+
+Hatalar: `unauthorized/ticket_invalid` (tükenmiş, süresi geçmiş ya da hiç olmamış — üçü tek cevap), `forbidden/ticket_scope` (başka bir odanın ticket’ı).
+
+> **Geriye dönük uyumluluk (ponytail).** `?access_token=<jwt>` hâlâ kabul edilir; App Store/TestFlight’taki eski istemciler onu gönderiyor. 1.1 yaygınlaşınca `internal/http/auth.go`’daki `access_token` dalı ve bu not silinecek.
+
+Yetki (üyelik) ticket’tan bağımsız, upgrade’den **önce** kontrol edilir — dolayısıyla üye olmayan gerçek bir HTTP hatası görür. Ticket kim olduğunu ve hangi kapıya ait olduğunu söyler, yetki vermez.
 
 Sunucu → client (her biri tek satır JSON):
 
@@ -704,6 +718,111 @@ yirmi telefonun garajını ayrı ayrı sormadan öğrenilen tek sayıdır.
 
 ---
 
+## Telemetri ve güvenlik
+
+Kaza algılama, kademeli SOS çemberi, kara kutu, acil kişiler ve "beni izle"
+bağlantısı. Biri hariç hepsi auth'lu; istisna takip bağlantısının kendisi,
+çünkü onu açan kişinin hesabı yok.
+
+**SOS artık tırmanıyor.** Eski `POST /v1/rides/{id}/sos` yerinde duruyor ama
+yalnız o sürüşün üyelerine ulaşır — tek başına çıkan motorcu için bu *hiç
+kimse* demektir, yani özelliğin var olma sebebinin tam olarak kaçırıldığı
+durum. Yeni uç bir ride'a bağlı değildir ve kademe kademe genişler:
+
+| Kademe | Kime | Ne zaman |
+|---|---|---|
+| 0 `group` | sürüşün üyeleri | hemen |
+| 1 `club` | motorcunun üyesi olduğu tüm kulüpler | +60 sn |
+| 2 `contacts` | kayıtlı acil kişiler | +120 sn |
+| 3 `done` | — | tırmanma biter |
+
+Kademe atlama **tabloyla** yürür (`sos_alerts.next_at`), goroutine'le değil:
+bir eskalasyonun yapmaması gereken tek şey, ikinci ve üçüncü kademe arasında
+deploy olduğu için durmaktır. Sweep 5 saniyede bir, `FOR UPDATE SKIP LOCKED`
+ile, yani iki API örneği aynı kademeyi iki kez göndermez.
+
+**İlk yanıt tırmanmayı durdurur.** Biri `ack` derse `next_at` null olur ve
+motorcuya "yardım yolda" push'u gider. Motorcunun kendisi `resolve` derse
+(uygulamadaki **BEN İYİYİM**) alarm kapanır ve *uyandırılan herkese* "alarm
+kapandı" gider — bu olmadan bir sonraki gerçek SOS "geçen hafta da böyle
+yapmıştı" ile karşılanır. `sos_alerts` üzerindeki CHECK, yanıtlanmış bir
+alarmın tekrar zamanlanmasını veritabanı seviyesinde engeller.
+
+| Method | Path | Not |
+|---|---|---|
+| POST | `/v1/safety/sos` | `{"ride_id"?,"source":"manual"\|"crash","lat","lng","note","black_box":[...]}` → 201. `ride_id` opsiyonel: işe giderken sürüş yoktur |
+| POST | `/v1/safety/sos/{alertId}/ack` | "yoldayım". İlk yanıt kazanır; ikincisi 409 `alert_closed` alır ve gövdede kimin geldiği döner |
+| POST | `/v1/safety/sos/{alertId}/resolve` | yalnız alarmın sahibi |
+| GET | `/v1/safety/sos` | kendi alarm geçmişi |
+
+**Acil kişiler.** Ad, telefon, yakınlık; en fazla 3. Telefon E.164 olarak
+doğrulanmaz — eldivenle benzinlikte "0532 111 22 33" yazan motorcuyu reddetmek,
+güvenlik özelliğinin kapatılma yoludur. Yalnız sahibine döner; gruba bir acil
+kişiye *ulaşıldığı* söylenir, kimin ya da hangi numaranın olduğu asla.
+
+| Method | Path |
+|---|---|
+| GET / POST | `/v1/safety/contacts` |
+| PATCH / DELETE | `/v1/safety/contacts/{contactId}` |
+
+Acil kişinin Rider OS hesabı varsa (`contact_id`) son kademe push ile gider.
+Yoksa sunucu ona ulaşamaz: bu kod tabanında SMS sağlayıcısı yok. Bugünkü
+karşılığı telefonun kendi `sms:` bağlantısı — yaralı ama bilinci yerinde
+motorcuyu kapsar, baygın olanı kapsamaz. Yükseltme yolu `internal/safety`
+içinde `ponytail:` ile yazılı.
+
+**Kara kutu.** Kaza anından önceki ~60 saniyenin hız/konum kaydı. Telefonda
+halka tamponda tutulur, üzerine yazılır, **yalnız bir şey olunca** yazıya
+dökülür: hiçbir şey olmayan sürüş sunucuda hiç telemetri bırakmaz. En fazla
+1200 örnek; her örnek `{t, lat, lng, speed}` ve `t` kaza anına göre
+negatif milisaniyedir (telefonun saatine bağlı olmasın diye). Yatış açısı
+kaldırıldı; eski bir istemcinin hâlâ yolladığı `lean` anahtarı okunmaz.
+
+| Method | Path | Not |
+|---|---|---|
+| POST | `/v1/safety/black-box` | tek başına yükleme; alarmla birlikte gönderilen kayıt için ayrı istek gerekmez |
+| GET | `/v1/safety/black-box?ride_id=` | yalnız kendi kayıtları |
+
+**Sürüş telemetrisi.** Ani fren ve sert gaz sayıları `ride_sessions`
+üzerinde. Skoru telefon hesaplar; sunucuya yalnız dört sayı gelir, sayıların
+çıktığı örnekler telefondan hiç çıkmaz. Bu fazdan önceki bir sürüşte hepsi
+`null` — bu "skor yok" diye okunmalı, sıfır diye değil. Maksimum yatış açısı
+alanları `0020_drop_lean` ile düşürüldü: ölçülen şey hedefe dönüşür ve bir
+motorcuya kaç derece yattığını söylemek güvensiz sürüşü teşvik eder.
+
+| Method | Path | Not |
+|---|---|---|
+| PUT | `/v1/rides/{id}/telemetry` | `{"score","harsh_brakes","harsh_accels"}` |
+| GET | `/v1/rides/{id}/telemetry` | kendi satırı |
+
+**"Beni izle".** Aileye gönderilen, uygulama gerektirmeyen bağlantı. Token 32
+rastgele bayt; **sunucu yalnız SHA-256'sını saklar**, yani `follow_links`
+tablosunun bir kopyası hiçbir işe yaramaz ve kaybolan bağlantı geri getirilemez
+(iptal edilip yenisi alınır). Varsayılan ömrü 12 saat, tavan 24; sürüş bitince
+konum dönmeyi zaten keser, çünkü birinin *durduğu* yer yarı yarıya ev adresidir.
+
+| Method | Path | Not |
+|---|---|---|
+| POST | `/v1/rides/{id}/follow` | `{"ttl_s"?}` → `{"id","url","expires_at"}`. `url` bir kez döner |
+| DELETE | `/v1/rides/{id}/follow` | o sürüşteki tüm bağlantıları iptal eder; eldivenle tek tuş |
+| GET | `/v1/safety/follow` | aktif bağlantılar, token'sız |
+| GET | `/v1/follow/{token}` | **auth yok.** `{"name","title","status","lat","lng","speed","at","expires_at","finished"}` |
+
+Auth'suz uçta üç şey taşıyıcı: `logRequests` bu path'i loglamadan önce
+kırpıyor (`/v1/follow/…`), yanıt `X-Robots-Tag: noindex` ve `Cache-Control:
+no-store` taşıyor, ve sürüş bitince konum hiç dönmüyor. Süresi dolmuş, iptal
+edilmiş ve hiç var olmamış token tek bir 404 `follow_not_found`; deneyen kişi
+hangisi olduğunu öğrenemez. Web tarafı `deploy/web/takip.html`, nginx'te
+`access_log off` ve `Referrer-Policy: no-referrer` ile servis edilir.
+
+**Sunucuda olmayan:** kan grubu, alerji, kullanılan ilaç. Bunlar KVKK m. 6
+anlamında özel nitelikli kişisel veridir ve gerekli oldukları tek an,
+motorcunun yanında duran birinin motorcunun **kendi telefonunu** okuduğu
+andır — sunucu gerektirmez. Acil Durum Kartı telefonun keychain'inde durur,
+hiçbir uca gönderilmez.
+
+---
+
 ## Kulüpler
 
 Kulüp, ride'ın olmadığı şey: **kalıcı grup**. Aynı insanlar, hafta hafta, arada
@@ -923,9 +1042,11 @@ Kulüp dışından biri normal kuralla, kod veya token ile katılır.
 
 ### Canlı akış
 
-**`GET /v1/clubs/{id}/ws`** — ride soketiyle aynı handshake (header ya da
-`?access_token=`). Yalnız **yazma yönünde**: akışın yukarı göndereceği bir şey
-yok, normal istek daha iyi yapar.
+**`GET /v1/clubs/{id}/ws`** — ride soketiyle aynı handshake: `POST
+/v1/clubs/{id}/ws/ticket` ile alınan tek kullanımlık ticket, `?ticket=` ile.
+Eski `?access_token=` yolu geriye dönük uyumluluk için hâlâ açık (yukarıdaki
+nota bak). Yalnız **yazma yönünde**: akışın yukarı göndereceği bir şey yok,
+normal istek daha iyi yapar.
 
 ```json
 {"type":"post","post":{ … }}
@@ -999,6 +1120,59 @@ SOS'u güvenlik verisidir.
 | `report_reason` | 400 | `reason` listede değil |
 | `block_self` | 400 | Kendini engelleme/engel kaldırma |
 | `already_reported` | 409 | Aynı kişi aynı içeriği zaten raporladı |
+
+---
+
+## Başvuru formları (internet sitesi)
+
+Sitedeki iki form — `deploy/web/partner.html` ve `deploy/web/kulup-programi.html`
+(ve `en/` karşılıkları) — tek bir uca yazar. **Auth yok**, çünkü başvuran kişinin
+henüz hesabı yok; zaten başvurduğu şey bu.
+
+| Method | Path | Not |
+|---|---|---|
+| POST | `/v1/applications` | **auth yok.** `201 {"status":"received"}` |
+
+Gövde:
+
+```json
+{
+  "kind": "partner",          // partner | affiliate
+  "category": "tow",          // partner: tow|service|gear|tyre — partner.ValidKind ile aynı dört string
+                              // affiliate: club | creator
+  "name": "Ahmet Yılmaz",     // zorunlu, 2–120
+  "company": "Yılmaz Çekici", // 0–120
+  "city": "Bolu",             // 0–80
+  "phone": "0555 000 00 00",  // 0–32
+  "email": "a@example.com",   // zorunlu, 5–160
+  "note": "7/24 çekici",      // 0–1000
+  "website": ""               // honeypot — dolu gelirse 201 döner ve satır yazılmaz
+}
+```
+
+Hata kodları: `application_kind` / `application_category` (400),
+`invalid_field` (400, alan adı `message` içinde), `apply_throttled` (429).
+
+**CAPTCHA yok, üç savunma var:** gizli `website` alanı (bot doldurur, insan
+doldurmaz); IP başına dakikada bir gönderim (`location.Allow`, SOS ve partner
+çağrısıyla aynı limiter — rota `middleware.RealIP` ile sarılı); ve uzunluk
+sınırları, `0018_applications` CHECK'leriyle birebir.
+
+Yanıt hiçbir zaman yazılan satırı döndürmez: bu ucu okuyan taraf herkese açık
+bir sayfadaki tarayıcı ve o sayfanın kendi formuna yazılanı geri okuyabilmesi
+için bir sebep yok. Okuma ucu da yok — satırlara psql'den bakılır, çünkü
+auth'suz kişisel veriyi listeleyen bir uç, bir gün birinin token'ın arkasına
+koymayı unutacağı bir uçtur.
+
+Tarayıcıdan çağrıldığı için `withCORS(WEB_ORIGINS)` altında ve preflight'a
+gerçek cevap veriyor (`Access-Control-Allow-Headers: Content-Type`). Sayfadaki
+`<form>` üzerinde `action` **yok**: sitenin kendi CSP'si `form-action 'self'`
+diyor, ve cross-origin bir POST kullanıcıyı ham JSON'a götürürdü. Form
+`deploy/web/apply.js` ile gönderilir; JavaScript kapalıysa sayfa bir
+`<noscript>` ile e-posta adresini gösterir.
+
+KVKK: veriler yalnız başvuruyu değerlendirmek için işlenir, `/kvkk#basvurular`
+maddesinde yazılı, hesapla ilişkilendirilmez.
 
 ---
 

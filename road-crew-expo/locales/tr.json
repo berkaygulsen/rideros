@@ -5,5 +5,5 @@
   "NSCameraUsageDescription": "Rider OS, sürüş davet QR kodlarını okutmak için kamerayı kullanır. Grup sesi yalnızca sestir, görüntü kullanılmaz.",
   "NSBluetoothAlwaysUsageDescription": "Rider OS, sesi intercom'una yönlendirmek için Bluetooth'u kullanır.",
   "CFBundleDisplayName": "Rider OS",
-  "NSMotionUsageDescription": "Rider OS, virajlardaki yatış açını ölçmek ve düşme anını algılamak için hareket sensörlerini kullanır. Ölçümler telefonunda kalır."
+  "NSMotionUsageDescription": "Rider OS, düşme anını algılamak için hareket sensörlerini kullanır. Ölçümler telefonunda kalır."
 }

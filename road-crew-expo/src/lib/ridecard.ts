@@ -16,9 +16,9 @@
  * carries no map tiles we would have to be licensed to redistribute.
  *
  * What is deliberately not on the card: top speed, average speed, any lap
- * time, any ranking. The only number here that came out of going quickly is
- * the lean angle, and it is on the card as a memory of one corner rather than
- * as a score — which is exactly how the product plan puts it.
+ * time, any ranking, and no lean angle. The card is the version strangers
+ * see, and a number on it is a target somebody rides towards next weekend.
+ * What is left is where the ride went, how far, how long, and who came.
  *
  * No imports: read by `node --test` as well as by the app.
  */
@@ -38,8 +38,6 @@ export type CardInput = {
   /** Formatted for the rider's units and language by the caller. */
   distance: string;
   duration: string;
-  /** Degrees, or null when the phone never calibrated. */
-  leanDeg: number | null;
   /** How many rode it. One means solo, and the card says so. */
   riders: number;
   /** Already formatted; the card never parses a date. */
@@ -148,17 +146,12 @@ export function thin(points: CardPoint[], max = 600): CardPoint[] {
  */
 export function buildCard(
   input: CardInput,
-  labels: { distance: string; duration: string; lean: string; riders: string; solo: string },
+  labels: { distance: string; duration: string; riders: string; solo: string },
 ): Card {
   const stats: { label: string; value: string }[] = [
     { label: labels.distance, value: input.distance },
     { label: labels.duration, value: input.duration },
   ];
-  // A lean angle nobody calibrated for is a number that is not true, and the
-  // card is the last place to put one: it is the version strangers see.
-  if (input.leanDeg != null && input.leanDeg > 0) {
-    stats.push({ label: labels.lean, value: `${Math.round(input.leanDeg)}°` });
-  }
   stats.push({
     label: labels.riders,
     value: input.riders > 1 ? String(input.riders) : labels.solo,

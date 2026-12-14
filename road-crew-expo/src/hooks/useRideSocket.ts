@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import {
+  getRideSocketTicket,
   rideSocketURL,
   type CornerMark,
   type Duty,
@@ -171,7 +172,23 @@ export function useRideSocket(
         return;
       }
 
-      const ws = new WebSocket(rideSocketURL(rideId, token));
+      // One ticket per attempt, never reused: the handshake spends it, so a
+      // reconnect has to ask again. A refusal here is the same kind of failure
+      // as a socket that would not open, so it goes through the same backoff
+      // rather than looping — a phone with no signal must not sit in a tight
+      // loop asking for tickets it cannot use.
+      let ticket: string;
+      try {
+        ticket = (await getRideSocketTicket(token, rideId)).ticket;
+      } catch {
+        scheduleRetry();
+        return;
+      }
+      if (cancelled || finished.current) {
+        return;
+      }
+
+      const ws = new WebSocket(rideSocketURL(rideId, ticket));
       socket.current = ws;
 
       ws.onopen = () => {

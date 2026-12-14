@@ -13,7 +13,6 @@ import {
 const labels = {
   distance: 'MESAFE',
   duration: 'SÜRE',
-  lean: 'EN ÇOK YATIŞ',
   riders: 'GRUP',
   solo: 'TEK',
 };
@@ -90,13 +89,12 @@ test('a long track is thinned but never loses its end', () => {
   assert.equal(thin(long.slice(0, 10), 600).length, 10);
 });
 
-test('the card carries no speed, and no lean it cannot vouch for', () => {
+test('the card carries no speed and no lean angle', () => {
   const card = buildCard(
     {
       title: 'Riva',
       distance: '124 km',
       duration: '2s 10dk',
-      leanDeg: null,
       riders: 1,
       date: '2026-09-20',
       route: [],
@@ -106,28 +104,11 @@ test('the card carries no speed, and no lean it cannot vouch for', () => {
   const shown = card.stats.map((s) => s.label);
   assert.deepEqual(shown, ['MESAFE', 'SÜRE', 'GRUP']);
   assert.ok(
-    !shown.some((l) => /hız|speed|km\/s|mph/i.test(l)),
-    'nothing on the card may be a speed',
+    !shown.some((l) => /hız|speed|km\/s|mph|yatış|lean/i.test(l)),
+    'nothing on the card may be a speed or a lean angle',
   );
   assert.equal(card.stats[2].value, 'TEK', 'a solo ride says so rather than "1"');
   assert.equal(card.path, null);
-});
-
-test('a calibrated lean angle is a memory of one corner, and it is on the card', () => {
-  const card = buildCard(
-    {
-      title: 'Ağva',
-      distance: '210 km',
-      duration: '3s',
-      leanDeg: 38.4,
-      riders: 6,
-      date: '2026-09-20',
-      route: [],
-    },
-    labels,
-  );
-  assert.deepEqual(card.stats[2], { label: 'EN ÇOK YATIŞ', value: '38°' });
-  assert.equal(card.stats[3].value, '6');
 });
 
 test('the filename survives a Turkish title', () => {

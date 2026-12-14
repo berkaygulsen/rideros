@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 
 import { cornerStatus, integrity, type CornerMark, type GroupSignal } from '@/lib/crew';
 import type { Group } from '@/lib/rider-rows';
-import type { LeanMaxima } from '@/lib/lean';
 import type { CoolingReason } from '@/lib/telemetry';
 import { colors, fonts, hitTarget, radius, space, type } from '@/theme/tokens';
 
@@ -265,75 +264,6 @@ function CrewButton({
 }
 
 /**
- * Lean angle: the live figure, and how far over the bike has been each way.
- *
- * Two things about this are deliberate and neither is decoration.
- *
- * The sides are separate because the difference between them is the only
- * thing on a ride summary that makes anybody go out and practise. Nearly
- * every rider is worse one way and nearly none of them know which.
- *
- * And an uncalibrated phone shows no angle at all — not a greyed-out number,
- * not a zero, not a guess. A phone in a cradle angled twenty degrees towards
- * the rider reads twenty degrees of lean standing still, and a HUD that shows
- * that is lying to somebody about how far over they were on a public road.
- * The tile says so, in words, and offers the two seconds that fix it.
- */
-export function LeanTile({
-  deg,
-  maxima,
-  calibrated,
-  calibrating,
-  onCalibrate,
-}: {
-  /** Degrees, positive right. Null when there is no honest reading. */
-  deg: number | null;
-  maxima: LeanMaxima;
-  calibrated: boolean;
-  calibrating: boolean;
-  onCalibrate: () => void;
-}) {
-  const { t } = useTranslation();
-
-  if (!calibrated || calibrating) {
-    return (
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={t('telemetry.calibrate')}
-        disabled={calibrating}
-        onPress={onCalibrate}
-        style={styles.leanUncalibrated}
-      >
-        <Text style={styles.leanWarnLabel}>{t('telemetry.notCalibrated')}</Text>
-        <Text style={styles.leanWarnBody}>
-          {t(calibrating ? 'telemetry.holdStraight' : 'telemetry.calibrateHint')}
-        </Text>
-      </Pressable>
-    );
-  }
-
-  const side = deg == null ? null : deg < 0 ? 'left' : 'right';
-  return (
-    <View style={styles.lean}>
-      <View style={styles.leanNow}>
-        <Text style={styles.leanValue}>{deg == null ? '—' : Math.abs(Math.round(deg))}</Text>
-        <Text style={styles.leanUnit}>
-          {side == null ? t('telemetry.lean') : t(`telemetry.${side}`)}
-        </Text>
-      </View>
-      <View style={styles.leanMaxima}>
-        <Text style={styles.leanMax}>
-          {t('telemetry.left')} {Math.round(maxima.leftDeg)}°
-        </Text>
-        <Text style={styles.leanMax}>
-          {t('telemetry.right')} {Math.round(maxima.rightDeg)}°
-        </Text>
-      </View>
-    </View>
-  );
-}
-
-/**
  * Cooling mode: the screen off, everything else still running.
  *
  * A phone clamped to a handlebar in July shuts itself down, and a phone that
@@ -373,68 +303,6 @@ export function CoolingScreen({
 const GLASS = 'rgba(20,24,31,0.92)';
 
 const styles = StyleSheet.create({
-  lean: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.md,
-    marginHorizontal: space.md,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    borderRadius: radius.md,
-    backgroundColor: GLASS,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  leanNow: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    gap: 6,
-  },
-  leanValue: {
-    color: colors.text,
-    fontFamily: fonts.monoMedium,
-    fontSize: 28,
-    minWidth: 46,
-  },
-  leanUnit: {
-    color: colors.muted,
-    fontFamily: fonts.mono,
-    fontSize: 11,
-    letterSpacing: 1,
-  },
-  leanMaxima: {
-    flex: 1,
-    alignItems: 'flex-end',
-    gap: 2,
-  },
-  leanMax: {
-    color: colors.muted,
-    fontFamily: fonts.mono,
-    fontSize: 12,
-  },
-  leanUncalibrated: {
-    marginHorizontal: space.md,
-    minHeight: hitTarget,
-    justifyContent: 'center',
-    gap: 3,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    borderRadius: radius.md,
-    backgroundColor: GLASS,
-    borderWidth: 1,
-    borderColor: colors.accent,
-  },
-  leanWarnLabel: {
-    color: colors.accent,
-    fontFamily: fonts.monoMedium,
-    fontSize: 11,
-    letterSpacing: 1,
-  },
-  leanWarnBody: {
-    color: colors.text,
-    fontFamily: fonts.sans,
-    fontSize: 13,
-  },
   cooling: {
     ...StyleSheet.absoluteFillObject,
     backgroundColor: '#000000',

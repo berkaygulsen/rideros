@@ -1,6 +1,6 @@
 /**
- * The sensor half of a ride: how far over the bike went, how roughly it was
- * ridden, and whether it has stopped moving in a way that means trouble.
+ * The sensor half of a ride: how roughly the bike was ridden, and whether it
+ * has stopped moving in a way that means trouble.
  *
  * A module with state rather than a hook, for the same reason road-watch.ts
  * is one: the part that matters runs with no screen mounted. A rider who has
@@ -8,11 +8,15 @@
  * works while the ride screen is in the foreground is a crash detector that
  * works on the sofa.
  *
- * The decisions themselves live next door in pure functions -- lean.ts,
- * crash.ts, score.ts, escalation.ts, blackbox.ts -- and are tested there.
- * What is here is the awkward half: the sensor subscription, the sample rate,
- * the battery, the countdown's timer, and the one request that goes out when
- * the countdown runs out.
+ * There is deliberately no lean angle here. Measuring one and showing it to a
+ * rider is an instruction to go further over next time, and this file exists
+ * to catch a rider who has come off -- not to talk them into it.
+ *
+ * The decisions themselves live next door in pure functions -- crash.ts,
+ * score.ts, escalation.ts, blackbox.ts -- and are tested there. What is here
+ * is the awkward half: the sensor subscription, the sample rate, the battery,
+ * the countdown's timer, and the one request that goes out when the countdown
+ * runs out.
  *
  * Battery budget. The accelerometer is the expensive thing in this file, and
  * the rate is the whole of the cost, so it is not a constant:
@@ -41,20 +45,8 @@ import {
   type CrashState,
 } from './crash';
 import { due, type Step } from './escalation';
-import {
-  calibrationFrom,
-  clampLean,
-  leanDeg,
-  NO_LEAN,
-  staticRollDeg,
-  trackLean,
-  CALIBRATION_MS,
-  type Calibration,
-  type LeanMaxima,
-  type Motion,
-} from './lean';
 import { countPair, NO_COUNTS, safetyScore, type RideCounts, type SpeedSample } from './score';
-import { prefs, setPref } from './prefs';
+import { prefs } from './prefs';
 import { say, stopSpeaking } from './speech';
 import i18n from '@/i18n';
 
@@ -112,12 +104,6 @@ export type Alert = {
 };
 
 export type TelemetryState = {
-  /** Degrees, positive right. Null when uncalibrated or not yet known. */
-  leanDeg: number | null;
-  maxima: LeanMaxima;
-  calibration: Calibration | null;
-  /** The two-second ritual is running. */
-  calibrating: boolean;
   cooling: boolean;
   coolingReason: CoolingReason;
   counts: RideCounts;
@@ -127,10 +113,6 @@ export type TelemetryState = {
 };
 
 const EMPTY: TelemetryState = {
-  leanDeg: null,
-  maxima: NO_LEAN,
-  calibration: null,
-  calibrating: false,
   cooling: false,
   coolingReason: null,
   counts: NO_COUNTS,
@@ -155,8 +137,6 @@ let lastFrameAt = 0;
 let lastSpeed: SpeedSample | null = null;
 let here: { lat: number; lng: number } | null = null;
 let intervalMs = SLOW_MS;
-/** Static roll readings collected during the calibration ritual. */
-let calibrationSamples: number[] | null = null;
 
 export function telemetryState(): TelemetryState {
   return state;
@@ -191,7 +171,7 @@ export async function startTelemetry(id: string, accessToken: string): Promise<v
   rideId = id;
   token = accessToken;
   screenLitSince = Date.now();
-  state = { ...EMPTY, calibration: prefs().leanCalibration };
+  state = EMPTY;
   publish({});
 
   try {
@@ -230,7 +210,6 @@ export function stopTelemetry(): void {
   lastSpeed = null;
   here = null;
   lastFrameAt = 0;
-  calibrationSamples = null;
   intervalMs = SLOW_MS;
   state = EMPTY;
   for (const fn of listeners) {
@@ -258,40 +237,9 @@ function onMotion(measurement: DeviceMotionMeasurement): void {
     return;
   }
 
-  // The calibration ritual: two seconds of "hold it straight", collected as
-  // raw static roll so the offset it produces is the mount's own angle.
-  if (calibrationSamples) {
-    const roll = staticRollDeg(gravity);
-    if (roll != null) {
-      calibrationSamples.push(roll);
-    }
-    return;
-  }
-
-  const motion: Motion = {
-    gravity,
-    // expo-sensors reports the gyroscope in degrees per second, on axes it
-    // calls alpha/beta/gamma for x/y/z. Everything in lean.ts is radians on
-    // x/y/z, which is what the maths wants.
-    rotationRate: measurement.rotationRate
-      ? {
-          x: toRadians(measurement.rotationRate.alpha),
-          y: toRadians(measurement.rotationRate.beta),
-          z: toRadians(measurement.rotationRate.gamma),
-        }
-      : { x: 0, y: 0, z: 0 },
-    speedMs: lastSpeed?.speedMs,
-  };
-
-  const deg = leanDeg(motion, state.calibration);
-  const maxima = trackLean(state.maxima, deg);
-  if (deg !== state.leanDeg || maxima !== state.maxima) {
-    publish({ leanDeg: deg, maxima });
-  }
-
-  // Crash detection runs off the magnitude, which needs no calibration: lean
-  // angle is a feature, this is a safety net, and a rider who never did the
-  // two-second ritual still gets it.
+  // Crash detection runs off the magnitude of the acceleration and nothing
+  // else: no orientation, no mount angle, nothing that has to be calibrated
+  // before the safety net works.
   if (prefs().crashDetection) {
     const g = totalG(gravity.x, gravity.y, gravity.z);
     const thresholds = SENSITIVITY[prefs().crashSensitivity ?? DEFAULT_SENSITIVITY];
@@ -304,11 +252,11 @@ function onMotion(measurement: DeviceMotionMeasurement): void {
 
   if (now - lastFrameAt >= FRAME_MS) {
     lastFrameAt = now;
-    ring = pushFrame(ring, frameOf(now, deg));
+    ring = pushFrame(ring, frameOf(now));
   }
 }
 
-function frameOf(now: number, deg: number | null): Frame {
+function frameOf(now: number): Frame {
   const frame: Frame = { t: now };
   if (here) {
     frame.lat = here.lat;
@@ -317,20 +265,15 @@ function frameOf(now: number, deg: number | null): Frame {
   if (lastSpeed) {
     frame.speed = lastSpeed.speedMs;
   }
-  if (deg != null) {
-    frame.lean = clampLean(deg);
-  }
   return frame;
 }
-
-const toRadians = (deg: number) => (deg * Math.PI) / 180;
 
 /**
  * One location fix, handed over by road-watch so there is a single place the
  * ride's position stream is read.
  *
- * Speed is what makes both halves of this file work: without it the lean
- * angle falls back to the static reading and the crash gate never arms.
+ * Speed is what makes this file work: without it the crash gate never arms
+ * and the score has no pairs to count.
  */
 export function observeFix(fix: { lat: number; lng: number; speed?: number }): void {
   here = { lat: fix.lat, lng: fix.lng };
@@ -349,53 +292,6 @@ export function observeFix(fix: { lat: number; lng: number; speed?: number }): v
   // The rate follows the bike, not the screen: the expensive sampling only
   // happens where there is something to catch.
   setRate(speed > MOVING_MS && !state.cooling ? FAST_MS : SLOW_MS);
-}
-
-// --- calibration ----------------------------------------------------------
-
-/**
- * The two-second ritual.
- *
- * Resolves false when the readings wandered, which is a rider who calibrated
- * while still rolling or with the phone in their hand. Being asked to do it
- * again is cheap; an offset that is wrong by however much they were leaning
- * poisons every angle for the rest of the ride.
- */
-export async function calibrate(): Promise<boolean> {
-  let owned = false;
-  if (!motionSub) {
-    // Calibrating from the settings screen, with no ride running.
-    try {
-      if (!(await DeviceMotion.isAvailableAsync())) {
-        return false;
-      }
-      DeviceMotion.setUpdateInterval(FAST_MS);
-      motionSub = DeviceMotion.addListener(onMotion);
-      owned = true;
-    } catch {
-      return false;
-    }
-  }
-
-  calibrationSamples = [];
-  publish({ calibrating: true });
-  await new Promise((resolve) => setTimeout(resolve, CALIBRATION_MS));
-
-  const samples = calibrationSamples ?? [];
-  calibrationSamples = null;
-  const calibration = calibrationFrom(samples, Date.now());
-  publish({ calibrating: false, calibration: calibration ?? state.calibration });
-
-  if (owned) {
-    motionSub?.remove();
-    motionSub = null;
-    intervalMs = SLOW_MS;
-  }
-  if (!calibration) {
-    return false;
-  }
-  await setPref('leanCalibration', calibration);
-  return true;
 }
 
 // --- heat and battery -----------------------------------------------------
@@ -601,11 +497,11 @@ export function cancelAlert(): void {
 /**
  * Sends the ride's telemetry up as the rider stops.
  *
- * The counts the score comes from never leave the phone; these five numbers
+ * The counts the score comes from never leave the phone; these four numbers
  * are the whole of what the server learns about how somebody rides.
  */
 export async function finishTelemetry(accessToken: string, id: string): Promise<void> {
-  const { counts, maxima } = state;
+  const { counts } = state;
   const score = safetyScore(counts);
   if (score == null) {
     // A ride too short to score is a ride with nothing to say. Sending zeroes
@@ -617,8 +513,6 @@ export async function finishTelemetry(accessToken: string, id: string): Promise<
       score,
       harsh_brakes: counts.harshBrakes,
       harsh_accels: counts.harshAccels,
-      max_lean_left_deg: Number(maxima.leftDeg.toFixed(1)),
-      max_lean_right_deg: Number(maxima.rightDeg.toFixed(1)),
       // Never displayed, on this phone or anywhere else. It exists so the
       // server can keep a ride that went past the national ceiling off the
       // monthly boards, which is what stops a kilometre table turning into a

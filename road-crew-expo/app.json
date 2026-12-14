@@ -18,7 +18,7 @@
         ],
         "NSLocationWhenInUseUsageDescription": "Rider OS shows your position on the group ride map.",
         "NSLocationAlwaysAndWhenInUseUsageDescription": "Rider OS keeps your position on the group ride map while the screen is locked.",
-        "NSMotionUsageDescription": "Rider OS uses motion sensors to measure your lean angle in corners and to detect a crash."
+        "NSMotionUsageDescription": "Rider OS uses motion sensors to detect a crash."
       },
       "config": {
         "usesNonExemptEncryption": false
@@ -60,7 +60,8 @@
       "associatedDomains": [
         "applinks:rideros.com.tr",
         "applinks:www.rideros.com.tr"
-      ]
+      ],
+      "buildNumber": "10"
     },
     "android": {
       "package": "com.rideros.app",
@@ -135,7 +136,8 @@
             "DEFAULT"
           ]
         }
-      ]
+      ],
+      "versionCode": 10
     },
     "web": {
       "output": "static",

@@ -105,7 +105,6 @@ export default function HistoryDetailScreen() {
     tele?.score ?? null,
     (tele?.harsh_brakes ?? 0) + (tele?.harsh_accels ?? 0),
   );
-  const maxLean = Math.max(tele?.max_lean_left_deg ?? 0, tele?.max_lean_right_deg ?? 0);
 
   return (
     <Screen scroll>
@@ -190,15 +189,6 @@ export default function HistoryDetailScreen() {
             <Text style={styles.rowName}>{t('telemetry.harshAccels')}</Text>
             <Text style={styles.rowMeta}>{tele.harsh_accels ?? 0}</Text>
           </View>
-          {tele.max_lean_left_deg != null || tele.max_lean_right_deg != null ? (
-            <View style={styles.row}>
-              <Text style={styles.rowName}>{t('telemetry.maxLean')}</Text>
-              <Text style={styles.rowMeta}>
-                {t('telemetry.left')} {Math.round(tele.max_lean_left_deg ?? 0)}° ·{' '}
-                {t('telemetry.right')} {Math.round(tele.max_lean_right_deg ?? 0)}°
-              </Text>
-            </View>
-          ) : null}
         </View>
       ) : null}
 
@@ -280,7 +270,6 @@ export default function HistoryDetailScreen() {
             title: detail.ride.title,
             distance: formatDistance(detail.distance_m, unit),
             duration: formatDuration(myDuration, i18n.language),
-            leanDeg: maxLean > 0 ? maxLean : null,
             riders: detail.sessions.length,
             date: formatDateTime(detail.ride.ended_at, i18n.language),
             route: detail.route ?? [],

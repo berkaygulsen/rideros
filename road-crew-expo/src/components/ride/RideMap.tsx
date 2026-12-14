@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { StyleSheet, Text, View } from "react-native";
+import * as Location from "expo-location";
 import MapView, {
   Marker,
   Polyline,
@@ -14,6 +15,22 @@ import { colors, radius, space, type } from "@/theme/tokens";
 
 /** Roughly a city block at Istanbul's latitude: close enough to read names. */
 const DEFAULT_DELTA = 0.02;
+
+/**
+ * Where the map sits before it knows anything.
+ *
+ * An unframed MapView falls back to its own default region, which is the whole
+ * world. Zoomed that far out, in dark mode, over water, it reads as an empty
+ * rectangle -- a rider looking at it says the map is broken, and they are not
+ * wrong to. Anything real beats that, and the first fix replaces it within a
+ * second anyway.
+ */
+const FALLBACK_REGION: Region = {
+  latitude: 41.015,
+  longitude: 28.979,
+  latitudeDelta: 0.4,
+  longitudeDelta: 0.4,
+};
 
 export type FollowMode = "free" | "me" | "leader";
 
@@ -102,6 +119,37 @@ export function RideMap({
 
   // A requested point wins over whatever is being followed, and only moves the
   // map once per request: re-centring on every render would fight the rider.
+  // The socket delivers the first position a moment after the map mounts, and
+  // on a ride that has just gone live it can be several seconds. Frame on the
+  // phone's own last known position in the meantime: no maxAge, because a fix
+  // from an hour ago still points at the right city, and reading it wakes no
+  // GPS. Whoever frames first wins; the rider's real position takes over.
+  useEffect(() => {
+    let cancelled = false;
+    Location.getLastKnownPositionAsync()
+      .then((fix) => {
+        if (cancelled || framed.current || !fix) {
+          return;
+        }
+        framed.current = true;
+        map.current?.animateToRegion(
+          {
+            latitude: fix.coords.latitude,
+            longitude: fix.coords.longitude,
+            latitudeDelta: DEFAULT_DELTA,
+            longitudeDelta: DEFAULT_DELTA,
+          },
+          0,
+        );
+      })
+      .catch(() => {
+        // No permission, no stored fix: the fallback region already showed a map.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const focusKey = focus?.key ?? null;
   useEffect(() => {
     if (!focus || focusKey == null) {
@@ -136,7 +184,7 @@ export function RideMap({
       ref={map}
       provider={PROVIDER_DEFAULT}
       style={StyleSheet.absoluteFill}
-      initialRegion={initial}
+      initialRegion={initial ?? FALLBACK_REGION}
       userInterfaceStyle="dark"
       showsUserLocation={false}
       showsMyLocationButton={false}

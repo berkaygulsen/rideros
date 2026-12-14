@@ -16,7 +16,7 @@ import {
 function record(seconds: number, fromMs = 0): Ring {
   let ring = EMPTY_RING;
   for (let t = 0; t < seconds * 1000; t += 250) {
-    ring = push(ring, { t: fromMs + t, speed: 25, lean: 10, lat: 41, lng: 29 });
+    ring = push(ring, { t: fromMs + t, speed: 25, lat: 41, lng: 29 });
   }
   return ring;
 }
@@ -72,16 +72,15 @@ test('an empty ring snapshots to nothing rather than throwing', () => {
 
 test('the CSV has a header and one row per frame', () => {
   const csv = toCSV([
-    { t: -1000, lat: 41.0082, lng: 28.9784, speed: 22.5, lean: 31.24 },
+    { t: -1000, lat: 41.0082, lng: 28.9784, speed: 22.5 },
     { t: 0, speed: 0 },
   ]);
   const lines = csv.split('\n');
-  assert.equal(lines[0], 't_ms,lat,lng,speed_ms,lean_deg');
-  assert.equal(lines[1], '-1000,41.008200,28.978400,22.50,31.2');
+  assert.equal(lines[0], 't_ms,lat,lng,speed_ms');
+  assert.equal(lines[1], '-1000,41.008200,28.978400,22.50');
   // A missing reading is an empty cell, not a nought: nobody reading this in
-  // a claims file should think the bike was upright when the phone simply
-  // had not been calibrated.
-  assert.equal(lines[2], '0,,,0.00,');
+  // a claims file should think the phone had a fix it never got.
+  assert.equal(lines[2], '0,,,0.00');
   assert.equal(lines.length, 3);
 });
 

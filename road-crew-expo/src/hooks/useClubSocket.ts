@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 
-import { clubSocketURL, type ClubPost } from '@/lib/api';
+import { clubSocketURL, getClubSocketTicket, type ClubPost } from '@/lib/api';
 import { getAccessToken } from '@/lib/supabase';
 
 /** Backoff between reconnect attempts, matching the ride socket. */
@@ -87,7 +87,21 @@ export function useClubSocket(
         return;
       }
 
-      const ws = new WebSocket(clubSocketURL(clubId, token));
+      // One ticket per attempt: the handshake spends it, so a reconnect asks
+      // again. A refusal rides the same backoff as a socket that would not
+      // open, so a phone with no signal is not looping on ticket requests.
+      let ticket: string;
+      try {
+        ticket = (await getClubSocketTicket(token, clubId)).ticket;
+      } catch {
+        scheduleRetry();
+        return;
+      }
+      if (cancelled || finished.current) {
+        return;
+      }
+
+      const ws = new WebSocket(clubSocketURL(clubId, ticket));
       socket.current = ws;
 
       ws.onopen = () => {

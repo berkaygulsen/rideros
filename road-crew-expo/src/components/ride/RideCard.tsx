@@ -18,9 +18,9 @@ import { colors, fonts, radius, space, type } from '@/theme/tokens';
  * kilobytes, carries our own colours, and involves redistributing nobody's
  * map tiles.
  *
- * What is on it: the shape of the road, the distance, the time, the biggest
- * lean of the day, and how many rode it. What is not on it, and will not be:
- * top speed, average speed, a lap time, a position in any table.
+ * What is on it: the shape of the road, the distance, the time, and how many
+ * rode it. What is not on it, and will not be: top speed, average speed, a
+ * lean angle, a lap time, a position in any table.
  *
  * ponytail: the preview is laid out at PREVIEW_W points and asked to
  * rasterise at 1080×1350, which react-native-svg supports through the width
@@ -46,7 +46,6 @@ export function RideCard({ input, onError }: RideCardProps) {
   const card = buildCard(input, {
     distance: t('card.distance'),
     duration: t('card.duration'),
-    lean: t('card.lean'),
     riders: t('card.riders'),
     solo: t('card.solo'),
   });

@@ -10,10 +10,8 @@ import { Overline, ScreenHeader } from '@/components/ui/ScreenHeader';
 import { getAngel, setAngel, upsertMe, type AngelStatus } from '@/lib/api';
 import { restore } from '@/lib/billing';
 import { SENSITIVITY, type Sensitivity } from '@/lib/crash';
-import { formatDateTime } from '@/lib/format';
 import { DEFAULT_PREFS, loadPrefs, setPref, type Prefs } from '@/lib/prefs';
 import { requireToken } from '@/lib/session';
-import { calibrate } from '@/lib/telemetry';
 import { useAuthStore } from '@/store/auth';
 import { colors, fonts, radius, space, type } from '@/theme/tokens';
 
@@ -30,7 +28,6 @@ export default function SettingsScreen() {
   // rider to a borrowed phone with no intercom would start it talking to
   // itself.
   const [prefs, setPrefs] = useState<Prefs>(DEFAULT_PREFS);
-  const [calibrating, setCalibrating] = useState(false);
   // "Yol Meleği". An account setting rather than a device one, unlike
   // everything above: it is a promise this rider made, and it should follow
   // them to a new phone rather than quietly switching itself off.
@@ -60,22 +57,6 @@ export default function SettingsScreen() {
 
   const toggle = (key: keyof Prefs) => {
     void setPref(key, !prefs[key]).then(setPrefs);
-  };
-
-  /**
-   * The two-second ritual, from a standstill in a car park rather than at the
-   * start of a ride. Failing is a normal outcome and says so: a rider who
-   * calibrated while the bike was still rocking gets an offset that is wrong
-   * by however much it was leaning, silently, until they notice.
-   */
-  const onCalibrate = () => {
-    setCalibrating(true);
-    void (async () => {
-      const ok = await calibrate();
-      setPrefs(await loadPrefs());
-      setCalibrating(false);
-      setErrorKey(ok ? null : 'telemetry.calibrateFailed');
-    })();
   };
 
   const cycleSensitivity = () => {
@@ -174,6 +155,24 @@ export default function SettingsScreen() {
           value={prefs.hazardsEnabled}
           onChange={() => toggle('hazardsEnabled')}
         />
+        {/* Off by default. The gate can clip the first syllable if its level is
+            wrong, and on a ride the shortest sentences -- "dur", "sagdan" --
+            are the ones that must get through, so a rider opts into it. The
+            level itself cannot be set here: it is measured on the move, in the
+            wind, from the voice panel on the ride screen. */}
+        <SwitchRow
+          label={t('voice.gate.title')}
+          hint={t('voice.gate.hint')}
+          value={prefs.micGate}
+          onChange={() => toggle('micGate')}
+        />
+        {prefs.micGate ? (
+          <Text style={styles.rowHint}>
+            {prefs.micGateThresholdDb == null
+              ? t('voice.gate.never')
+              : t('voice.gate.threshold', { db: Math.round(prefs.micGateThresholdDb) })}
+          </Text>
+        ) : null}
       </View>
 
       <Overline>{t('sos.contactsTitle')}</Overline>
@@ -195,19 +194,6 @@ export default function SettingsScreen() {
           onPress={cycleSensitivity}
         />
         <Text style={styles.rowHint}>{t('telemetry.sensitivityHint')}</Text>
-        <ValueRow
-          label={t('telemetry.calibrate')}
-          value={
-            calibrating
-              ? t('telemetry.holdStraight')
-              : prefs.leanCalibration
-                ? formatDateTime(new Date(prefs.leanCalibration.at).toISOString(), i18n.language)
-                : t('telemetry.never')
-          }
-          tone={prefs.leanCalibration ? undefined : colors.accent}
-          onPress={calibrating ? undefined : onCalibrate}
-        />
-        <Text style={styles.rowHint}>{t('telemetry.calibrateHelp')}</Text>
         {/* The fourth rung of the ladder. Off by default and it stays off
             until a rider taps this: it is the only thing in the product that
             asks somebody to turn a bike round for a stranger. Switching it

@@ -8,9 +8,9 @@
  * uploaded, nothing is stored, nothing exists to be subpoenaed or leaked.
  *
  * What it holds is what an insurer, a lawyer or a rider arguing with a driver
- * actually needs: how fast, how far over, and where, second by second, for the
- * minute leading up to the impact. Not video, not audio, not anything that
- * needs a permission dialog.
+ * actually needs: how fast and where, second by second, for the minute leading
+ * up to the impact. Not video, not audio, not anything that needs a permission
+ * dialog.
  *
  * No imports: read by `node --test` as well as by the app.
  */
@@ -26,8 +26,6 @@ export type Frame = {
   lng?: number;
   /** Road speed, m/s. */
   speed?: number;
-  /** Lean angle in degrees, positive right. Absent when uncalibrated. */
-  lean?: number;
 };
 
 /**
@@ -83,20 +81,14 @@ export function snapshot(ring: Ring, at: number): Frame[] {
  * claim, not a JSON viewer.
  *
  * Header row named in English regardless of the app's language: the file goes
- * to an adjuster or a lawyer, and a column called "yatış" in a spreadsheet
+ * to an adjuster or a lawyer, and a Turkish column heading in a spreadsheet
  * that lands in a European claims system helps nobody.
  */
 export function toCSV(frames: Frame[]): string {
-  const rows = ['t_ms,lat,lng,speed_ms,lean_deg'];
+  const rows = ['t_ms,lat,lng,speed_ms'];
   for (const frame of frames) {
     rows.push(
-      [
-        frame.t,
-        fixed(frame.lat, 6),
-        fixed(frame.lng, 6),
-        fixed(frame.speed, 2),
-        fixed(frame.lean, 1),
-      ].join(','),
+      [frame.t, fixed(frame.lat, 6), fixed(frame.lng, 6), fixed(frame.speed, 2)].join(','),
     );
   }
   return rows.join('\n');

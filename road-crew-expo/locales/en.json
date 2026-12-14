@@ -5,5 +5,5 @@
   "NSCameraUsageDescription": "Rider OS uses the camera to scan ride invite QR codes. Group voice is audio only and never uses video.",
   "NSBluetoothAlwaysUsageDescription": "Rider OS uses Bluetooth to route audio to your intercom.",
   "CFBundleDisplayName": "Rider OS",
-  "NSMotionUsageDescription": "Rider OS uses motion sensors to measure your lean angle in corners and to detect a crash. The readings stay on your phone."
+  "NSMotionUsageDescription": "Rider OS uses motion sensors to detect a crash. The readings stay on your phone."
 }

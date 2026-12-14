@@ -1405,16 +1405,44 @@ export async function uploadBikeMedia(
   return (await response.json()) as PostAttachment;
 }
 
-export function clubSocketURL(clubId: string, accessToken: string): string {
-  const base = apiBase().replace(/^http/i, 'ws');
-  return `${base}/v1/clubs/${encodeURIComponent(clubId)}/ws?access_token=${encodeURIComponent(accessToken)}`;
+/**
+ * A one-shot handshake ticket.
+ *
+ * React Native's WebSocket cannot reliably attach headers to a handshake, so
+ * something has to travel in the query string, and everything that keeps an
+ * access log writes a query string down. It used to be the Supabase access
+ * token — the whole account, for the rest of its hour. Now it is this: minted
+ * by the POST below with the bearer token in an Authorization header where it
+ * belongs, valid for about a minute, spent by the first handshake that uses
+ * it, and good for one ride or one club and nothing else.
+ *
+ * Every reconnect asks for a new one. The old one is gone by definition.
+ */
+export type SocketTicket = {
+  ticket: string;
+  expires_at: string;
+};
+
+export function getRideSocketTicket(token: string, rideId: string): Promise<SocketTicket> {
+  return request<SocketTicket>(`/v1/rides/${encodeURIComponent(rideId)}/ws/ticket`, token, {
+    method: 'POST',
+  });
 }
 
-/** The ride socket URL, with the bearer token in the query: React Native's
- *  WebSocket cannot reliably attach headers to the handshake. */
-export function rideSocketURL(rideId: string, accessToken: string): string {
+export function getClubSocketTicket(token: string, clubId: string): Promise<SocketTicket> {
+  return request<SocketTicket>(`/v1/clubs/${encodeURIComponent(clubId)}/ws/ticket`, token, {
+    method: 'POST',
+  });
+}
+
+export function clubSocketURL(clubId: string, ticket: string): string {
   const base = apiBase().replace(/^http/i, 'ws');
-  return `${base}/v1/rides/${encodeURIComponent(rideId)}/ws?access_token=${encodeURIComponent(accessToken)}`;
+  return `${base}/v1/clubs/${encodeURIComponent(clubId)}/ws?ticket=${encodeURIComponent(ticket)}`;
+}
+
+export function rideSocketURL(rideId: string, ticket: string): string {
+  const base = apiBase().replace(/^http/i, 'ws');
+  return `${base}/v1/rides/${encodeURIComponent(rideId)}/ws?ticket=${encodeURIComponent(ticket)}`;
 }
 
 export function getVoiceToken(token: string, rideId: string): Promise<VoiceToken> {
@@ -1552,7 +1580,6 @@ export type BlackBoxFrame = {
   lat?: number;
   lng?: number;
   speed?: number;
-  lean?: number;
 };
 
 export type BlackBoxRecording = {
@@ -1699,15 +1726,13 @@ export function listFollowLinks(
 
 /**
  * How the ride was ridden. Nulls all the way down for a ride from before
- * this feature, or one whose rider never calibrated -- which has to read as
- * "no score" rather than as nought.
+ * this feature, or one too short to score -- which has to read as "no score"
+ * rather than as nought.
  */
 export type RideTelemetry = {
   score: number | null;
   harsh_brakes: number | null;
   harsh_accels: number | null;
-  max_lean_left_deg: number | null;
-  max_lean_right_deg: number | null;
 };
 
 export function setRideTelemetry(
@@ -1717,8 +1742,6 @@ export function setRideTelemetry(
     score: number;
     harsh_brakes: number;
     harsh_accels: number;
-    max_lean_left_deg: number;
-    max_lean_right_deg: number;
     /**
      * The fastest the phone saw, in m/s. Optional, and never read back: it
      * is the gate that keeps a ride past the national ceiling off the

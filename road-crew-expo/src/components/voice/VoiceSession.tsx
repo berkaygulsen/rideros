@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import {
@@ -21,6 +21,8 @@ import {
 } from 'livekit-client';
 
 import { Button } from '@/components/ui/Button';
+import { MicGate } from '@/components/voice/MicGate';
+import { prefs, setPref } from '@/lib/prefs';
 import { setGroupSpeaking } from '@/lib/voice-activity';
 import { colors, fonts, radius, space, type } from '@/theme/tokens';
 
@@ -152,6 +154,24 @@ function VoiceControls({
   const participants = useParticipants();
   const speaking = useSpeakingParticipants();
 
+  // The wind gate. Read off prefs on every render rather than subscribed to:
+  // it is changed in Settings, which means leaving this screen, and this
+  // component re-renders whenever anybody in the channel opens their mouth.
+  const gateOn = prefs().micGate;
+  const [thresholdDb, setThresholdDb] = useState(() => prefs().micGateThresholdDb);
+  const [measuring, setMeasuring] = useState(false);
+  const [measureFailed, setMeasureFailed] = useState(false);
+
+  const onMeasured = useCallback((db: number | null) => {
+    setMeasuring(false);
+    setMeasureFailed(db == null);
+    if (db == null) {
+      return;
+    }
+    setThresholdDb(db);
+    void setPref('micGateThresholdDb', db);
+  }, []);
+
   // One effect owns the publish call, so a reconnect restores the rider's last
   // choice instead of silently dropping the mic.
   useEffect(() => {
@@ -201,9 +221,47 @@ function VoiceControls({
       : t('voice.speaking', { name: displayName(talker) })
     : null;
 
+  // Calibration happens here rather than in Settings, and not for want of a
+  // screen: the hook that reads the level needs a published track, and a
+  // threshold set in a quiet room is worthless at 90 km/h. The rider measures
+  // the wind they are actually riding in.
+  const gate =
+    gateOn && connectionState === ConnectionState.Connected ? (
+      <>
+        <MicGate thresholdDb={thresholdDb} measuring={measuring} onMeasured={onMeasured} />
+        {/* Its own full-width row on purpose. A small control beside the
+            disconnect line is a mis-tap in winter gloves, and the mis-tap
+            drops the rider out of the channel. */}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('voice.gate.measure')}
+          disabled={measuring}
+          onPress={() => {
+            setMeasureFailed(false);
+            setMeasuring(true);
+          }}
+          style={styles.gate}
+        >
+          <Text style={styles.gateLabel} numberOfLines={1}>
+            {measuring
+              ? t('voice.gate.measuring')
+              : measureFailed
+                ? t('voice.gate.failed')
+                : thresholdDb == null
+                  ? t('voice.gate.measure')
+                  : t('voice.gate.threshold', { db: Math.round(thresholdDb) })}
+          </Text>
+          {!measuring && thresholdDb != null ? (
+            <Text style={styles.gateAction}>{t('voice.gate.remeasure')}</Text>
+          ) : null}
+        </Pressable>
+      </>
+    ) : null;
+
   if (layout === 'dock') {
     return (
       <View style={styles.dock}>
+        {gate}
         <Pressable
           accessibilityRole="button"
           accessibilityHint={t('voice.disconnect')}
@@ -266,6 +324,8 @@ function VoiceControls({
           <Text style={styles.empty}>{t('voice.channelEmpty')}</Text>
         )}
       </View>
+
+      {gate}
 
       <Pressable
         accessibilityRole="switch"
@@ -343,6 +403,30 @@ const styles = StyleSheet.create({
   dockRow: {
     flexDirection: 'row',
     gap: space.sm,
+  },
+  gate: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
+    minHeight: 44,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    borderRadius: radius.md,
+    backgroundColor: GLASS,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  gateLabel: {
+    flex: 1,
+    minWidth: 0,
+    color: colors.text,
+    fontFamily: fonts.mono,
+    fontSize: 12,
+  },
+  gateAction: {
+    color: colors.accent,
+    fontFamily: fonts.sansBold,
+    fontSize: 12,
   },
   dockMic: {
     flex: 1,

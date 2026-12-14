@@ -194,16 +194,20 @@ native module of its own. The pad and the voice cover the same ground today.
 
 ## Telemetry and safety
 
-Lean angle is not read off the accelerometer, because a motorcycle in a steady
-corner is balanced and an accelerometer strapped to it reads roughly zero at
-forty degrees. It comes from `tan(lean) = v · ω / g` — road speed from the
-location fix, yaw rate from the gyroscope, projected onto the measured gravity
-direction so the mount angle does not matter (`src/lib/lean.ts`). Below walking
-pace, where that formula means nothing, the tilt of the gravity vector takes
-over — and *that* needs calibrating, because a cradle angled twenty degrees
-towards the rider reads twenty degrees of lean standing still. Hence the
-two-second "hold it straight" ritual, and hence the HUD saying **KALİBRE
-EDİLMEDİ** rather than showing an angle it cannot stand behind.
+**There is no lean angle, and there will not be one.** It was built, shipped
+and then removed on purpose. What gets measured gets chased: a HUD that tells
+a rider they reached 38 degrees is an instruction to find 40 next weekend, on
+the same public road. The calibration ritual went with it — the two-second
+"hold it straight" existed only to make the angle honest, and there is no
+longer an angle to be honest about. This is the same rule the segment boards
+follow (they rank smoothness and structurally refuse to record a time) and the
+same rule the shareable card follows (no speed, no ranking). Do not add it
+back.
+
+What stays is the feedback that keeps a rider alive rather than egging them
+on: crash detection, the graduated SOS, the black box, and the smoothness
+score in `src/lib/score.ts`, which counts harsh braking and harsh throttle —
+things a rider should want *fewer* of.
 
 Crash detection needs three signals in order — an impact, then stillness, then
 a speed of nothing — plus a gate that the bike was moving beforehand
@@ -227,8 +231,8 @@ marked with a `ponytail:` comment in `src/lib/telemetry.ts`. Measuring, spoken
 warnings and crash detection all carry on behind the black screen.
 
 > **`expo-sensors` and `expo-battery` are new native modules.** A dev client
-> built before this lands does not contain them: there is no lean angle, no
-> crash detection and no cooling mode (everything else works). Rebuild with
+> built before this lands does not contain them: there is no crash detection
+> and no cooling mode (everything else works). Rebuild with
 > `npx expo run:ios` / `npx expo run:android` once.
 
 ## Community and the shareable card
@@ -257,18 +261,47 @@ public one is off until somebody turns it on. `BoardAxis` in
 
 ## Shipping a build
 
+Builds and uploads happen on this Mac. EAS is no longer in the path: its build
+queue and its submission queue were the slowest part of a release, and the
+credentials it held can live here instead.
+
 ```bash
-eas build --platform ios --profile production
-eas submit --platform ios --latest
+npm run release:ios
 ```
 
-Apple ID login through fastlane is broken (its session endpoint 404s), so
-authenticate with an App Store Connect API key instead. Point EAS at the key
-with `EXPO_ASC_API_KEY_PATH`, `EXPO_ASC_KEY_ID` and `EXPO_ASC_ISSUER_ID` for
-builds; for submits either run interactively once (EAS stores the key) or add
-`ascApiKeyPath`/`ascApiKeyId`/`ascApiKeyIssuerId` to the submit profile. Keep
-the `.p8` outside the repo. The app's App Store Connect id and team live in
-`eas.json`, so submits can run non-interactively.
+That bumps the build number in `app.json`, runs `expo prebuild --clean` so the
+native project matches the config, archives, exports an App Store `.ipa` and
+uploads it. `--no-upload` stops after the `.ipa`; `--keep-build-number` reuses
+the current one.
+
+### The one credential it needs
+
+An App Store Connect API key does both jobs: `xcodebuild` uses it to fetch or
+create the distribution certificate and the two provisioning profiles (the app
+and the Live Activity widget), and `altool` uses it to upload. Create it under
+App Store Connect → Users and Access → Integrations → App Store Connect API
+with the App Manager role. Apple serves the `.p8` once, so keep it outside this
+repository.
+
+```bash
+mkdir -p ~/.appstoreconnect/private_keys
+mv ~/Downloads/AuthKey_XXXXXXXXXX.p8 ~/.appstoreconnect/private_keys/
+export ASC_KEY_ID=XXXXXXXXXX
+export ASC_ISSUER_ID=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
+```
+
+### Notes
+
+- The build number lives in `app.json` now (`appVersionSource` is `local`), not
+  on EAS's servers. EAS reached 9, so this repository starts at 10.
+- CocoaPods normalises paths as Unicode and dies on a non-UTF-8 locale. The
+  script exports `LANG`/`LC_ALL` for exactly that reason; a bare `pod install`
+  in a non-interactive shell fails with `Encoding::CompatibilityError`.
+- `ios/` is generated and gitignored. `expo prebuild --clean` is the source of
+  truth, which is why the release script runs it rather than trusting whatever
+  is on disk.
+- `eas.json` is kept so a cloud build is still one command away if this Mac is
+  ever unavailable.
 
 ## Checks
 

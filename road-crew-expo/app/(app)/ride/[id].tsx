@@ -14,7 +14,6 @@ import {
   CrewBar,
   DetachedBanner,
   GroupPill,
-  LeanTile,
   LiveStats,
   SpeedPill,
 } from '@/components/ride/LiveHud';
@@ -95,7 +94,6 @@ import {
 import { requireToken } from '@/lib/session';
 import {
   beginAlert,
-  calibrate,
   cancelAlert,
   checkCooling,
   finishTelemetry,
@@ -135,7 +133,7 @@ export default function RideScreen() {
   const [padOpen, setPadOpen] = useState(false);
   const [locked, setLocked] = useState(false);
   const [glove, setGlove] = useState(() => prefs().gloveMode);
-  // Everything the sensors have learned: lean angle, the maxima, the crash
+  // Everything the sensors have learned: the ride's score, the crash
   // countdown, and whether the phone has taken its own screen away. Like the
   // road watch, the screen only ever reads it -- the loop that fills it runs
   // whether or not this screen is mounted, which is the whole point.
@@ -584,14 +582,6 @@ export default function RideScreen() {
     beginAlert('manual');
   };
 
-  const onCalibrate = () => {
-    void calibrate().then((ok) => {
-      if (!ok) {
-        setErrorKey('telemetry.calibrateFailed');
-      }
-    });
-  };
-
   if (!ride) {
     return (
       <Screen>
@@ -869,14 +859,6 @@ export default function RideScreen() {
           distance={me ? formatDistance(me.distance_m, unit) : '—'}
           spread={group.spreadM > 0 ? formatDistance(group.spreadM, unit) : '—'}
           stretched={group.laggingCount > 0 || detachedIds.length > 0}
-        />
-
-        <LeanTile
-          deg={tele.leanDeg}
-          maxima={tele.maxima}
-          calibrated={tele.calibration != null}
-          calibrating={tele.calibrating}
-          onCalibrate={onCalibrate}
         />
 
         <View style={styles.pills}>

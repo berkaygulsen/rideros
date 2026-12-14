@@ -127,11 +127,10 @@ function publish(patch: Partial<RoadState>): void {
 export function observe(fix: Fix, token: string): number | null {
   accumulate(fix);
 
-  // The sensors need the fix as much as the hazard map does: the lean angle
-  // is worked out from speed and yaw rate together, and the crash detector
-  // will not arm until it has seen the bike moving. Handing it over here
-  // rather than subscribing to location twice keeps one stream of positions
-  // and one battery budget.
+  // The sensors need the fix as much as the hazard map does: the crash
+  // detector will not arm until it has seen the bike moving. Handing it over
+  // here rather than subscribing to location twice keeps one stream of
+  // positions and one battery budget.
   observeFix(fix);
 
   if (prefs().hazardsEnabled) {

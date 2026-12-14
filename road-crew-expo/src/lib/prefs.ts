@@ -14,7 +14,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import type { Sensitivity } from './crash';
-import type { Calibration } from './lean';
 
 const KEY = 'rider-os.prefs';
 
@@ -30,16 +29,6 @@ export type Prefs = {
   /** Reporting hazards at all — the map, the pad, the pins. */
   hazardsEnabled: boolean;
   /**
-   * What the phone reads as upright in the cradle it is clamped in.
-   *
-   * This belongs to the phone more than anything else here does: it is a
-   * property of a specific handset in a specific mount, and carrying it to a
-   * borrowed phone would make every angle it showed wrong by the difference
-   * between two cradles. Null means the ritual has not been done, and the HUD
-   * says so rather than showing an angle it cannot stand behind.
-   */
-  leanCalibration: Calibration | null;
-  /**
    * How hard the phone has to be hit before it starts counting down. The
    * same 4 g is a disaster in traffic and a Tuesday on a gravel track, and a
    * rider who cannot turn this down is a rider who turns the feature off.
@@ -47,15 +36,34 @@ export type Prefs = {
   crashSensitivity: Sensitivity;
   /** Crash detection at all. On by default; the whole point is that it is. */
   crashDetection: boolean;
+  /**
+   * Close the microphone while this rider is not talking, so the group hears
+   * their voice instead of two hours of their wind.
+   *
+   * Off by default, and deliberately: the gate cuts the first 100 ms of a word
+   * if its threshold is wrong, and the shortest sentences on a ride — "dur",
+   * "sağdan" — are the ones that matter most. A rider opts into that trade.
+   */
+  micGate: boolean;
+  /**
+   * The level, in dBFS, that counts as this rider talking. Null until they have
+   * measured their own ambience, and the gate stays wide open until they do.
+   *
+   * As phone-local as everything else here, and for a sharper reason: it is
+   * a property of one mic in one helmet behind one visor. Carried to a
+   * borrowed phone it would be wrong by the difference between two headsets.
+   */
+  micGateThresholdDb: number | null;
 };
 
 export const DEFAULT_PREFS: Prefs = {
   gloveMode: false,
   voiceWarnings: true,
   hazardsEnabled: true,
-  leanCalibration: null,
   crashSensitivity: 'city',
   crashDetection: true,
+  micGate: false,
+  micGateThresholdDb: null,
 };
 
 let cache: Prefs = DEFAULT_PREFS;

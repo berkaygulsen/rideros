@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  How release-ios.sh turns the archive into an App Store .ipa.
+
+  Signing is automatic: the App Store Connect API key passed to xcodebuild
+  lets it fetch (or create) the distribution certificate and both provisioning
+  profiles — the app and the Live Activity widget — without anyone opening
+  Xcode. That is the whole reason one key replaces the EAS credential store.
+-->
+<plist version="1.0">
+<dict>
+  <key>method</key>
+  <string>app-store-connect</string>
+  <key>teamID</key>
+  <string>5BB8Q38W7X</string>
+  <key>signingStyle</key>
+  <string>automatic</string>
+  <key>destination</key>
+  <string>export</string>
+  <!-- The symbols Apple needs to symbolicate a crash report from a tester. -->
+  <key>uploadSymbols</key>
+  <true/>
+  <!-- Bitcode has been dead since Xcode 14; asking for it only warns. -->
+  <key>compileBitcode</key>
+  <false/>
+  <!-- We ship one binary rather than per-device slices; TestFlight is fine
+       with it and it keeps the upload reproducible. -->
+  <key>thinning</key>
+  <string>&lt;none&gt;</string>
+</dict>
+</plist>
